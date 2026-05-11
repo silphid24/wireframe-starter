@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>거래처관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 160px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #43a047; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 480px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Partner Type Badge */
+  .partner-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .partner-badge.supplier { background: #fff3e0; color: #e65100; }
+  .partner-badge.customer { background: #e3f2fd; color: #1565c0; }
+  .partner-badge.both { background: #e8f5e9; color: #2e7d32; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.inactive { background: #f5f5f5; color: #888; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* Inner Tabs (Detail Panel) */
+  .inner-tabs { display: flex; gap: 0; border-bottom: 1px solid #eee; background: #fafafa; }
+  .inner-tab { padding: 10px 18px; font-size: 12px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; color: #888; transition: all .15s; }
+  .inner-tab:hover { color: #333; }
+  .inner-tab.active { color: #333; border-bottom-color: #1976d2; font-weight: 600; }
+  .inner-tab .inner-count { background: #eee; color: #666; font-size: 10px; padding: 1px 5px; border-radius: 8px; margin-left: 4px; }
+  .inner-tab.active .inner-count { background: #1976d2; color: #fff; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Price Card */
+  .price-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .price-item { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px; text-align: center; }
+  .price-item .price-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .price-item .price-value { font-size: 16px; font-weight: 700; }
+  .price-item .price-value.purchase { color: #e65100; }
+  .price-item .price-value.sales { color: #1565c0; }
+  .price-item .price-hint { font-size: 10px; color: #bbb; margin-top: 2px; }
+
+  /* File Attachment */
+  .file-attach { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #f5f5f5; border-radius: 6px; font-size: 12px; }
+  .file-attach .file-icon { font-size: 16px; }
+  .file-attach .file-name { flex: 1; font-weight: 500; }
+  .file-attach .file-size { color: #888; }
+
+  /* BP Item Table */
+  .bp-item-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .bp-item-table th { padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  .bp-item-table td { padding: 8px 10px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  .bp-item-table .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .bp-item-table tr:hover td { background: #f8f9ff; }
+
+  /* Price Comparison */
+  .price-compare { display: flex; flex-direction: column; gap: 2px; }
+  .price-compare .bp-price { font-weight: 600; }
+  .price-compare .base-price { font-size: 10px; color: #999; text-decoration: line-through; }
+  .price-compare .same-price { font-size: 10px; color: #999; }
+
+  /* Add Item Row */
+  .add-item-row { padding: 12px 16px; background: #f8f9ff; border-top: 1px solid #eee; display: flex; gap: 8px; align-items: center; }
+  .add-item-row input, .add-item-row select { padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; }
+  .add-item-row input { flex: 1; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+
+  /* Category badge for items */
+  .category-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .category-badge.raw { background: #fff3e0; color: #e65100; }
+  .category-badge.sub { background: #e0f2f1; color: #00695c; }
+  .category-badge.finished { background: #e3f2fd; color: #1565c0; }
+  .category-badge.semi { background: #ede7f6; color: #5e35b1; }
+</style>
+</head>
+<body><div class="page">
+  <div class="breadcrumb"><a href="index.html">MDM</a> &gt; 기준정보설정 &gt; 거래처관리</div>
+  <div class="page-header">
+    <h1>거래처관리</h1>
+    <button class="btn btn-primary">+ 거래처 등록</button>
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 탭: 거래처 목록 / 거래처 등록 -->
+  <div class="tabs">
+    <div class="tab active">거래처 목록 <span class="count">18</span></div>
+    <div class="tab">거래처 등록</div>
+  </div>
+
+  <!-- ===== 탭1: 거래처 목록 (조회/관리) ===== -->
+  <div id="tab-list">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">거래처명</span>
+      <input type="text" placeholder="검색">
+      <span class="filter-label">거래처유형</span>
+      <select>
+        <option>전체</option>
+        <option>매입처 (SUPPLIER)</option>
+        <option>매출처 (CUSTOMER)</option>
+        <option>겸용 (BOTH)</option>
+      </select>
+      <span class="filter-label">사용여부</span>
+      <select>
+        <option>전체</option>
+        <option selected>사용</option>
+        <option>미사용</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <!-- Split: 테이블 + 상세 -->
+    <div class="split-layout">
+      <!-- 좌측: 거래처 목록 -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>거래처 목록</h3>
+          <span style="font-size:12px; color:#888;">18건</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>코드</th>
+              <th>거래처명</th>
+              <th>유형</th>
+              <th>대표자</th>
+              <th>사업자번호</th>
+              <th>담당자</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><strong>BP-0001</strong></td>
+              <td>대한식품</td>
+              <td><span class="partner-badge supplier">매입처</span></td>
+              <td>김대표</td>
+              <td>123-45-67890</td>
+              <td>박담당</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>BP-0002</strong></td>
+              <td>한국유통</td>
+              <td><span class="partner-badge customer">매출처</span></td>
+              <td>이사장</td>
+              <td>234-56-78901</td>
+              <td>최영업</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>BP-0003</strong></td>
+              <td>세종물산</td>
+              <td><span class="partner-badge both">겸용</span></td>
+              <td>정회장</td>
+              <td>345-67-89012</td>
+              <td>한담당</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>BP-0004</strong></td>
+              <td>CJ제일제당</td>
+              <td><span class="partner-badge supplier">매입처</span></td>
+              <td>손대표</td>
+              <td>456-78-90123</td>
+              <td>윤담당</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>BP-0005</strong></td>
+              <td>신세계마트</td>
+              <td><span class="partner-badge customer">매출처</span></td>
+              <td>강대표</td>
+              <td>567-89-01234</td>
+              <td>임영업</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>BP-0006</strong></td>
+              <td>오뚜기</td>
+              <td><span class="partner-badge supplier">매입처</span></td>
+              <td>함대표</td>
+              <td>678-90-12345</td>
+              <td>장담당</td>
+              <td><span class="status-badge inactive">미사용</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 우측: 상세 패널 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>대한식품</h3>
+          <div class="sub">BP-0001 &middot; <span class="partner-badge supplier">매입처</span> &middot; 식자재</div>
+        </div>
+
+        <!-- Inner Tabs: 기본정보 / 거래처별 품목단가 / 납품장소 / 전용 원료 -->
+        <div class="inner-tabs">
+          <div class="inner-tab active">기본정보</div>
+          <div class="inner-tab">거래처별 품목단가 <span class="inner-count">5</span></div>
+          <div class="inner-tab">납품장소 <span class="inner-count">2</span></div>
+          <div class="inner-tab">전용 원료 <span class="inner-count">3</span></div>
+        </div>
+
+        <!-- 기본정보 탭 내용 -->
+        <div id="inner-tab-info">
+          <!-- 사업자 정보 -->
+          <div class="detail-section">
+            <h4>사업자 정보</h4>
+            <div class="info-grid">
+              <span class="label">사업자번호</span><span class="value">123-45-67890</span>
+              <span class="label">대표자명</span><span class="value">김대표</span>
+              <span class="label">업태</span><span class="value">제조업</span>
+              <span class="label">업종</span><span class="value">식품</span>
+              <span class="label">국가</span><span class="value">대한민국</span>
+              <span class="label">상세유형</span><span class="value">식자재</span>
+            </div>
+          </div>
+
+          <!-- 연락처 -->
+          <div class="detail-section">
+            <h4>연락처</h4>
+            <div class="info-grid">
+              <span class="label">영업담당자</span><span class="value">박담당</span>
+              <span class="label">전화번호</span><span class="value">02-1234-5678</span>
+              <span class="label">FAX</span><span class="value">02-1234-5679</span>
+              <span class="label">이메일</span><span class="value">contact@daehan.com</span>
+              <span class="label">주소</span><span class="value">서울시 강남구 테헤란로 123</span>
+            </div>
+          </div>
+
+          <!-- 계좌 정보 -->
+          <div class="detail-section">
+            <h4>계좌 정보</h4>
+            <div class="info-grid">
+              <span class="label">금융기관</span><span class="value">국민은행</span>
+              <span class="label">예금주</span><span class="value">대한식품</span>
+              <span class="label">계좌번호</span><span class="value">123-456-789012</span>
+            </div>
+          </div>
+
+          <!-- 첨부파일 -->
+          <div class="detail-section">
+            <h4>첨부파일</h4>
+            <div class="file-attach">
+              <span class="file-icon">&#128196;</span>
+              <span class="file-name">대한식품_사업자등록증.pdf</span>
+              <span class="file-size">1.8 MB</span>
+              <a class="link" href="#">다운로드</a>
+            </div>
+          </div>
+
+          <!-- 액션 버튼 -->
+          <div class="detail-section" style="display:flex; gap:8px;">
+            <button class="btn btn-primary" style="flex:1;">수정</button>
+            <button class="btn btn-danger">삭제</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 상세패널 - 거래처별 품목단가 탭 (별도 섹션으로 표현) ===== -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 상세패널 &mdash; 거래처별 품목단가 탭 (Inner Tab 2)</div>
+
+  <div style="max-width:480px;">
+    <div class="detail-panel" style="position:static; max-height:none;">
+      <div class="detail-panel-header">
+        <h3>대한식품</h3>
+        <div class="sub">BP-0001 &middot; <span class="partner-badge supplier">매입처</span></div>
+      </div>
+
+      <div class="inner-tabs">
+        <div class="inner-tab">기본정보</div>
+        <div class="inner-tab active">거래처별 품목단가 <span class="inner-count">5</span></div>
+        <div class="inner-tab">납품장소 <span class="inner-count">2</span></div>
+        <div class="inner-tab">전용 원료 <span class="inner-count">3</span></div>
+      </div>
+
+      <!-- 품목단가 헤더 -->
+      <div class="detail-section" style="padding-bottom:8px;">
+        <h4>
+          품목별 거래 단가
+          <button class="btn btn-sm btn-primary">+ 품목 추가</button>
+        </h4>
+        <p style="font-size:11px; color:#999; margin-top:-4px;">
+          거래처 단가가 설정된 품목은 MES 발주/수주 시 기본단가 대신 적용됩니다
+        </p>
+      </div>
+
+      <!-- 품목 단가 테이블 -->
+      <div style="overflow-x:auto;">
+        <table class="bp-item-table">
+          <thead>
+            <tr>
+              <th>품목</th>
+              <th>거래처품목코드</th>
+              <th style="text-align:right;">구매단가</th>
+              <th style="text-align:right;">판매단가</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div style="font-weight:500;">WPI 원료</div>
+                <div style="font-size:10px; color:#999;">ITEM-0001 &middot; <span class="category-badge raw">원자재</span></div>
+              </td>
+              <td style="color:#666;">DH-RM-001</td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span class="bp-price" style="color:#e65100;">&#8361; 4,500</span>
+                  <span class="base-price">&#8361; 5,000</span>
+                </div>
+              </td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span style="color:#999;">&mdash;</span>
+                  <span class="same-price">기본단가 적용</span>
+                </div>
+              </td>
+              <td><button class="btn btn-sm btn-danger" style="padding:2px 6px;">&#10005;</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">설탕</div>
+                <div style="font-size:10px; color:#999;">ITEM-0002 &middot; <span class="category-badge raw">원자재</span></div>
+              </td>
+              <td style="color:#666;">DH-RM-002</td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span class="bp-price" style="color:#e65100;">&#8361; 2,800</span>
+                  <span class="base-price">&#8361; 3,200</span>
+                </div>
+              </td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span style="color:#999;">&mdash;</span>
+                  <span class="same-price">기본단가 적용</span>
+                </div>
+              </td>
+              <td><button class="btn btn-sm btn-danger" style="padding:2px 6px;">&#10005;</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">포장박스(대)</div>
+                <div style="font-size:10px; color:#999;">ITEM-0005 &middot; <span class="category-badge sub">부자재</span></div>
+              </td>
+              <td style="color:#666;">DH-PK-001</td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span class="bp-price" style="color:#e65100;">&#8361; 1,350</span>
+                  <span class="base-price">&#8361; 1,500</span>
+                </div>
+              </td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span style="color:#999;">&mdash;</span>
+                  <span class="same-price">기본단가 적용</span>
+                </div>
+              </td>
+              <td><button class="btn btn-sm btn-danger" style="padding:2px 6px;">&#10005;</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">프로틴 너겟</div>
+                <div style="font-size:10px; color:#999;">ITEM-0003 &middot; <span class="category-badge finished">완제품</span></div>
+              </td>
+              <td style="color:#666;">&mdash;</td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span style="color:#999;">&mdash;</span>
+                  <span class="same-price">기본단가 적용</span>
+                </div>
+              </td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span class="bp-price" style="color:#1565c0;">&#8361; 8,500</span>
+                  <span class="base-price">&#8361; 9,000</span>
+                </div>
+              </td>
+              <td><button class="btn btn-sm btn-danger" style="padding:2px 6px;">&#10005;</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">프로틴 바 외피</div>
+                <div style="font-size:10px; color:#999;">ITEM-0004 &middot; <span class="category-badge semi">반제품</span></div>
+              </td>
+              <td style="color:#666;">DH-SP-001</td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span class="bp-price" style="color:#e65100;">&#8361; 2,000</span>
+                  <span class="base-price">&#8361; 2,200</span>
+                </div>
+              </td>
+              <td class="amount">
+                <div class="price-compare">
+                  <span style="color:#999;">&mdash;</span>
+                  <span class="same-price">기본단가 적용</span>
+                </div>
+              </td>
+              <td><button class="btn btn-sm btn-danger" style="padding:2px 6px;">&#10005;</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 품목 추가 영역 -->
+      <div class="add-item-row">
+        <input type="text" placeholder="품목 검색 (Lookup API)" style="flex:2;">
+        <input type="number" placeholder="구매단가" style="width:80px; flex:0;">
+        <input type="number" placeholder="판매단가" style="width:80px; flex:0;">
+        <button class="btn btn-sm btn-success">추가</button>
+      </div>
+
+      <!-- 단가 안내 -->
+      <div class="detail-section" style="background:#fffde7; border-top:1px solid #fff9c4;">
+        <div style="display:flex; gap:8px; align-items:flex-start;">
+          <span style="font-size:14px;">&#9888;&#65039;</span>
+          <div style="font-size:11px; color:#666; line-height:1.6;">
+            <strong>단가 적용 규칙</strong><br>
+            거래처 단가가 설정된 경우: <strong style="color:#e65100;">거래처 단가</strong> 우선 적용<br>
+            거래처 단가가 미설정(0 또는 비어있음)인 경우: <strong style="color:#888;">품목 기본단가</strong>로 폴백<br>
+            <span style="color:#999;">구매단가/판매단가 각각 독립적으로 폴백 판단</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 거래처 등록 (아래에 별도 섹션) ===== -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 탭 2: 거래처 등록 화면</div>
+
+  <div id="tab-register">
+    <div class="form-section">
+      <h3>거래처 등록</h3>
+      <div class="form-grid">
+        <!-- 기본 정보 -->
+        <div class="form-group">
+          <label>거래처명 <span class="required">*</span></label>
+          <input type="text" placeholder="거래처명 입력">
+        </div>
+        <div class="form-group">
+          <label>거래처품목코드</label>
+          <input type="text" value="BP-0019" disabled style="background:#f5f5f5; color:#888;">
+          <span class="hint">자동 생성</span>
+        </div>
+
+        <div class="form-group">
+          <label>거래처유형 <span class="required">*</span></label>
+          <select>
+            <option>선택</option>
+            <option selected>매입처 (SUPPLIER)</option>
+            <option>매출처 (CUSTOMER)</option>
+            <option>매입/매출 (BOTH)</option>
+          </select>
+          <span class="hint">SUPPLIER 조회 시 BOTH도 함께 조회됩니다</span>
+        </div>
+        <div class="form-group">
+          <label>상세유형</label>
+          <input type="text" placeholder="식자재, 포장재, 유통 등">
+        </div>
+
+        <div class="form-group">
+          <label>사업자번호</label>
+          <input type="text" placeholder="000-00-00000">
+        </div>
+        <div class="form-group">
+          <label>대표자명</label>
+          <input type="text" placeholder="대표자명">
+        </div>
+
+        <div class="form-group">
+          <label>업태</label>
+          <input type="text" placeholder="제조업, 도매업 등">
+        </div>
+        <div class="form-group">
+          <label>업종</label>
+          <input type="text" placeholder="식품, 포장재 등">
+        </div>
+
+        <div class="form-group">
+          <label>국가</label>
+          <input type="text" placeholder="대한민국" value="대한민국">
+        </div>
+        <div class="form-group">
+          <label>영업담당자</label>
+          <input type="text" placeholder="담당자명">
+        </div>
+
+        <div class="form-group full">
+          <label>주소</label>
+          <input type="text" placeholder="사업장 주소">
+        </div>
+
+        <div class="form-group">
+          <label>전화번호</label>
+          <input type="text" placeholder="02-0000-0000">
+        </div>
+        <div class="form-group">
+          <label>FAX</label>
+          <input type="text" placeholder="02-0000-0000">
+        </div>
+
+        <div class="form-group full">
+          <label>이메일</label>
+          <input type="email" placeholder="contact@example.com">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>계좌 정보</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>금융기관</label>
+          <input type="text" placeholder="국민은행, 우리은행 등">
+        </div>
+        <div class="form-group">
+          <label>예금주</label>
+          <input type="text" placeholder="예금주명">
+        </div>
+        <div class="form-group full">
+          <label>계좌번호</label>
+          <input type="text" placeholder="000-000-000000">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>첨부파일</h3>
+      <div style="border:2px dashed #ddd; border-radius:8px; padding:24px; text-align:center; color:#999; font-size:12px;">
+        &#128206; 파일을 드래그하거나 클릭하여 업로드 (사업자등록증, 통장사본 등)
+      </div>
+      <span class="hint" style="margin-top:6px; display:block;">POST /api/files/upload-url → S3 업로드 → 메타 전송</span>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn">취소</button>
+      <button class="btn btn-success">저장</button>
+    </div>
+  </div>
+
+  <!-- ===== 상세패널 - 납품장소 탭 (별도 섹션으로 표현) ===== -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 상세패널 &mdash; 납품장소 탭 (Inner Tab 3)</div>
+
+  <div style="max-width:480px;">
+    <div class="detail-panel" style="position:static; max-height:none;">
+      <div class="detail-panel-header">
+        <h3>대한식품</h3>
+        <div class="sub">BP-0001 &middot; <span class="partner-badge supplier">매입처</span></div>
+      </div>
+
+      <div class="inner-tabs">
+        <div class="inner-tab">기본정보</div>
+        <div class="inner-tab">거래처별 품목단가 <span class="inner-count">5</span></div>
+        <div class="inner-tab active">납품장소 <span class="inner-count">2</span></div>
+        <div class="inner-tab">전용 원료 <span class="inner-count">3</span></div>
+      </div>
+
+      <!-- 납품장소 헤더 -->
+      <div class="detail-section" style="padding-bottom:8px;">
+        <h4>
+          납품장소 목록
+          <button class="btn btn-sm btn-primary">+ 납품장소 추가</button>
+        </h4>
+        <p style="font-size:11px; color:#999; margin-top:-4px;">
+          수주 등록 시 선택 가능한 납품장소입니다. 수주별로 거래처에 등록된 장소 중 선택합니다.
+        </p>
+      </div>
+
+      <!-- 납품장소 목록 -->
+      <div class="detail-section" style="padding:0;">
+        <!-- 장소 1 -->
+        <div style="padding:14px 16px; border-bottom:1px solid #f5f5f5;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+            <div>
+              <span style="font-size:13px; font-weight:600;">본사 창고 (기본)</span>
+              <span style="background:#e3f2fd; color:#1565c0; font-size:10px; padding:1px 6px; border-radius:3px; margin-left:6px; font-weight:600;">기본</span>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm">수정</button>
+              <button class="btn btn-sm btn-danger" style="padding:3px 8px;">삭제</button>
+            </div>
+          </div>
+          <div class="info-grid">
+            <span class="label">주소</span><span class="value">경기도 성남시 분당구 판교로 123 대한식품 본사</span>
+            <span class="label">담당자</span><span class="value">박입고 (010-1234-5678)</span>
+            <span class="label">운영시간</span><span class="value">평일 09:00 ~ 17:00</span>
+            <span class="label">비고</span><span class="value">지하 1층 입고 전용 도크 이용</span>
+          </div>
+        </div>
+
+        <!-- 장소 2 -->
+        <div style="padding:14px 16px; border-bottom:1px solid #f5f5f5;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+            <div>
+              <span style="font-size:13px; font-weight:600;">수원 물류센터</span>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm">수정</button>
+              <button class="btn btn-sm btn-danger" style="padding:3px 8px;">삭제</button>
+            </div>
+          </div>
+          <div class="info-grid">
+            <span class="label">주소</span><span class="value">경기도 수원시 영통구 광교중앙로 85 물류센터 3동</span>
+            <span class="label">담당자</span><span class="value">김수령 (010-9876-5432)</span>
+            <span class="label">운영시간</span><span class="value">월~토 08:00 ~ 20:00</span>
+            <span class="label">비고</span><span class="value">냉장 보관 필요 품목은 냉장동(C동) 지정</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 납품장소 추가 폼 -->
+      <div class="detail-section" style="background:#f8f9ff; border:1px solid #e3f2fd; margin:12px 16px; border-radius:6px; padding:14px;">
+        <div style="font-size:12px; font-weight:600; color:#1565c0; margin-bottom:10px;">+ 납품장소 추가</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div>
+            <label style="font-size:11px; font-weight:600; color:#555; display:block; margin-bottom:3px;">장소명 <span style="color:#e53935;">*</span></label>
+            <input type="text" placeholder="예: 인천 허브센터" style="width:100%; padding:7px 10px; border:1px solid #ddd; border-radius:5px; font-size:12px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:600; color:#555; display:block; margin-bottom:3px;">주소 <span style="color:#e53935;">*</span></label>
+            <input type="text" placeholder="도로명 주소 입력" style="width:100%; padding:7px 10px; border:1px solid #ddd; border-radius:5px; font-size:12px;">
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:11px; font-weight:600; color:#555; display:block; margin-bottom:3px;">담당자</label>
+              <input type="text" placeholder="이름 (연락처)" style="width:100%; padding:7px 10px; border:1px solid #ddd; border-radius:5px; font-size:12px;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:600; color:#555; display:block; margin-bottom:3px;">운영시간</label>
+              <input type="text" placeholder="평일 09:00~18:00" style="width:100%; padding:7px 10px; border:1px solid #ddd; border-radius:5px; font-size:12px;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:600; color:#555; display:block; margin-bottom:3px;">비고</label>
+            <input type="text" placeholder="특이사항 (출입 방법 등)" style="width:100%; padding:7px 10px; border:1px solid #ddd; border-radius:5px; font-size:12px;">
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
+            <button class="btn btn-sm">취소</button>
+            <button class="btn btn-sm btn-success">저장</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- API dummy note -->
+      <div class="detail-section" style="background:#fff8e1; border-top:1px solid #fff9c4; font-size:11px; color:#666; line-height:1.6;">
+        <strong style="color:#e65100;">API (더미 — 새로 설계 필요)</strong><br>
+        GET <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">/api/masterdata/business-partners/{id}/delivery-locations/</code> — 납품장소 목록<br>
+        POST <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">/api/masterdata/business-partners/{id}/delivery-locations/</code> — 납품장소 등록<br>
+        PUT / DELETE <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">/api/masterdata/business-partners/{id}/delivery-locations/{loc_id}</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 상세패널 - 전용 원료 탭 (별도 섹션으로 표현) ===== -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 상세패널 &mdash; 전용 원료 탭 (Inner Tab 4)</div>
+
+  <div style="max-width:480px;">
+    <div class="detail-panel" style="position:static; max-height:none;">
+      <div class="detail-panel-header">
+        <h3>대한식품</h3>
+        <div class="sub">BP-0001 &middot; <span class="partner-badge supplier">매입처</span></div>
+      </div>
+
+      <div class="inner-tabs">
+        <div class="inner-tab">기본정보</div>
+        <div class="inner-tab">거래처별 품목단가 <span class="inner-count">5</span></div>
+        <div class="inner-tab">납품장소 <span class="inner-count">2</span></div>
+        <div class="inner-tab active">전용 원료 <span class="inner-count">3</span></div>
+      </div>
+
+      <!-- 전용 원료 헤더 -->
+      <div class="detail-section" style="padding-bottom:8px;">
+        <h4>전용 원료 목록</h4>
+        <p style="font-size:11px; color:#999; margin-top:-4px;">
+          이 거래처가 독점 공급하는 원자재 목록입니다. 등록·해제는 <strong>MDM 품목관리</strong>에서 가능합니다.
+        </p>
+      </div>
+
+      <!-- 등록 경로 안내 배너 -->
+      <div style="margin:0 16px 12px;background:#fff3e0;border:1px solid #ffccbc;border-radius:6px;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:11px;color:#555;">
+        <span style="font-size:15px;">&#128278;</span>
+        <span>전용 원료 등록/해제는 <strong>MDM 품목관리 &gt; 해당 원자재 품목 &gt; 전용 원료 지정</strong>에서 처리합니다.</span>
+        <a href="item.html" style="color:#e65100;font-weight:600;white-space:nowrap;margin-left:auto;">품목관리 &rarr;</a>
+      </div>
+
+      <!-- 전용 원료 테이블 (읽기전용) -->
+      <div style="overflow-x:auto;">
+        <table class="bp-item-table">
+          <thead>
+            <tr>
+              <th>품목</th>
+              <th>업체 품목코드</th>
+              <th>지정일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div style="font-weight:500;">유기농 WPI 원료</div>
+                <div style="font-size:10px; color:#999;">ITEM-0011 &middot; <span class="category-badge raw">원자재</span></div>
+              </td>
+              <td style="color:#666;">DH-RM-011</td>
+              <td style="color:#aaa; font-size:11px; white-space:nowrap;">2026-03-10</td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">농축유청 분말</div>
+                <div style="font-size:10px; color:#999;">ITEM-0023 &middot; <span class="category-badge raw">원자재</span></div>
+              </td>
+              <td style="color:#666;">DH-RM-023</td>
+              <td style="color:#aaa; font-size:11px; white-space:nowrap;">2026-03-10</td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">천연 바닐라 엑스트랙트</div>
+                <div style="font-size:10px; color:#999;">ITEM-0031 &middot; <span class="category-badge raw">원자재</span></div>
+              </td>
+              <td style="color:#666;">DH-VA-031</td>
+              <td style="color:#aaa; font-size:11px; white-space:nowrap;">2026-04-02</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- API dummy note -->
+      <div class="detail-section" style="background:#fff8e1; border-top:1px solid #fff9c4; font-size:11px; color:#666; line-height:1.8;">
+        <strong style="color:#e65100;">API (더미 &mdash; 새로 설계 필요)</strong><br>
+        GET <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">/api/masterdata/business-partners/{id}/exclusive-items/</code> &mdash; 전용 원료 목록 조회<br>
+        <span style="color:#aaa;">등록·해제: MDM 품목관리 <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">PATCH /api/masterdata/items/{id}/</code> exclusive_partner 필드 업데이트</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px; text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+</body>
+</html>

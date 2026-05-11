@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOM관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 160px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #43a047; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.default { background: #e3f2fd; color: #1565c0; }
+  .status-badge.normal { background: #f5f5f5; color: #888; }
+  .status-badge.ratio { background: #fff3e0; color: #e65100; }
+  .status-badge.quantity { background: #e8f5e9; color: #2e7d32; }
+
+  .category-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .category-badge.finished { background: #e3f2fd; color: #1565c0; }
+  .category-badge.semi { background: #ede7f6; color: #5e35b1; }
+  .category-badge.raw { background: #fff3e0; color: #e65100; }
+  .category-badge.sub { background: #e0f2f1; color: #00695c; }
+  .category-badge.consumable { background: #fce4ec; color: #c62828; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* BOM Tree */
+  .bom-tree { font-size: 12px; }
+  .bom-node { padding: 10px 12px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; transition: all .1s; }
+  .bom-node:hover { border-color: #ccc; background: #fafafa; }
+  .bom-node.root { border-color: #333; background: #fafafa; border-width: 2px; }
+  .bom-node.level-1 { margin-left: 24px; border-left: 3px solid #1976d2; }
+  .bom-node.level-2 { margin-left: 48px; border-left: 3px solid #7b1fa2; }
+  .bom-node.level-3 { margin-left: 72px; border-left: 3px solid #e65100; }
+  .bom-node .node-main { flex: 1; }
+  .bom-node .node-name { font-weight: 500; margin-bottom: 2px; }
+  .bom-node .node-meta { font-size: 11px; color: #888; }
+  .bom-node .node-right { text-align: right; display: flex; align-items: center; gap: 8px; }
+  .bom-node .node-qty { font-weight: 600; white-space: nowrap; }
+
+  /* Version Selector */
+  .version-selector { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .version-chip { padding: 4px 12px; border: 1px solid #ddd; border-radius: 16px; font-size: 11px; cursor: pointer; transition: all .15s; }
+  .version-chip:hover { border-color: #999; }
+  .version-chip.active { background: #333; color: #fff; border-color: #333; }
+  .version-chip .default-star { color: #ff9800; margin-left: 4px; }
+
+  /* Ratio Bar */
+  .ratio-bar { margin-top: 8px; }
+  .ratio-bar-label { font-size: 11px; color: #888; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .ratio-bar-track { height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; display: flex; }
+  .ratio-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; }
+  .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .form-row.col-2 { grid-template-columns: repeat(2, 1fr); }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; color: #666; font-weight: 500; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: #333; }
+  .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* Tree Edit */
+  .tree-edit-node { padding: 10px 12px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; background: #fff; }
+  .tree-edit-node.new { border-style: dashed; border-color: #4caf50; background: #f9fff9; }
+  .tree-edit-node .indent { color: #ccc; white-space: nowrap; }
+  .tree-edit-node input, .tree-edit-node select { padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+  .tree-edit-node input[type="number"] { width: 80px; text-align: right; }
+  .tree-edit-node .node-field-label { font-size: 10px; color: #888; white-space: nowrap; }
+  .tree-edit-actions { display: flex; gap: 4px; margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 기준정보설정</div>
+      <h1>BOM관리</h1>
+    </div>
+    <button class="btn btn-primary">+ BOM 등록</button>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; BOM관리
+    </div>
+    <div class="dev-note-body">
+      <!-- 화면 역할 -->
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          품목별 <strong>BOM(Bill of Materials)</strong> 트리 구조를 관리하는 화면.<br>
+          MPTT 기반 재귀 트리 / 배합비·수량 투입유형 / 버전·기본BOM 관리.
+        </p>
+      </div>
+      <!-- 화면 경로 -->
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p>
+          <code>/masterdata/boms</code><br>
+          트리 구조: <strong>MPTT</strong> (parent → children 재귀)<br>
+          투입유형: <code>RATIO</code> (배합비%) / <code>QUANTITY</code> (고정수량)
+        </p>
+      </div>
+      <!-- API 매핑 -->
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead>
+            <tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>BOM 목록</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/bom/</code></td>
+              <td>루트 BOM 목록 (parent=null). 필터, 페이지네이션 지원</td>
+            </tr>
+            <tr>
+              <td>BOM 생성</td>
+              <td><span class="method post">POST</span></td>
+              <td><code>/api/masterdata/bom/</code></td>
+              <td>children 배열로 재귀 트리 한번에 생성</td>
+            </tr>
+            <tr>
+              <td>BOM 조회</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/bom/{id}</code></td>
+              <td>단일 노드 조회</td>
+            </tr>
+            <tr>
+              <td>BOM 수정</td>
+              <td><span class="method put">PUT</span></td>
+              <td><code>/api/masterdata/bom/{id}</code></td>
+              <td>단일 노드 수정</td>
+            </tr>
+            <tr>
+              <td>BOM 삭제</td>
+              <td><span class="method delete">DEL</span></td>
+              <td><code>/api/masterdata/bom/{id}</code></td>
+              <td>Soft Delete</td>
+            </tr>
+            <tr>
+              <td><strong>트리 조회</strong></td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/bom/{id}/tree</code></td>
+              <td>전체 계층 재귀 응답 (children 중첩)</td>
+            </tr>
+            <tr>
+              <td><strong>하위 일괄수정</strong></td>
+              <td><span class="method patch">PATCH</span></td>
+              <td><code>/api/masterdata/bom/{parent_id}/children</code></td>
+              <td>Upsert: 추가/수정/삭제 일괄 처리</td>
+            </tr>
+            <tr>
+              <td><strong>기본BOM 설정</strong></td>
+              <td><span class="method patch">PATCH</span></td>
+              <td><code>/api/masterdata/bom/{bom_id}/set-default</code></td>
+              <td>같은 품목의 이전 기본BOM 자동 해제</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- 핵심 비즈니스 규칙 -->
+      <div class="dev-note-section">
+        <h5>투입유형 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>RATIO</strong> &mdash; 배합비(%). 소요량 = mixing_ratio / 100. 같은 부모 하위 합계 = 100%</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>QUANTITY</strong> &mdash; 고정수량. 반제품, 소모품 등 상위 1개당 필요 수량</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>자동 결정: 소모품 &rarr; QUANTITY, 그 외 &rarr; RATIO (기본값)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>MES 생산 시: <code>생산수량 &times; required_quantity</code> = 실제 소요량</span></div>
+      </div>
+      <!-- 프론트 구현 포인트 -->
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>같은 품목에 여러 버전 BOM 가능 &rarr; 버전 탭/칩 전환 UI 필요</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>첫 번째 루트 BOM 자동 <code>is_default=true</code> &rarr; 이후 수동 변경</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>RATIO 형제 노드 배합비 합계 100% 실시간 검증 UI 권장</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>하위 일괄수정(PATCH children): id 있으면 수정, 없으면 생성, payload에 없으면 삭제</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: BOM 목록 / BOM 등록 -->
+  <div class="tabs">
+    <div class="tab active">BOM 목록 <span class="count">5</span></div>
+    <div class="tab">BOM 등록</div>
+  </div>
+
+  <!-- ===== 탭1: BOM 목록 (조회/관리) ===== -->
+  <div id="tab-list">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목코드/품목명 검색">
+      <span class="filter-label">대분류</span>
+      <select>
+        <option>전체</option>
+        <option>완제품</option>
+        <option>반제품</option>
+      </select>
+      <span class="filter-label">기본BOM</span>
+      <select>
+        <option>전체</option>
+        <option>기본 BOM만</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <!-- 좌: BOM 목록 (루트 노드) -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>BOM 목록 (상위품목 기준)</h3>
+          <span style="font-size:12px;color:#888;">5건</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>품목코드</th>
+                <th>품목명</th>
+                <th>대분류</th>
+                <th>소분류</th>
+                <th>버전</th>
+                <th>기본BOM</th>
+                <th>규격</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected">
+                <td><strong>FG-001</strong></td>
+                <td>프로틴 바</td>
+                <td><span class="category-badge finished">완제품</span></td>
+                <td>냉동식품</td>
+                <td>v1.0</td>
+                <td><span class="status-badge default">기본</span></td>
+                <td>1kg</td>
+              </tr>
+              <tr>
+                <td><strong>FG-001</strong></td>
+                <td>프로틴 바</td>
+                <td><span class="category-badge finished">완제품</span></td>
+                <td>냉동식품</td>
+                <td>v2.0</td>
+                <td><span class="status-badge normal">-</span></td>
+                <td>1kg</td>
+              </tr>
+              <tr>
+                <td><strong>FG-002</strong></td>
+                <td>프로틴 음료 1L</td>
+                <td><span class="category-badge finished">완제품</span></td>
+                <td>음료</td>
+                <td>v1.0</td>
+                <td><span class="status-badge default">기본</span></td>
+                <td>1L x 12입</td>
+              </tr>
+              <tr>
+                <td><strong>SF-001</strong></td>
+                <td>프로틴 바 외피</td>
+                <td><span class="category-badge semi">반제품</span></td>
+                <td>냉동식품</td>
+                <td>v1.0</td>
+                <td><span class="status-badge default">기본</span></td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td><strong>FG-003</strong></td>
+                <td>프로틴 너겟</td>
+                <td><span class="category-badge finished">완제품</span></td>
+                <td>냉동식품</td>
+                <td>v1.0</td>
+                <td><span class="status-badge default">기본</span></td>
+                <td>500g</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 우: BOM 트리 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>프로틴 바 (FG-001)</h3>
+          <div class="sub">
+            완제품 &middot; 1kg &middot;
+            <span class="status-badge default">기본 BOM</span>
+          </div>
+        </div>
+
+        <!-- 버전 선택 -->
+        <div class="detail-section">
+          <h4>버전 선택</h4>
+          <div class="version-selector">
+            <div class="version-chip active">v1.0 <span class="default-star">&#9733;</span></div>
+            <div class="version-chip">v2.0</div>
+            <button class="btn btn-sm" style="margin-left:auto;">기본BOM 설정</button>
+          </div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">품목코드</span>
+            <span class="value">FG-001</span>
+            <span class="label">품목명</span>
+            <span class="value">프로틴 바</span>
+            <span class="label">대분류</span>
+            <span class="value"><span class="category-badge finished">완제품</span></span>
+            <span class="label">소분류</span>
+            <span class="value">냉동식품</span>
+            <span class="label">규격</span>
+            <span class="value">1kg</span>
+            <span class="label">소요단위</span>
+            <span class="value">EA</span>
+            <span class="label">버전</span>
+            <span class="value">v1.0</span>
+          </div>
+        </div>
+
+        <!-- BOM 트리 -->
+        <div class="detail-section">
+          <h4>
+            BOM 구조
+            <button class="btn btn-sm">트리 수정</button>
+          </h4>
+          <div class="bom-tree">
+            <!-- Root -->
+            <div class="bom-node root">
+              <div class="node-main">
+                <div class="node-name">프로틴 바 (FG-001)</div>
+                <div class="node-meta">완제품 &middot; 1kg &middot; EA</div>
+              </div>
+            </div>
+
+            <!-- Level 1: 반제품A -->
+            <div class="bom-node level-1">
+              <div class="node-main">
+                <div class="node-name">프로틴 바 외피 (SF-001)</div>
+                <div class="node-meta">반제품 &middot; <span class="status-badge quantity" style="font-size:10px;">수량</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty">50 EA</span>
+              </div>
+            </div>
+
+            <!-- Level 2: WPI 원료 -->
+            <div class="bom-node level-2">
+              <div class="node-main">
+                <div class="node-name">WPI 원료 (RM-001)</div>
+                <div class="node-meta">원자재 &middot; 중력분 &middot; <span class="status-badge ratio" style="font-size:10px;">배합비</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty" style="color:#e65100;">70%</span>
+              </div>
+            </div>
+
+            <!-- Level 2: 물 -->
+            <div class="bom-node level-2">
+              <div class="node-main">
+                <div class="node-name">물 (RM-002)</div>
+                <div class="node-meta">원자재 &middot; <span class="status-badge ratio" style="font-size:10px;">배합비</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty" style="color:#e65100;">30%</span>
+              </div>
+            </div>
+
+            <!-- 배합비 합계 표시 -->
+            <div class="ratio-bar" style="margin-left:48px;">
+              <div class="ratio-bar-label">
+                <span>프로틴 바 외피 하위 배합비 합계</span>
+                <span style="font-weight:600;color:#2e7d32;">100%</span>
+              </div>
+              <div class="ratio-bar-track">
+                <div class="ratio-bar-fill" style="width:70%;background:#ff9800;"></div>
+                <div class="ratio-bar-fill" style="width:30%;background:#42a5f5;"></div>
+              </div>
+            </div>
+
+            <!-- Level 1: 반제품B -->
+            <div class="bom-node level-1" style="margin-top:8px;">
+              <div class="node-main">
+                <div class="node-name">프로틴 바 코어 (SF-002)</div>
+                <div class="node-meta">반제품 &middot; <span class="status-badge quantity" style="font-size:10px;">수량</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty">30 EA</span>
+              </div>
+            </div>
+
+            <!-- Level 2: 분리대두단백 -->
+            <div class="bom-node level-2">
+              <div class="node-main">
+                <div class="node-name">분리대두단백 (RM-003)</div>
+                <div class="node-meta">원자재 &middot; <span class="status-badge ratio" style="font-size:10px;">배합비</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty" style="color:#e65100;">60%</span>
+              </div>
+            </div>
+
+            <!-- Level 2: 견과류 분말 -->
+            <div class="bom-node level-2">
+              <div class="node-main">
+                <div class="node-name">견과류 분말 (RM-004)</div>
+                <div class="node-meta">원자재 &middot; <span class="status-badge ratio" style="font-size:10px;">배합비</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty" style="color:#e65100;">40%</span>
+              </div>
+            </div>
+
+            <!-- 배합비 합계 표시 -->
+            <div class="ratio-bar" style="margin-left:48px;">
+              <div class="ratio-bar-label">
+                <span>프로틴 바 코어 하위 배합비 합계</span>
+                <span style="font-weight:600;color:#2e7d32;">100%</span>
+              </div>
+              <div class="ratio-bar-track">
+                <div class="ratio-bar-fill" style="width:60%;background:#ab47bc;"></div>
+                <div class="ratio-bar-fill" style="width:40%;background:#66bb6a;"></div>
+              </div>
+            </div>
+
+            <!-- Level 1: 소모품 -->
+            <div class="bom-node level-1" style="margin-top:8px;">
+              <div class="node-main">
+                <div class="node-name">장갑 (CS-001)</div>
+                <div class="node-meta">소모품 &middot; <span class="status-badge quantity" style="font-size:10px;">수량</span></div>
+              </div>
+              <div class="node-right">
+                <span class="node-qty">5 EA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 투입유형 범례 -->
+        <div class="detail-section" style="background:#fafafa;">
+          <div style="font-size:11px;color:#888;line-height:1.8;">
+            <strong style="color:#555;">투입유형 안내</strong><br>
+            <span class="status-badge ratio" style="font-size:10px;">배합비</span>
+            배합비(%) 기준. 소요량 = mixing_ratio / 100. 같은 부모 하위 합계 = 100%<br>
+            <span class="status-badge quantity" style="font-size:10px;">수량</span>
+            고정 수량. 상위 1개당 필요한 하위 수량 (반제품, 소모품 등)<br>
+            <span style="color:#666;">MES 생산 시: 생산수량 &times; required_quantity = 실제 소요량</span>
+          </div>
+        </div>
+
+        <!-- 액션 -->
+        <div class="detail-section" style="display:flex;gap:8px;">
+          <button class="btn" style="flex:1;">수정</button>
+          <button class="btn btn-danger">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: BOM 등록 ===== -->
+  <div class="section-divider">
+    <div class="section-divider-label">
+      &#9660; 아래는 <strong>"BOM 등록" 탭</strong> 또는 <strong>"+ BOM 등록" 버튼</strong> 클릭 시 화면 &#9660;
+    </div>
+
+    <div class="form-section">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;">BOM 신규 등록</h3>
+
+      <!-- 상위품목 정보 -->
+      <div style="font-size:13px;font-weight:600;color:#555;margin-bottom:10px;">상위품목 선택</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>품목 <span class="required">*</span></label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" placeholder="품목 검색..." style="flex:1;">
+            <button class="btn btn-sm">검색</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>버전</label>
+          <input type="text" value="v1.0" placeholder="예: v1.0">
+        </div>
+        <div class="form-group">
+          <label>선택된 품목</label>
+          <div style="padding:8px 10px;border:1px solid #ddd;border-radius:6px;background:#fafafa;font-size:13px;">
+            프로틴 바 (FG-001) &middot; 완제품 &middot; 1kg
+          </div>
+        </div>
+      </div>
+
+      <!-- BOM 하위 구성 -->
+      <div style="font-size:13px;font-weight:600;color:#555;margin-bottom:10px;margin-top:24px;display:flex;align-items:center;justify-content:space-between;">
+        <span>BOM 구성 (하위품목)</span>
+        <button class="btn btn-sm btn-success">+ 하위품목 추가</button>
+      </div>
+
+      <!-- 트리 편집 -->
+      <div style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;background:#fafafa;">
+        <!-- 하위 1: 반제품 -->
+        <div class="tree-edit-node">
+          <span class="indent">├─</span>
+          <div class="form-group" style="flex:1;">
+            <div class="node-field-label">품목 *</div>
+            <select style="width:100%;">
+              <option>SF-001 프로틴 바 외피 (반제품)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:100px;">
+            <div class="node-field-label">투입유형</div>
+            <select>
+              <option selected>수량</option>
+              <option>배합비</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:80px;">
+            <div class="node-field-label">수량/배합비</div>
+            <input type="number" value="50">
+          </div>
+          <div class="tree-edit-actions">
+            <button class="btn btn-sm btn-success" title="하위품목 추가">+</button>
+            <button class="btn btn-sm btn-danger" title="삭제">&times;</button>
+          </div>
+        </div>
+
+        <!-- 하위 1-1: WPI 원료 -->
+        <div class="tree-edit-node">
+          <span class="indent">&nbsp;&nbsp;&nbsp;├─</span>
+          <div class="form-group" style="flex:1;">
+            <div class="node-field-label">품목 *</div>
+            <select style="width:100%;">
+              <option>RM-001 WPI 원료 (원자재)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:100px;">
+            <div class="node-field-label">투입유형</div>
+            <select>
+              <option>수량</option>
+              <option selected>배합비</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:80px;">
+            <div class="node-field-label">배합비(%)</div>
+            <input type="number" value="70">
+          </div>
+          <div class="tree-edit-actions">
+            <button class="btn btn-sm btn-danger" title="삭제">&times;</button>
+          </div>
+        </div>
+
+        <!-- 하위 1-2: 물 -->
+        <div class="tree-edit-node">
+          <span class="indent">&nbsp;&nbsp;&nbsp;└─</span>
+          <div class="form-group" style="flex:1;">
+            <div class="node-field-label">품목 *</div>
+            <select style="width:100%;">
+              <option>RM-002 물 (원자재)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:100px;">
+            <div class="node-field-label">투입유형</div>
+            <select>
+              <option>수량</option>
+              <option selected>배합비</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:80px;">
+            <div class="node-field-label">배합비(%)</div>
+            <input type="number" value="30">
+          </div>
+          <div class="tree-edit-actions">
+            <button class="btn btn-sm btn-danger" title="삭제">&times;</button>
+          </div>
+        </div>
+
+        <!-- 배합비 합계 인라인 -->
+        <div style="margin-left:48px;padding:4px 10px;font-size:11px;color:#666;display:flex;justify-content:space-between;">
+          <span>배합비 합계</span>
+          <span style="font-weight:600;color:#2e7d32;">100% &#10003;</span>
+        </div>
+
+        <!-- 하위 2: 반제품B -->
+        <div class="tree-edit-node" style="margin-top:4px;">
+          <span class="indent">├─</span>
+          <div class="form-group" style="flex:1;">
+            <div class="node-field-label">품목 *</div>
+            <select style="width:100%;">
+              <option>SF-002 프로틴 바 코어 (반제품)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:100px;">
+            <div class="node-field-label">투입유형</div>
+            <select>
+              <option selected>수량</option>
+              <option>배합비</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:80px;">
+            <div class="node-field-label">수량</div>
+            <input type="number" value="30">
+          </div>
+          <div class="tree-edit-actions">
+            <button class="btn btn-sm btn-success" title="하위품목 추가">+</button>
+            <button class="btn btn-sm btn-danger" title="삭제">&times;</button>
+          </div>
+        </div>
+
+        <!-- 신규 추가 라인 -->
+        <div class="tree-edit-node new">
+          <span class="indent">└─</span>
+          <div class="form-group" style="flex:1;">
+            <div class="node-field-label">품목 *</div>
+            <div style="display:flex;gap:4px;">
+              <input type="text" placeholder="품목 검색..." style="flex:1;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+              <button class="btn btn-sm">검색</button>
+            </div>
+          </div>
+          <div class="form-group" style="width:100px;">
+            <div class="node-field-label">투입유형</div>
+            <select>
+              <option selected>수량</option>
+              <option>배합비</option>
+            </select>
+          </div>
+          <div class="form-group" style="width:80px;">
+            <div class="node-field-label">수량</div>
+            <input type="number" placeholder="0">
+          </div>
+          <div class="tree-edit-actions">
+            <button class="btn btn-sm btn-danger" title="삭제">&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn">취소</button>
+        <button class="btn btn-primary">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 트리 수정 모드 ===== -->
+  <div class="section-divider">
+    <div class="section-divider-label">
+      &#9660; 아래는 BOM 트리 상세에서 <strong>"트리 수정" 버튼</strong> 클릭 시 화면 &#9660;<br>
+      <span style="font-size:11px;">기존 BOM의 하위 구성을 일괄 수정 (PATCH /bom/{parent_id}/children)</span>
+    </div>
+
+    <div class="split-layout">
+      <div class="form-section">
+        <h3 style="font-size:15px;font-weight:600;margin-bottom:4px;">프로틴 바 (FG-001) - v1.0 트리 수정</h3>
+        <p style="font-size:12px;color:#888;margin-bottom:16px;">하위 구성을 수정합니다. 저장 시 전체 트리가 일괄 반영됩니다.</p>
+
+        <div style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;background:#fafafa;">
+          <!-- 루트 (수정 불가) -->
+          <div class="tree-edit-node" style="background:#e8eaf6;border-color:#7986cb;">
+            <span style="font-weight:600;">프로틴 바 (FG-001)</span>
+            <span style="font-size:11px;color:#888;margin-left:auto;">루트 품목 (수정 불가)</span>
+          </div>
+
+          <!-- 기존 Level 1 -->
+          <div class="tree-edit-node">
+            <span class="indent">├─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>SF-001 프로틴 바 외피 (반제품)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">수량</span>
+              <input type="number" value="50" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-success">+</button>
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div class="tree-edit-node">
+            <span class="indent">&nbsp;&nbsp;&nbsp;├─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>RM-001 WPI 원료 (원자재)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">배합비</span>
+              <input type="number" value="70" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+              <span class="node-field-label">%</span>
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div class="tree-edit-node">
+            <span class="indent">&nbsp;&nbsp;&nbsp;└─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>RM-002 물 (원자재)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">배합비</span>
+              <input type="number" value="30" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+              <span class="node-field-label">%</span>
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div style="margin-left:48px;padding:4px 10px;font-size:11px;color:#666;display:flex;justify-content:space-between;">
+            <span>배합비 합계</span>
+            <span style="font-weight:600;color:#2e7d32;">100% &#10003;</span>
+          </div>
+
+          <!-- 기존 Level 1 -->
+          <div class="tree-edit-node" style="margin-top:4px;">
+            <span class="indent">├─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>SF-002 프로틴 바 코어 (반제품)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">수량</span>
+              <input type="number" value="30" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-success">+</button>
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div class="tree-edit-node">
+            <span class="indent">&nbsp;&nbsp;&nbsp;├─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>RM-003 분리대두단백 (원자재)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">배합비</span>
+              <input type="number" value="60" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+              <span class="node-field-label">%</span>
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div class="tree-edit-node">
+            <span class="indent">&nbsp;&nbsp;&nbsp;└─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>RM-004 견과류 분말 (원자재)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">배합비</span>
+              <input type="number" value="40" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+              <span class="node-field-label">%</span>
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <div style="margin-left:48px;padding:4px 10px;font-size:11px;color:#666;display:flex;justify-content:space-between;">
+            <span>배합비 합계</span>
+            <span style="font-weight:600;color:#2e7d32;">100% &#10003;</span>
+          </div>
+
+          <!-- 소모품 -->
+          <div class="tree-edit-node" style="margin-top:4px;">
+            <span class="indent">└─</span>
+            <div class="form-group" style="flex:1;">
+              <select style="width:100%;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <option>CS-001 장갑 (소모품)</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="node-field-label">수량</span>
+              <input type="number" value="5" style="width:70px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;">
+            </div>
+            <div class="tree-edit-actions">
+              <button class="btn btn-sm btn-danger">&times;</button>
+            </div>
+          </div>
+
+          <!-- 하위품목 추가 버튼 -->
+          <div style="margin-top:8px;">
+            <button class="btn btn-sm btn-success" style="width:100%;">+ Level 1 하위품목 추가</button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn">취소</button>
+          <button class="btn btn-primary">저장 (일괄 반영)</button>
+        </div>
+      </div>
+
+      <!-- 우: 변경 미리보기 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>변경 미리보기</h3>
+          <div class="sub">저장 전 변경사항을 확인하세요</div>
+        </div>
+        <div class="detail-section">
+          <h4>변경 요약</h4>
+          <div style="font-size:12px;line-height:1.8;">
+            <div style="color:#2e7d32;">&#9679; 추가: 0건</div>
+            <div style="color:#1565c0;">&#9679; 수정: 0건</div>
+            <div style="color:#c62828;">&#9679; 삭제: 0건</div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>API 요청 구조</h4>
+          <div style="font-size:11px;color:#888;margin-bottom:8px;">
+            <code>PATCH /api/masterdata/bom/{parent_id}/children</code>
+          </div>
+          <pre style="background:#f5f5f5;border:1px solid #eee;border-radius:6px;padding:10px;font-size:11px;overflow-x:auto;line-height:1.6;max-height:300px;overflow-y:auto;">[
+  {
+    "id": 2,
+    "material_id": 2,
+    "input_type": "QUANTITY",
+    "required_quantity": 50,
+    "children": [
+      {"id": 4, "material_id": 4,
+       "mixing_ratio": 70},
+      {"id": 5, "material_id": 5,
+       "mixing_ratio": 30}
+    ]
+  },
+  {
+    "id": 3,
+    "material_id": 3,
+    "input_type": "QUANTITY",
+    "required_quantity": 30,
+    "children": [
+      {"id": 6, "material_id": 6,
+       "mixing_ratio": 60},
+      {"id": 7, "material_id": 7,
+       "mixing_ratio": 40}
+    ]
+  },
+  {
+    "id": 8,
+    "material_id": 10,
+    "input_type": "QUANTITY",
+    "required_quantity": 5
+  }
+]</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

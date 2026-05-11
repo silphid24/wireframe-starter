@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출하지시관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+
+  .split-layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; }
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.pending { background: #fff3e0; color: #e65100; }
+  .status-badge.shipping { background: #e3f2fd; color: #1565c0; }
+  .status-badge.delivered { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.cancelled { background: #f5f5f5; color: #999; }
+
+  .type-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .type-badge.normal { background: #e3f2fd; color: #1565c0; }
+  .type-badge.direct { background: #fff3e0; color: #e65100; }
+
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  .table-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .section-divider { margin-top: 30px; padding-top: 20px; border-top: 3px dashed #ddd; text-align: center; color: #999; font-size: 12px; margin-bottom: 16px; }
+
+  .view-content { display: none; }
+  .view-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 출하관리</div>
+      <h1>출하지시관리</h1>
+    </div>
+    <button class="btn btn-primary">+ 출하지시 생성</button>
+  </div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 출하지시관리
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>출하지시 생성/조회/확정을 처리하는 화면.<br>
+          수주 품목 기반 부분 출하 지원, 자동/수동 모드 분기.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/shipment</code><br>
+          출하유형: <code>DIRECT</code> (직출하) / <code>NORMAL</code> (일반)<br>
+          상태: PENDING &rarr; SHIPPING &rarr; IN_TRANSIT &rarr; DELIVERED</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>화면 구조</h5>
+        <p style="font-family:monospace;white-space:pre;font-size:11px;line-height:1.6;">출하지시관리 (/shipment)
+├── 탭1: 출하지시 생성 &mdash; 출하 가능 수주품목 조회 &rarr; 선택 &rarr; 출하지시 생성
+│   - 대상: 생산완료(PRODUCED) 또는 재고판매(STOCK+PENDING) 품목
+│   - 부분 출하 지원 (품목별 수량 지정 가능)
+│
+├── 탭2: 출하 목록 &mdash; 전체 출하지시 조회 + 상세 패널 (확정/취소)
+│   - PENDING 상태: 출하확정, 취소 가능
+│   - SHIPPING 이후: 읽기전용</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>일반출하 vs 직출하 비교</h5>
+        <p style="font-family:monospace;white-space:pre;font-size:11px;line-height:1.6;">일반출하(NORMAL): 수주 &rarr; 생산 &rarr; 생산완료(PRODUCED) &rarr; 출하지시 생성 &rarr; 출하확정(FIFO 재고차감)
+직출하(DIRECT):   수주(STOCK) &rarr; 출하지시 생성(PENDING 상태에서) &rarr; 출하확정(FIFO 재고차감)
+
+두 유형 모두 출하확정 절차는 동일 (FIFO 자동 재고차감)</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>출하 목록</td><td><span class="method get">GET</span></td><td><code>/api/shipment/shipments/</code></td><td>필터, 페이지네이션 지원</td></tr>
+            <tr><td>출하지시 생성</td><td><span class="method post">POST</span></td><td><code>/api/shipment/shipments/</code></td><td>warehouse_id, shipment_type, items 배열</td></tr>
+            <tr><td><strong>출하확정 (자동)</strong></td><td><span class="method post">POST</span></td><td><code>/api/shipment/shipments/{id}/confirm</code></td><td>FIFO 자동 차감, shipment_date 필수</td></tr>
+            <tr><td>출하 가능 품목</td><td><span class="method get">GET</span></td><td><code>/api/shipment/shipments/sales-order-items</code></td><td>생산완료(PRODUCED) 품목 목록</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>품목별 부분 출하 지원: 수주 품목 단위로 개별 출하지시 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>auto_create_shipment=true 설정 시 POP 완료 후 자동 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>현재 출하확정은 AUTO 모드만 지원 (FIFO 자동 차감)</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong style="color:#e65100;">[NEW] 수주 상태 역전파 규칙</strong> &mdash; 출하지시가 확정(DELIVERED)되면 해당 수주(<code>sales_order</code>)의 품목별 출하누계(<code>shipped_qty</code>)를 집계. <code>shipped_qty &lt; ordered_qty</code>인 품목이 하나라도 있으면 수주 상태를 <code>PARTIALLY_SHIPPED</code>로 유지. 모든 품목 수량 100% 출하 시에만 <code>SHIPPED</code>로 전환. 즉 <strong>분할 출하 중에는 "출하 전(미완결)"로 간주</strong>되어 매출마감·입금기한 계산은 아직 시작되지 않음.</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>출하 가능 품목 조회 &rarr; 선택 &rarr; 출하지시 생성 흐름</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>shipment_mode 설정값에 따라 확정 UI 분기</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>자동생성된 출하지시 알림 표시</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('create')">출하지시 생성 <span class="count">6</span></div>
+    <div class="tab" onclick="switchTab('list')">출하 목록 <span class="count">18</span></div>
+  </div>
+
+  <!-- ===== 탭1: 출하지시 생성 ===== -->
+  <div class="view-content active" id="tab-create">
+    <div class="filter-bar">
+      <span class="filter-label">거래처</span>
+      <input type="text" placeholder="거래처명">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목코드/품목명">
+      <div class="spacer"></div>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <div class="table-section">
+        <div class="table-header">
+          <h3>출하 가능 수주품목</h3>
+          <span style="font-size:12px;color:#888;">생산완료(PRODUCED) 또는 재고판매(STOCK) 품목</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" class="cb"></th>
+              <th>수주번호</th>
+              <th>거래처</th>
+              <th>납품장소</th>
+              <th>품목명</th>
+              <th class="amount">수주수량</th>
+              <th class="amount">출하가능</th>
+              <th>상태</th>
+              <th>출하지시</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><input type="checkbox" class="cb" checked></td>
+              <td><strong>SO-20260205-001</strong></td>
+              <td>BB유통</td>
+              <td style="font-size:11px;color:#1565c0;">📍 본사 창고<br><span style="color:#888;">경기 성남시 분당구</span></td>
+              <td>완제품A (프로틴 음료 1L)</td>
+              <td class="amount">200</td>
+              <td class="amount" style="color:#1976d2;font-weight:600;">200</td>
+              <td><span class="status-badge delivered" style="background:#e8f5e9;color:#2e7d32;">생산완료</span></td>
+              <td style="color:#999;">없음</td>
+            </tr>
+            <tr class="selected">
+              <td><input type="checkbox" class="cb" checked></td>
+              <td><strong>SO-20260205-001</strong></td>
+              <td>BB유통</td>
+              <td style="font-size:11px;color:#1565c0;">📍 본사 창고<br><span style="color:#888;">경기 성남시 분당구</span></td>
+              <td>완제품B (베리 프로틴 셰이크 500ml)</td>
+              <td class="amount">100</td>
+              <td class="amount" style="color:#1976d2;font-weight:600;">100</td>
+              <td><span class="status-badge delivered" style="background:#e8f5e9;color:#2e7d32;">생산완료</span></td>
+              <td style="color:#999;">없음</td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb"></td>
+              <td><strong>SO-20260207-001</strong></td>
+              <td>AA제과</td>
+              <td style="font-size:11px;color:#1565c0;">📍 수원 물류센터<br><span style="color:#888;">경기 수원시 영통구</span></td>
+              <td>완제품A (프로틴 음료 1L)</td>
+              <td class="amount">300</td>
+              <td class="amount" style="color:#1976d2;font-weight:600;">300</td>
+              <td><span class="status-badge delivered" style="background:#e8f5e9;color:#2e7d32;">생산완료</span></td>
+              <td style="color:#999;">없음</td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb"></td>
+              <td><strong>SO-20260208-002</strong></td>
+              <td>XX유통</td>
+              <td style="font-size:11px;color:#888;">📍 미지정<br><span style="color:#bbb;">(거래처 납품장소 없음)</span></td>
+              <td>완제품E (망고스무디 300ml)</td>
+              <td class="amount">80</td>
+              <td class="amount" style="color:#1976d2;font-weight:600;">80</td>
+              <td><span class="status-badge pending" style="background:#f5f5f5;color:#888;">대기(재고)</span></td>
+              <td style="color:#999;">없음</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-actions">
+          <div style="font-size:12px;color:#666;">
+            <strong>2건</strong> 선택됨
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="filter-label">출하창고:</span>
+            <select style="padding:6px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;">
+              <option>제품 창고</option>
+              <option>출하 창고</option>
+            </select>
+            <button class="btn btn-primary">출하지시 생성</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>선택 품목 미리보기</h3>
+          <div class="sub">출하지시 생성 전 확인</div>
+        </div>
+        <div class="detail-section">
+          <h4>출하 대상 (2건)</h4>
+          <div style="border:1px solid #eee;border-radius:6px;padding:10px;margin-bottom:8px;">
+            <div style="font-weight:600;font-size:13px;">완제품A (프로틴 음료 1L)</div>
+            <div style="font-size:11px;color:#888;">SO-20260205-001 &middot; BB유통 &middot; 200개</div>
+            <div style="font-size:11px;color:#1565c0;margin-top:4px;">📍 본사 창고 — 경기도 성남시 분당구 판교로 123</div>
+          </div>
+          <div style="border:1px solid #eee;border-radius:6px;padding:10px;">
+            <div style="font-weight:600;font-size:13px;">완제품B (베리 프로틴 셰이크 500ml)</div>
+            <div style="font-size:11px;color:#888;">SO-20260205-001 &middot; BB유통 &middot; 100개</div>
+            <div style="font-size:11px;color:#1565c0;margin-top:4px;">📍 본사 창고 — 경기도 성남시 분당구 판교로 123</div>
+          </div>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>일반 출하:</strong> 생산완료 품목 대상, FIFO 자동 차감<br>
+          <strong>직출하:</strong> 재고판매(STOCK) 수주의 품목, 수주관리에서 처리
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 출하 목록 ===== -->
+  <div class="view-content" id="tab-list">
+    <div class="filter-bar">
+      <span class="filter-label">출하유형</span>
+      <select><option>전체</option><option>일반</option><option>직출하</option></select>
+      <span class="filter-label">상태</span>
+      <select><option>전체</option><option>대기</option><option>출하중</option><option>배송완료</option></select>
+      <span class="filter-label">기간</span>
+      <input type="date" value="2026-02-01"> <span>~</span> <input type="date" value="2026-02-28">
+      <div class="spacer"></div>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <div class="table-section">
+        <div class="table-header"><h3>출하 목록</h3><span style="font-size:12px;color:#888;">18건</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>출하번호</th>
+              <th>유형</th>
+              <th>출하창고</th>
+              <th>출하일</th>
+              <th class="amount">품목수</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><strong>SH-20260208-001</strong></td>
+              <td><span class="type-badge normal">일반</span></td>
+              <td>제품 창고</td>
+              <td>-</td>
+              <td class="amount">2</td>
+              <td><span class="status-badge pending">대기</span></td>
+            </tr>
+            <tr>
+              <td><strong>SH-20260207-001</strong></td>
+              <td><span class="type-badge normal">일반</span></td>
+              <td>출하 창고</td>
+              <td>2026-02-07</td>
+              <td class="amount">1</td>
+              <td><span class="status-badge delivered">배송완료</span></td>
+            </tr>
+            <tr>
+              <td><strong>SH-20260206-001</strong></td>
+              <td><span class="type-badge direct">직출하</span></td>
+              <td>제품 창고</td>
+              <td>2026-02-06</td>
+              <td class="amount">3</td>
+              <td><span class="status-badge delivered">배송완료</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>SH-20260208-001</h3>
+          <div class="sub"><span class="type-badge normal">일반</span> &middot; <span class="status-badge pending">대기</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">출하창고</span><span class="value">제품 창고</span>
+            <span class="label">출하일</span><span class="value">-</span>
+            <span class="label">등록일</span><span class="value">2026-02-08</span>
+          </div></div>
+        <div class="detail-section">
+          <h4>납품처</h4>
+          <div style="background:#f0f7ff;border:1px solid #bbdefb;border-radius:6px;padding:10px 12px;">
+            <div style="font-size:13px;font-weight:600;color:#1565c0;margin-bottom:4px;">📍 본사 창고 (BB유통)</div>
+            <div style="font-size:11px;color:#555;line-height:1.7;">
+              경기도 성남시 분당구 판교로 123 대한식품 본사<br>
+              담당자: 박입고 (010-1234-5678)<br>
+              운영시간: 평일 09:00 ~ 17:00
+            </div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>출하 품목 (2건)</h4>
+          <table style="width:100%;font-size:12px;">
+            <thead><tr><th>수주번호</th><th>품목</th><th class="amount">수량</th></tr></thead>
+            <tbody>
+              <tr><td>SO-20260205-001</td><td>완제품A</td><td class="amount">200</td></tr>
+              <tr><td>SO-20260205-001</td><td>완제품B</td><td class="amount">100</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="detail-section" style="display:flex;gap:8px;">
+          <button class="btn btn-success" style="flex:1;">출하확정</button>
+          <button class="btn btn-danger">취소</button>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>출하확정 시:</strong> 재고에서 FIFO 자동 차감 + 출하일 기록
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'create' && i === 0) || (tab === 'list' && i === 1));
+  });
+  document.querySelectorAll('.view-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+</script>
+</body>
+</html>

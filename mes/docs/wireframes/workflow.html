@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MES 전체 운영 워크플로우 | 리빙라이프</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Pretendard', -apple-system, sans-serif; background: #f5f6fa; color: #333; font-size: 13px; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  /* Header */
+  .page-header { margin-bottom: 28px; }
+  .breadcrumb { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .breadcrumb a { color: #1976d2; text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #666; }
+
+  .wireframe-note { background: #fff9c4; border: 1px solid #f9a825; border-radius: 6px; padding: 8px 14px; margin-bottom: 24px; font-size: 12px; color: #6d4c41; }
+
+  /* Legend */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; padding: 14px 20px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; align-items: center; }
+  .legend-title { font-size: 11px; font-weight: 700; color: #555; margin-right: 4px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #555; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Flow section */
+  .flow-section { margin-bottom: 28px; }
+  .flow-section-header { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 8px 8px 0 0; color: #fff; font-size: 13px; font-weight: 700; }
+  .flow-section-body { background: #fff; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 8px 8px; padding: 20px 20px 16px; }
+
+  /* Section colors */
+  .color-main    { background: #1565c0; }
+  .color-purchase { background: #00695c; }
+  .color-pop     { background: #e65100; }
+  .color-lot     { background: #4527a0; }
+  .color-quality { background: #880e4f; }
+  .color-monitor { background: #37474f; }
+
+  /* Flow row */
+  .flow-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .flow-row:last-child { margin-bottom: 0; }
+
+  /* Screen boxes */
+  .box { border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600; border: 1.5px solid; text-align: center; white-space: nowrap; }
+  .box a { text-decoration: none; color: inherit; display: block; }
+  .box a:hover { text-decoration: underline; }
+  .box-sub { font-size: 10px; font-weight: 400; color: inherit; opacity: .8; display: block; margin-top: 1px; }
+
+  .b-sales    { background: #e8f5e9; border-color: #4caf50; color: #2e7d32; }
+  .b-prod     { background: #e3f2fd; border-color: #1976d2; color: #1565c0; }
+  .b-pop      { background: #fff3e0; border-color: #f57c00; color: #bf360c; }
+  .b-quality  { background: #fce4ec; border-color: #e91e63; color: #880e4f; }
+  .b-stock    { background: #f3e5f5; border-color: #9c27b0; color: #6a1b9a; }
+  .b-purchase { background: #e0f2f1; border-color: #009688; color: #004d40; }
+  .b-ship     { background: #fff8e1; border-color: #ffc107; color: #bf360c; }
+  .b-monitor  { background: #f5f5f5; border-color: #9e9e9e; color: #424242; }
+  .b-wh       { background: #e8eaf6; border-color: #5c6bc0; color: #283593; }
+  .b-wh-defect { background: #ffebee; border-color: #e53935; color: #b71c1c; }
+  .b-mobile   { background: #fafafa; border-color: #bdbdbd; color: #555; }
+  .b-decision { background: #fffde7; border-color: #fdd835; color: #5d4037; border-style: dashed; border-radius: 4px; }
+  .b-approval { background: #ede7f6; border-color: #7e57c2; color: #4527a0; }
+
+  /* Arrow */
+  .arr { color: #bbb; font-size: 18px; padding: 0 2px; flex-shrink: 0; line-height: 1; }
+  .arr-label { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .arr-label .arr { font-size: 14px; }
+  .arr-label span { font-size: 10px; color: #aaa; white-space: nowrap; }
+
+  /* Row label */
+  .row-label { font-size: 11px; font-weight: 700; color: #888; min-width: 70px; flex-shrink: 0; }
+
+  /* Flow note */
+  .flow-note { font-size: 11px; color: #777; background: #fafafa; border-left: 3px solid #e0e0e0; padding: 6px 10px; margin-top: 8px; border-radius: 0 4px 4px 0; line-height: 1.6; }
+  .flow-note strong { color: #555; }
+  .flow-note code { background: #f0f0f0; border-radius: 2px; padding: 1px 4px; font-size: 10px; font-family: monospace; }
+
+  hr.flow-divider { border: none; border-top: 1px dashed #e0e0e0; margin: 14px 0; }
+
+  /* Status badges */
+  .badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; margin: 0 2px; }
+  .badge-green  { background: #e8f5e9; color: #2e7d32; }
+  .badge-red    { background: #ffebee; color: #c62828; }
+  .badge-blue   { background: #e3f2fd; color: #1565c0; }
+  .badge-orange { background: #fff3e0; color: #e65100; }
+  .badge-purple { background: #f3e5f5; color: #6a1b9a; }
+  .badge-grey   { background: #f5f5f5; color: #666; }
+
+  /* Two column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+
+  .sub-card { border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
+  .sub-card-header { background: #fafafa; border-bottom: 1px solid #e0e0e0; padding: 8px 14px; font-size: 12px; font-weight: 700; color: #555; }
+  .sub-card-body { padding: 14px; }
+
+  /* Vertical flow inside sub-card */
+  .v-flow { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .v-arr { color: #bbb; font-size: 14px; padding-left: 10px; }
+
+  /* Screen list (monitoring) */
+  .screen-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* Swimlane table */
+  .swimlane { border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
+  .swim-row { display: grid; grid-template-columns: 90px 1fr; border-bottom: 1px solid #f0f0f0; }
+  .swim-row:last-child { border-bottom: none; }
+  .swim-head { background: #f5f5f5; padding: 10px 10px; font-size: 11px; font-weight: 700; color: #555; display: flex; align-items: center; justify-content: center; text-align: center; border-right: 1px solid #e0e0e0; }
+  .swim-body { padding: 10px 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+
+  /* Branch indicator */
+  .branch-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .branch-row { display: flex; align-items: center; gap: 4px; }
+  .branch-tag { font-size: 10px; color: #888; padding: 2px 6px; border: 1px solid #e0e0e0; border-radius: 10px; background: #fafafa; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="breadcrumb"><a href="index.html">← 와이어프레임 목록</a> / 전체 워크플로우</div>
+    <h1>MES 전체 운영 워크플로우</h1>
+    <div class="subtitle">리빙라이프 식품 제조 MES — 업무 흐름별 화면 연계 구조</div>
+  </div>
+
+  <div class="wireframe-note">
+    ⚠ 와이어프레임 — 목업 데이터. 실제 운영 흐름을 기획 단계에서 정리한 참고 문서입니다.
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <span class="legend-title">색상 구분</span>
+    <div class="legend-item"><div class="legend-dot" style="background:#e8f5e9;border:1.5px solid #4caf50;"></div> 영업관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e3f2fd;border:1.5px solid #1976d2;"></div> 생산관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fff3e0;border:1.5px solid #f57c00;"></div> POP (현장)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fce4ec;border:1.5px solid #e91e63;"></div> 품질관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f3e5f5;border:1.5px solid #9c27b0;"></div> 자재관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e0f2f1;border:1.5px solid #009688;"></div> 구매관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fff8e1;border:1.5px solid #ffc107;"></div> 출하관리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e8eaf6;border:1.5px solid #5c6bc0;"></div> 창고 상태</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ede7f6;border:1.5px solid #7e57c2;"></div> 결재</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fffde7;border:1.5px dashed #fdd835;"></div> 분기 조건</div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 1: 영업 → 생산 → 출하 전체 흐름
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-main">① 영업 → 생산 → 출하 전체 흐름</div>
+    <div class="flow-section-body">
+
+      <!-- 스윔레인 -->
+      <div class="swimlane">
+
+        <!-- 영업팀 -->
+        <div class="swim-row">
+          <div class="swim-head">영업팀</div>
+          <div class="swim-body">
+            <div class="box b-sales"><a href="sales-order.html">수주관리</a><span class="box-sub">수주 등록 / 결재중 / 확정 / 엑셀 업로드</span></div>
+            <div class="arr-label">
+              <div class="arr">→</div>
+              <span style="font-size:10px;color:#7e57c2;">등록 시 자동 상신</span>
+            </div>
+            <div class="box b-approval"><a href="approval-inbox.html">결재함</a><span class="box-sub">자재팀 → 생산팀 2단계</span></div>
+            <div class="arr-label">
+              <div class="arr">→</div>
+              <span style="font-size:10px;">결재 완료 후 확정 가능</span>
+            </div>
+            <div class="arr">+</div>
+            <div class="box b-sales"><a href="item-order-status.html">품목별 수주현황</a><span class="box-sub">기간·품목·거래처·담당자 필터</span></div>
+            <div class="arr-label">
+              <div class="arr">→</div>
+              <span>확정 수주 → 생산지시(수주기반)에서 참조</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 생산관리자 -->
+        <div class="swim-row">
+          <div class="swim-head">생산<br>관리자</div>
+          <div class="swim-body">
+            <!-- 두 가지 진입 경로 -->
+            <div style="display:flex; flex-direction:column; gap:10px; flex-shrink:0;">
+              <!-- 행1: 수주기반 태그 + 박스 -->
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span class="branch-tag" style="display:inline-block; min-width:82px; text-align:center; background:#e0f2f1;border-color:#009688;color:#004d40;font-weight:700;">수주 기반</span>
+                <div class="arr">→</div>
+                <div class="box b-prod" style="font-size:11px; flex:1;">
+                  <a href="production-order.html">생산지시관리</a>
+                  <span class="box-sub">수주기반 탭 — 확정 수주 선택</span>
+                </div>
+              </div>
+              <!-- 행2: 계획·품목기반 태그 + 박스 -->
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span class="branch-tag" style="display:inline-block; min-width:82px; text-align:center; background:#ede7f6;border-color:#7e57c2;color:#4527a0;font-weight:700;">계획·품목 기반</span>
+                <div class="arr">→</div>
+                <div class="box b-prod" style="font-size:11px; flex:1;">
+                  <a href="production-plan.html">생산계획</a>
+                  <span class="box-sub">안전재고 / 품목 기반 계획</span>
+                </div>
+                <div class="arr">→</div>
+                <div class="box b-prod" style="font-size:11px; flex:1;">
+                  <a href="production-order.html">생산지시관리</a>
+                  <span class="box-sub">계획·품목기반 탭</span>
+                </div>
+              </div>
+            </div>
+            <!-- 공통 하류 -->
+            <div class="arr">→</div>
+            <div class="box b-prod"><a href="work-order.html">작업지시관리</a><span class="box-sub">공정/설비 배정</span></div>
+            <div class="arr">→</div>
+            <div class="box b-prod"><a href="work-order-calendar.html">작업지시 캘린더</a><span class="box-sub">일정 조율·확정</span></div>
+            <div class="arr">→</div>
+            <div class="box b-prod"><a href="material-request.html">자재의뢰서</a><span class="box-sub">BOM 소요자재 의뢰</span></div>
+          </div>
+        </div>
+
+        <!-- 현장작업자 -->
+        <div class="swim-row">
+          <div class="swim-head">현장<br>작업자</div>
+          <div class="swim-body">
+            <div class="box b-pop"><a href="pop-weighing.html">POP 계량</a><span class="box-sub">BOM 목표중량 → 저울 측정</span></div>
+            <div class="arr">→</div>
+            <div class="box b-pop"><a href="pop-mixing.html">POP 혼합</a><span class="box-sub">계량라벨 스캔 → 혼합 실행</span></div>
+            <div class="arr">→</div>
+            <div class="box b-pop"><a href="pop.html">POP 생산(포장)</a><span class="box-sub">공정 시작/완료 + 양품/불량</span></div>
+            <div class="arr">→</div>
+            <div class="box b-wh"><a href="stock-manage.html">품질창고 자동입고</a><span class="box-sub">최종 라우팅 완료 시</span></div>
+          </div>
+        </div>
+
+        <!-- 품질팀 -->
+        <div class="swim-row">
+          <div class="swim-head">품질팀</div>
+          <div class="swim-body">
+            <div class="box b-quality"><a href="quality-inspection.html">품질검사</a><span class="box-sub">48h 타이머 → 합격/불량 판정</span></div>
+            <div class="arr">→</div>
+            <div class="box b-decision">합격 / 불량 분기</div>
+            <div class="arr">→</div>
+            <div class="branch-wrap">
+              <div class="branch-row"><span class="branch-tag">합격</span><div class="arr">→</div><div class="box b-wh" style="min-width:90px;">출하창고 이동</div></div>
+              <div class="branch-row"><span class="branch-tag">불량</span><div class="arr">→</div><div class="box b-wh-defect" style="min-width:90px;">불량창고 이동</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 출하팀 -->
+        <div class="swim-row">
+          <div class="swim-head">출하팀</div>
+          <div class="swim-body">
+            <div class="box b-ship"><a href="shipment.html">출하지시관리</a><span class="box-sub">출하창고 LOT 선택 → 지시/확정</span></div>
+            <div class="arr-label">
+              <div class="arr">→</div>
+              <span>확정 후 PDA 출고</span>
+            </div>
+            <div class="box b-mobile"><a href="shipment-pda-scan.html">출고 처리 (모바일)</a><span class="box-sub">PDA LOT 스캔 → 출고완료</span></div>
+            <div class="arr-label">
+              <div class="arr">→</div>
+              <span>거래명세표 출력</span>
+            </div>
+            <div class="box b-ship"><a href="shipment-status.html">출하현황</a><span class="box-sub">지시→확정→출고→배송 4단계</span></div>
+            <div class="arr">→</div>
+            <div class="box b-sales"><a href="sales-closing.html">매출마감관리</a><span class="box-sub">실입금액 입력 → 마감</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flow-note" style="margin-top:12px;">
+        <strong>핵심 규칙</strong>
+        &nbsp;·&nbsp; <strong>수주 결재</strong>: 수주 등록 → 결재함 자동 상신(PENDING_APPROVAL) → 자재팀 승인 → 생산팀 승인 → 수주 확정 가능 (결재 완료 전 "수주 확정" 버튼 비활성)
+        &nbsp;·&nbsp; <strong>수주기반</strong>: 확정 수주 선택 → 생산지시 직접 등록 (생산계획 단계 없음)
+        &nbsp;·&nbsp; <strong>계획·품목기반</strong>: 생산계획(안전재고·품목 기반) 수립 후 → 생산지시 등록
+        &nbsp;·&nbsp; 수주 등록 시 제조 리드타임보다 출하일이 빠르면 경고 모달 표시
+        &nbsp;·&nbsp; <strong>출하창고 LOT만</strong> 출하지시 생성 가능 (품질창고·불량창고 LOT 출하 차단)
+        &nbsp;·&nbsp; <strong>출하 4단계</strong>: 지시(등록) → 확정(검토완료) → 출고(PDA 스캔 완료) → 배송(배송 시작)
+        &nbsp;·&nbsp; <strong>거래명세표</strong>: 출고완료(PDA 스캔) 이후 A4 출력 가능 — 공급가액·세액(10%)·서명란 포함
+        &nbsp;·&nbsp; <strong>품목별 수주현황</strong>: 수주관리와 별도 조회화면 — 기간·품목·거래처·담당자 필터, 집계 뷰/상세 뷰 전환, 출하율 진행바
+      </div>
+
+      <div class="flow-note" style="margin-top:8px;background:#fff3e0;border-left-color:#ff9800;">
+        <strong style="color:#e65100;">⚠ 분할 출하 상태 규칙 (1수주 → N출하)</strong>
+        &nbsp;·&nbsp; 수주 상태: RECEIVED → <strong>PENDING_APPROVAL(결재중)</strong> → CONFIRMED → IN_PRODUCTION → READY → <strong>PARTIALLY_SHIPPED</strong> → SHIPPED
+        &nbsp;·&nbsp; <strong>일부 품목·수량만 출하된 경우</strong>: 수주 상태는 <code>PARTIALLY_SHIPPED</code>로 유지 → <strong>여전히 "출하 전(미완결)"로 간주</strong>
+        &nbsp;·&nbsp; <strong>전체 품목·수량 100% 출하된 경우</strong>에만 <code>SHIPPED</code>로 전환
+        &nbsp;·&nbsp; 매출마감·입금기한 계산: 마지막 출하가 <strong>완전히 완료된 시점</strong>부터 "출고완료 + N일" 기한 시작
+        &nbsp;·&nbsp; 목록 배지: "부분출하 2/3" 형태로 출하 진행률 표시 (수주 품목 개수 기준)
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 2: 구매 → 입고 → 자재투입 흐름
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-purchase">② 구매 → 자재 입고 → POP 투입 흐름</div>
+    <div class="flow-section-body">
+
+      <div class="swimlane">
+
+        <!-- 구매팀 -->
+        <div class="swim-row">
+          <div class="swim-head">구매팀</div>
+          <div class="swim-body">
+            <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <div class="box b-ext" style="background:#fafafa;color:#666;border:1px dashed #bbb;">이카운트(외부)<span class="box-sub">발주 데이터 엑셀 다운로드</span></div>
+              </div>
+            </div>
+            <div class="arr">→</div>
+            <div class="box b-purchase"><a href="purchase-order.html">발주관리</a><span class="box-sub">엑셀 일괄 업로드</span></div>
+            <div class="arr">→</div>
+            <div class="box b-purchase"><a href="purchase-receipt.html">입고 등록 (가입고)</a><span class="box-sub">수령 수량 등록</span></div>
+            <div class="arr">→</div>
+            <div class="box b-purchase">LOT 라벨 출력<span class="box-sub">LOT번호·품목·수량·바코드</span></div>
+            <div class="arr">→</div>
+            <div class="box b-purchase"><a href="incoming-waiting.html">자재입고대기 (수입검사)</a><span class="box-sub">검사 결과 등록</span></div>
+            <div class="arr">→</div>
+            <div class="box b-decision">합격 / 반품</div>
+            <div class="arr">→</div>
+            <div class="branch-wrap">
+              <div class="branch-row"><span class="branch-tag">합격</span><div class="arr">→</div><div class="box b-wh" style="min-width:80px;"><a href="stock-manage.html">자재창고 입고</a><span class="box-sub" style="color:#283593;">위치(랙/셀) 지정</span></div></div>
+              <div class="branch-row"><span class="branch-tag">반품</span><div class="arr">→</div><div class="box b-purchase" style="min-width:80px;"><a href="material-return-status.html">자재취소현황</a></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 자재팀 -->
+        <div class="swim-row">
+          <div class="swim-head">자재팀</div>
+          <div class="swim-body">
+            <div class="box b-mobile"><a href="material-issue-mobile.html">자재의뢰출고 (모바일)</a><span class="box-sub">FEFO 위치 제안 → LOT 스캔</span></div>
+            <div class="arr">→</div>
+            <div class="box b-wh">생산창고 입고<span class="box-sub">의뢰서 기반 이동 완료</span></div>
+          </div>
+        </div>
+
+        <!-- 현장 POP -->
+        <div class="swim-row">
+          <div class="swim-head">현장<br>POP</div>
+          <div class="swim-body">
+            <div class="box b-pop"><a href="pop.html">POP 자재투입</a><span class="box-sub">FIFO 자동배분 또는 LOT 수동 선택</span></div>
+            <div class="arr">→</div>
+            <div class="box b-decision">수량 충족 여부</div>
+            <div class="arr">→</div>
+            <div class="branch-wrap">
+              <div class="branch-row"><span class="branch-tag">충족</span><div class="arr">→</div><div class="box b-pop" style="min-width:90px;">공정 시작 가능</div></div>
+              <div class="branch-row"><span class="branch-tag">부족</span><div class="arr">→</div><div class="box b-prod" style="min-width:90px;">다중 LOT 추가 선택</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flow-note" style="margin-top:12px;">
+        <strong>핵심 규칙</strong>
+        &nbsp;·&nbsp; FIFO/FEFO 배분 시 <strong>불량창고 재고 제외</strong>
+        &nbsp;·&nbsp; 부족 자재는 여러 창고/LOT를 추가 선택하여 수량 충족 가능
+        &nbsp;·&nbsp; 입고 라벨: LOT번호·품목코드·수량·kg·업체명·바코드 포함, 분할 인쇄 시 sub-LOT (-01·-02...) 자동 부여
+        &nbsp;·&nbsp; 자재의뢰서는 작업지시 1건당 1회만 등록 가능 (중복 차단)
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 3: POP 공정 상세 (계량 → 혼합 → 생산)
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-pop">③ POP 생산 공정 상세 흐름 (계량 → 혼합 → 포장)</div>
+    <div class="flow-section-body">
+
+      <div class="flow-row">
+        <div class="box b-prod">작업지시 확인<span class="box-sub">공정/설비 배정 완료</span></div>
+        <div class="arr">→</div>
+
+        <!-- 계량 -->
+        <div class="box b-pop"><a href="pop-weighing.html">POP 계량</a><span class="box-sub">BOM 목표중량 표시</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>LOT 스캔 + 저울 연동</span>
+        </div>
+        <div class="box b-pop">오차 검증<span class="box-sub">허용 오차 범위 확인</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>전 항목 완료</span>
+        </div>
+        <div class="box b-pop">계량 라벨 출력<span class="box-sub">WB-YYYYMMDD-NNN</span></div>
+
+        <div class="arr">→</div>
+
+        <!-- 혼합 -->
+        <div class="box b-pop"><a href="pop-mixing.html">POP 혼합</a><span class="box-sub">계량라벨(WB-) 스캔</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>혼합기 작동 완료</span>
+        </div>
+        <div class="box b-pop">자재식별표 발행<span class="box-sub">반제품 LOT (SL-YYYYMMDD-NNN)</span></div>
+
+        <div class="arr">→</div>
+
+        <!-- 생산 포장 -->
+        <div class="box b-pop"><a href="pop.html">POP 생산(포장)</a><span class="box-sub">자재식별표(SL-) 스캔 → 포장</span></div>
+      </div>
+
+      <hr class="flow-divider">
+
+      <!-- 생산 POP 상세 단계 -->
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px;">▶ POP 생산(포장) 내부 단계 — 자재 스캔 + 재고 할당</div>
+
+      <div class="flow-row">
+        <div class="box b-pop">공정 시작<span class="box-sub">타이머 기동</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop" style="background:#e3f2fd;border-color:#1976d2;color:#0d47a1;">🔖 자재식별표 스캔<span class="box-sub">SL- 반제품 / LOT- 원자재</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop" style="background:#ede7f6;border-color:#7e57c2;color:#4527a0;">🔒 투입 수량 입력<span class="box-sub">재고 AVAILABLE → ALLOCATED</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop">LOT 발행 (수시)<span class="box-sub">🏷️ 발행 즉시 고유 LOT 채번</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop">기타출고 (수시)<span class="box-sub">📦 샘플/테스트</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop">비가동 등록<span class="box-sub">⚠ 타이머 자동측정</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop">완료 입력<span class="box-sub">양품/불량</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop" style="background:#e8f5e9;border-color:#388e3c;color:#1b5e20;">✓ 재고 차감 확정<span class="box-sub">ALLOCATED → CONSUMED</span></div>
+        <div class="arr">→</div>
+        <div class="box b-wh">품질창고 자동입고<span class="box-sub">완제품 LOT 생성</span></div>
+      </div>
+
+      <div class="flow-note" style="margin-top:10px;background:#ede7f6;border-left-color:#7e57c2;">
+        <strong style="color:#4527a0;">🔒 재고 할당 상태 (ALLOCATED)</strong>
+        &nbsp;·&nbsp; 자재식별표/원자재 LOT 스캔 후 투입 수량 확정 시 해당 수량은 <strong>ALLOCATED</strong> 상태로 전환 → <strong>다른 WO에서 사용 불가</strong>
+        &nbsp;·&nbsp; 최종 완료 처리 시까지는 차감되지 않고 "예약"만 된 상태 → 투입 취소 시 원상 복구
+        &nbsp;·&nbsp; 최종 공정 완료 시에만 <strong>CONSUMED</strong>로 차감 확정 (실제 재고 감소)
+        &nbsp;·&nbsp; 이를 통해 동시 WO 간 <strong>재고 중복 할당 충돌 방지</strong> + 실시간 가용재고 정확성 확보
+      </div>
+
+      <div class="flow-note" style="margin-top:6px;background:#e8f5e9;border-left-color:#388e3c;">
+        <strong style="color:#1b5e20;">🔗 LOT 체인 추적</strong> (식품업 법적 요구 — 리콜 시 역추적 필수)
+        &nbsp;·&nbsp; <strong>원자재 LOT</strong> (입고 시) <code>LOT-YYYYMMDD-NNN</code> → <strong>계량 배치</strong> <code>WB-YYYYMMDD-NNN</code> → <strong>반제품 LOT / 자재식별표</strong> <code>SL-YYYYMMDD-NNN</code> → <strong>완제품 LOT</strong> <code>LOT-YYYYMMDD-NNN</code>
+        &nbsp;·&nbsp; 각 단계의 LOT는 <code>parent_lot_ids[]</code> 필드에 상위 LOT를 기록 → LOT 추적 화면에서 완제품 LOT 조회 시 원자재까지 역추적 가능
+      </div>
+
+      <hr class="flow-divider">
+
+      <!-- 잔량 처리 흐름 -->
+      <div style="font-size:12px;font-weight:700;color:#5d4037;margin-bottom:6px;">▶ 잔량 현장창고 활용 흐름 (재사용 / 폐기)</div>
+      <div style="font-size:11px;color:#e65100;background:#fff3e0;border-left:3px solid #ff9800;padding:5px 10px;margin-bottom:10px;border-radius:0 4px 4px 0;">
+        ⚠ <strong>잔량 처리 버튼 제거됨</strong> — POP(생산)·POP(혼합)에서 버튼 삭제. <strong>(원부자재) 소분잔량 LOT 등록</strong> 화면이 현장창고 이동 진입점으로 대체되었습니다.
+      </div>
+
+      <div class="flow-row">
+        <div class="box b-pop">POP 생산 완료<span class="box-sub">양품/불량 확정</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>완료 후 별도 화면</span>
+        </div>
+        <div class="box b-pop" style="background:#efebe9;border-color:#8d6e63;color:#4e342e;"><a href="material-sublot-register.html" style="color:inherit;">(원부자재) 소분잔량 LOT 등록</a><span class="box-sub">생산창고 잔량 → 현장창고 이동</span></div>
+        <div class="arr">→</div>
+        <div class="box b-pop" style="background:#efebe9;border-color:#8d6e63;color:#4e342e;">현장창고 이동 완료<span class="box-sub">LOT 번호 불변 · 창고 위치만 갱신</span></div>
+      </div>
+
+      <div class="flow-row" style="margin-top:6px;">
+        <div class="box b-purchase"><a href="material-request.html">자재의뢰서</a><span class="box-sub">실소요량 계산</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>현장창고 재고 우선 조회 (FEFO)</span>
+        </div>
+        <div class="box b-pop" style="background:#efebe9;border-color:#8d6e63;color:#4e342e;">현장창고 → 생산창고 이동<span class="box-sub">수불 발생 · FEFO 우선 소진</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>잔량 부족 시</span>
+        </div>
+        <div class="box b-purchase">부족분만 자재창고 요청<span class="box-sub">의뢰수량 = 실소요량 - 현장창고 잔량</span></div>
+      </div>
+
+      <div class="flow-row" style="margin-top:6px;">
+        <div class="box b-pop" style="background:#efebe9;border-color:#8d6e63;color:#4e342e;min-width:200px;">현장창고 잔량 누적 시</div>
+        <div class="arr">→</div>
+        <div class="branch-wrap">
+          <div class="branch-row">
+            <span class="branch-tag" style="background:#e0f2f1;color:#00695c;">반납 (자재창고)</span>
+            <div class="arr">→</div>
+            <div class="box b-pop" style="font-size:11px;background:#efebe9;border-color:#8d6e63;color:#4e342e;"><a href="material-return-register.html" style="color:inherit;">(원부자재) 반납등록</a><span class="box-sub" style="color:#5d4037;">현장창고 → 자재창고</span></div>
+            <div class="arr">→</div>
+            <div class="box b-stock" style="font-size:11px;"><a href="material-virtual-return-status.html">(원부자재) 반납현황</a><span class="box-sub" style="color:#6a1b9a;">반납 이력 조회</span></div>
+          </div>
+          <div class="branch-row" style="margin-top:6px;">
+            <span class="branch-tag" style="background:#fff3e0;color:#e65100;">유통기한 임박</span>
+            <div class="arr">→</div>
+            <div class="box b-stock" style="font-size:11px;"><a href="expiry-warning.html">유효기간 경고 노출</a></div>
+          </div>
+          <div class="branch-row" style="margin-top:6px;">
+            <span class="branch-tag" style="background:#ffebee;color:#c62828;">폐기</span>
+            <div class="arr">→</div>
+            <div class="box b-wh-defect" style="font-size:11px;"><a href="stock-movement-mobile.html">폐기창고 이동 (수동)</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-note" style="margin-top:10px;background:#efebe9;border-left-color:#8d6e63;">
+        <strong style="color:#5d4037;">📦 잔량 현장창고 규칙</strong>
+        &nbsp;·&nbsp; 명명: <code>현장창고({공장동명})</code> (예: 현장창고(리빙동), 현장창고(한섬동)) — MDM 창고관리에서 등록
+        &nbsp;·&nbsp; <strong>공장동 단위 현장창고</strong> — 해당 공장동 소속 라인에서 발생한 잔량을 <strong>합산 보관</strong> (단, LOT는 분리)
+        &nbsp;·&nbsp; 원본 LOT / 유통기한 그대로 승계 (새 LOT 발번 안 함)
+        &nbsp;·&nbsp; 대상: 원자재·반제품·포장재 전체. 잔량이 있는 자재만 선택적으로 체크/등록
+        &nbsp;·&nbsp; <strong>동일 자재 재사용 시</strong>: 자재의뢰서 → 현장창고 우선 조회(FEFO) → 현장창고→생산창고 이동(수불 발생) → 부족분만 자재창고 요청
+        &nbsp;·&nbsp; <strong>역이동(반납)</strong>은 <a href="material-return-register.html" style="color:#5d4037;">(원부자재) 반납등록</a> 화면에서 처리 (현장창고→자재창고), 폐기는 재고이동 모바일에서 처리 (수동)
+        &nbsp;·&nbsp; <strong style="color:#e65100;">⚠ 잔량 처리 버튼: POP(생산)·POP(혼합) 화면에서 제거됨 → 소분잔량 LOT 등록 화면으로 대체</strong>
+      </div>
+
+      <div class="flow-note" style="margin-top:10px;">
+        <strong>비가동 2-tier 구조</strong>
+        &nbsp;·&nbsp; <strong>POP 타이머 비가동</strong>: ⚠ 버튼 → 타이머 시작 → 종료 클릭 → 경과시간 자동 기록 (라우팅 공정 전체 비가동)
+        &nbsp;·&nbsp; <strong>설비별 비가동</strong>: 생산일보 → 공정 카드 → 설비별 별도 등록 메뉴 (대/중분류 cascade 선택)
+        &nbsp;·&nbsp; 포장사양 확인: POP 화면 내 "포장사양 보기" 버튼 → MDM 등록 이미지 전체화면 슬라이드쇼
+        &nbsp;·&nbsp; <strong>양품/불량수량은 POP 완료 후에만 생산일보에 집계</strong> (진행 중에는 "집계 중" 표시)
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 4: LOT 창고 이동 흐름
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-lot">④ LOT 창고 이동 흐름</div>
+    <div class="flow-section-body">
+
+      <div class="two-col">
+
+        <!-- 중간공정 LOT 흐름 -->
+        <div class="sub-card">
+          <div class="sub-card-header">중간 공정 (계량 → 혼합 → 반제품)</div>
+          <div class="sub-card-body">
+            <div class="v-flow">
+              <div class="flow-row">
+                <div class="box b-pop" style="font-size:11px;">POP 계량 완료</div>
+                <div class="arr">→</div>
+                <div class="box b-pop" style="font-size:11px;">계량 라벨<br><code style="font-size:9px;">WB-YYYYMMDD-NNN</code></div>
+              </div>
+              <div class="v-arr">↓ 혼합 POP에서 WB- 스캔</div>
+              <div class="flow-row">
+                <div class="box b-pop" style="font-size:11px;">POP 혼합 완료</div>
+                <div class="arr">→</div>
+                <div class="box b-pop" style="font-size:11px;">자재식별표 발행<br><code style="font-size:9px;">SL-YYYYMMDD-NNN</code></div>
+              </div>
+              <div class="v-arr">↓ 반제품 LOT 자동 입고</div>
+              <div class="flow-row">
+                <div class="box b-wh" style="font-size:11px;">반제품창고 입고</div>
+                <div class="arr">→</div>
+                <div class="box b-pop" style="font-size:11px;">POP 생산 SL- 스캔<br><span style="font-size:9px;">→ 재고 할당 ALLOCATED</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 최종공정 LOT 흐름 -->
+        <div class="sub-card">
+          <div class="sub-card-header">최종 공정 완료 (포장 → 품질검사 → 출하)</div>
+          <div class="sub-card-body">
+            <div class="v-flow">
+              <div class="flow-row">
+                <div class="box b-pop" style="font-size:11px;">POP 최종공정 완료</div>
+                <div class="arr">→</div>
+                <div class="box b-wh" style="font-size:11px;">품질창고 자동입고 ★</div>
+              </div>
+              <div class="v-arr">↓</div>
+              <div class="flow-row">
+                <div class="box b-quality" style="font-size:11px;"><a href="quality-inspection.html">품질검사 (48h)</a></div>
+                <div class="arr">→</div>
+                <div class="box b-decision" style="font-size:11px;">합격 / 불량</div>
+              </div>
+              <div class="v-arr">↓</div>
+              <div class="branch-wrap">
+                <div class="branch-row">
+                  <span class="branch-tag">합격</span>
+                  <div class="arr">→</div>
+                  <div class="box b-wh" style="font-size:11px;min-width:80px;">출하창고 이동</div>
+                  <div class="arr">→</div>
+                  <div class="box b-ship" style="font-size:11px;min-width:70px;"><a href="shipment.html">출하지시 가능</a></div>
+                </div>
+                <div class="branch-row" style="margin-top:6px;">
+                  <span class="branch-tag">불량</span>
+                  <div class="arr">→</div>
+                  <div class="box b-wh-defect" style="font-size:11px;min-width:80px;">불량창고 이동</div>
+                  <div class="arr">→</div>
+                  <div class="box b-quality" style="font-size:11px;min-width:70px;"><a href="defect-reject.html">불량 REJECT 처리</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flow-note" style="margin-top:12px;">
+        <strong>창고 종류 및 역할</strong>
+        &nbsp;·&nbsp; <span class="badge badge-blue">자재창고</span> 원자재·포장재 보관 (구매 입고)
+        &nbsp;·&nbsp; <span class="badge badge-purple">생산창고</span> 자재의뢰 출고 후 POP 투입 대기
+        &nbsp;·&nbsp; <span class="badge badge-purple">반제품창고</span> 중간 공정 완료 LOT 보관
+        &nbsp;·&nbsp; <span class="badge" style="background:#e8eaf6;color:#283593;">품질창고</span> 최종 공정 완료 후 자동 입고 (검사 대기)
+        &nbsp;·&nbsp; <span class="badge badge-green">출하창고</span> 품질검사 합격 LOT (출하 가능)
+        &nbsp;·&nbsp; <span class="badge badge-red">불량창고</span> 품질검사 불량 LOT (출하 차단 — FIFO 배분에서도 제외)
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 5: 품질 관리 상세 흐름
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-quality">⑤ 품질 관리 상세 흐름</div>
+    <div class="flow-section-body">
+
+      <div class="two-col">
+
+        <!-- 수입 검사 흐름 -->
+        <div class="sub-card">
+          <div class="sub-card-header">수입 검사 (자재 입고 시)</div>
+          <div class="sub-card-body">
+            <div class="v-flow">
+              <div class="box b-purchase"><a href="incoming-waiting.html">자재입고대기</a><span class="box-sub">발주 잔량 기준 수령</span></div>
+              <div class="v-arr">↓</div>
+              <div class="box b-purchase">수입검사 실시<span class="box-sub">검사 결과 등록</span></div>
+              <div class="v-arr">↓</div>
+              <div class="box b-decision" style="font-size:11px;">합격 / 불합격</div>
+              <div class="v-arr">↓</div>
+              <div class="branch-wrap">
+                <div class="branch-row">
+                  <span class="branch-tag">합격</span>
+                  <div class="arr">→</div>
+                  <div class="box b-purchase" style="font-size:11px;min-width:80px;"><a href="purchase-receipt.html">실입고 확정</a></div>
+                </div>
+                <div class="branch-row" style="margin-top:5px;">
+                  <span class="branch-tag">반품</span>
+                  <div class="arr">→</div>
+                  <div class="box b-purchase" style="font-size:11px;min-width:80px;"><a href="material-return-status.html">자재취소현황</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 생산 품질검사 -->
+        <div class="sub-card">
+          <div class="sub-card-header">생산 품질검사 (최종 공정 완료 후)</div>
+          <div class="sub-card-body">
+            <div class="v-flow">
+              <div class="box b-wh" style="font-size:11px;">품질창고 LOT 대기</div>
+              <div class="v-arr">↓</div>
+              <div class="box b-quality"><a href="quality-inspection.html">품질검사 시작</a><span class="box-sub">48h 타이머 기동</span></div>
+              <div class="v-arr">↓</div>
+              <div class="box b-quality">48시간 후 합격/불량 판정<span class="box-sub">관리자 권한 시 수동 처리 가능</span></div>
+              <div class="v-arr">↓</div>
+              <div class="branch-wrap">
+                <div class="branch-row">
+                  <span class="branch-tag">합격</span>
+                  <div class="arr">→</div>
+                  <div class="box b-wh" style="font-size:11px;min-width:80px;">출하창고 이동</div>
+                </div>
+                <div class="branch-row" style="margin-top:5px;">
+                  <span class="branch-tag">불량</span>
+                  <div class="arr">→</div>
+                  <div class="box b-wh-defect" style="font-size:11px;min-width:80px;">불량창고 이동</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 불량 처리 흐름 -->
+      <hr class="flow-divider">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px;">▶ 생산 불량 처리 흐름</div>
+
+      <div class="flow-row">
+        <div class="box b-pop">POP 불량수량 입력<span class="box-sub">완료 처리 시</span></div>
+        <div class="arr">→</div>
+        <div class="box b-quality"><a href="defect-reject.html">불량 REJECT 수량관리</a><span class="box-sub">유형 분류 (외관/중량/이물질)</span></div>
+        <div class="arr">→</div>
+        <div class="box b-decision">처리방법 선택</div>
+        <div class="arr">→</div>
+        <div class="branch-wrap">
+          <div class="branch-row"><span class="branch-tag">재작업</span><div class="arr">→</div><div class="box b-pop" style="font-size:11px;">공정 재투입</div></div>
+          <div class="branch-row"><span class="branch-tag">폐기</span><div class="arr">→</div><div class="box b-wh-defect" style="font-size:11px;">재고 차감</div></div>
+          <div class="branch-row"><span class="branch-tag">특채</span><div class="arr">→</div><div class="box b-wh" style="font-size:11px;">조건부 출고 허용</div></div>
+        </div>
+        <div class="arr">→</div>
+        <div class="box b-quality"><a href="defect-analysis.html">불량유형 분석</a><span class="box-sub">기간/공정/품목별 차트</span></div>
+      </div>
+
+      <div class="flow-note" style="margin-top:10px;">
+        <strong>불량창고 규칙</strong>
+        &nbsp;·&nbsp; 불량창고 재고는 모든 FIFO/FEFO 배분에서 자동 제외
+        &nbsp;·&nbsp; 불량창고 LOT는 출하지시 생성 불가
+        &nbsp;·&nbsp; 품질검사 화면에서 생산 진행 중(LOT 미생성) 상태에서도 검사 시작 가능 → LOT 생성 시 결과 자동 연결
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       FLOW 6: IoT 센서 연계 및 실시간 모니터링
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header color-monitor">⑥ IoT 센서 연계 및 실시간 모니터링</div>
+    <div class="flow-section-body">
+
+      <div class="flow-row">
+        <div class="box b-monitor">설비 센서 자동 수집<span class="box-sub">IPS필름·캡·중량·카운팅·제함기·박스</span></div>
+        <div class="arr-label">
+          <div class="arr">→</div>
+          <span>1분/실시간 주기</span>
+        </div>
+        <div class="box b-monitor"><a href="iot-sensor-monitor.html">IoT 센서 연계</a><span class="box-sub">탭별 수집 데이터 조회 · WO 그룹핑</span></div>
+        <div class="arr">+</div>
+        <div class="box b-monitor"><a href="iot-line-dashboard.html">실시간 설비 IoT 대시보드</a><span class="box-sub">라인별 카드 현황 (활성/경보/비활성)</span></div>
+      </div>
+
+      <hr class="flow-divider">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px;">▶ 센서별 수집 데이터 유형</div>
+
+      <div class="swimlane">
+
+        <div class="swim-row">
+          <div class="swim-head">IPS 필름지</div>
+          <div class="swim-body">
+            <div class="box b-monitor" style="font-size:11px;">1분 단위 수집<span class="box-sub">사용 길이(m) + 누적 합계</span></div>
+            <div class="arr">→</div>
+            <div class="box b-prod" style="font-size:11px;">WO 연계<span class="box-sub">작업지시 그룹핑</span></div>
+          </div>
+        </div>
+
+        <div class="swim-row">
+          <div class="swim-head">캡 사용수량</div>
+          <div class="swim-body">
+            <div class="box b-monitor" style="font-size:11px;">캡 투입 감지<span class="box-sub">사용수량(EA)</span></div>
+            <div class="arr">→</div>
+            <div class="box b-prod" style="font-size:11px;">WO 연계<span class="box-sub">작업지시 그룹핑</span></div>
+          </div>
+        </div>
+
+        <div class="swim-row">
+          <div class="swim-head">중량선별</div>
+          <div class="swim-body">
+            <div class="box b-monitor" style="font-size:11px;">측정/기준/편차<span class="box-sub">OK / OVER / UNDER 판정</span></div>
+            <div class="arr">→</div>
+            <div class="box b-quality" style="font-size:11px;">기준 편차 초과 시<span class="box-sub">대시보드 경보(빨강) 표시</span></div>
+          </div>
+        </div>
+
+        <div class="swim-row">
+          <div class="swim-head">개별 카운팅<br>박스 카운팅</div>
+          <div class="swim-body">
+            <div class="box b-monitor" style="font-size:11px;">사이클 타임(초)<span class="box-sub">행 = 1회 생산·박스 완료 이벤트</span></div>
+            <div class="arr">→</div>
+            <div class="box b-monitor" style="font-size:11px;">누적 수량(EA)<span class="box-sub">WO 단위 집계</span></div>
+            <div class="arr">→</div>
+            <div class="box b-prod" style="font-size:11px;">WO 연계<span class="box-sub">작업지시 그룹핑</span></div>
+          </div>
+        </div>
+
+        <div class="swim-row">
+          <div class="swim-head">제함기<br>포장수량</div>
+          <div class="swim-body">
+            <div class="box b-monitor" style="font-size:11px;">부자재 사용량(EA)<span class="box-sub">박스 생산량 집계</span></div>
+            <div class="arr">→</div>
+            <div class="box b-monitor" style="font-size:11px;">주기별 플랫 데이터<span class="box-sub">WO 연계 없음</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flow-note" style="margin-top:12px;">
+        <strong>대시보드 카드 상태</strong>
+        &nbsp;·&nbsp; <span class="badge badge-blue">활성(파랑)</span> 정상 운행 — 생산수량·사이클타임·중량선별·자재사용량 실시간 표시
+        &nbsp;·&nbsp; <span class="badge badge-red">경보(빨강)</span> 이상 감지 — 카드 전체 빨간색 강조 + 경고 배너 표시
+        &nbsp;·&nbsp; <span class="badge badge-grey">비활성(회색)</span> 미가동 라인
+        &nbsp;·&nbsp; 자동 갱신: 30초 주기
+        &nbsp;·&nbsp; API: <code>GET /api/iot/lines/realtime</code> (전체 라인) / <code>GET /api/iot/lines/{line_id}/realtime</code> (개별)
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =============================================
+       전체 화면 목록 빠른 참조
+  ============================================= -->
+  <div class="flow-section">
+    <div class="flow-section-header" style="background:#455a64;">전체 화면 빠른 참조</div>
+    <div class="flow-section-body">
+
+      <div style="margin-bottom:12px;padding:8px 14px;background:#eceff1;border-radius:6px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:11px;font-weight:700;color:#455a64;text-transform:uppercase;min-width:60px;">대시보드</span>
+        <a href="dashboard.html" class="box b-monitor" style="font-size:11px;padding:4px 14px;">메인 대시보드</a>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#2e7d32;margin-bottom:6px;text-transform:uppercase;">영업관리</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="sales-order.html" class="box b-sales" style="font-size:11px;padding:5px 10px;">수주관리</a>
+            <a href="sales-status.html" class="box b-sales" style="font-size:11px;padding:5px 10px;">수주현황</a>
+            <a href="sales-closing.html" class="box b-sales" style="font-size:11px;padding:5px 10px;">매출 마감관리</a>
+            <a href="item-order-status.html" class="box b-sales" style="font-size:11px;padding:5px 10px;">품목별 수주현황 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#1565c0;margin-bottom:6px;text-transform:uppercase;">생산관리</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="production-plan.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">생산계획</a>
+            <a href="production-order.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">생산지시관리</a>
+            <a href="work-order.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">작업지시관리</a>
+            <a href="work-order-calendar.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">작업지시 캘린더</a>
+            <a href="work-status.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">작업현황</a>
+            <a href="production-performance.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">생산실적현황</a>
+            <a href="production-daily.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">생산일보</a>
+            <a href="material-request.html" class="box b-prod" style="font-size:11px;padding:5px 10px;">자재의뢰서</a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#bf360c;margin-bottom:6px;text-transform:uppercase;">POP</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="pop-weighing.html" class="box b-pop" style="font-size:11px;padding:5px 10px;">POP 계량</a>
+            <a href="pop-mixing.html" class="box b-pop" style="font-size:11px;padding:5px 10px;">POP 혼합</a>
+            <a href="pop.html" class="box b-pop" style="font-size:11px;padding:5px 10px;">POP 생산(포장)</a>
+            <a href="material-sublot-register.html" class="box b-pop" style="font-size:11px;padding:5px 10px;background:#efebe9;border-color:#8d6e63;color:#4e342e;">(원부자재) 소분잔량 LOT 등록 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+            <a href="material-return-register.html" class="box b-pop" style="font-size:11px;padding:5px 10px;background:#efebe9;border-color:#8d6e63;color:#4e342e;">(원부자재) 반납등록 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#880e4f;margin-bottom:6px;text-transform:uppercase;margin-top:12px;">품질관리</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="quality-inspection.html" class="box b-quality" style="font-size:11px;padding:5px 10px;">품질검사</a>
+            <a href="defect-reject.html" class="box b-quality" style="font-size:11px;padding:5px 10px;">불량 REJECT 수량관리</a>
+            <a href="defect-analysis.html" class="box b-quality" style="font-size:11px;padding:5px 10px;">불량유형 분석</a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#004d40;margin-bottom:6px;text-transform:uppercase;">구매관리</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="purchase-order.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">발주관리 <span style="font-size:9px;opacity:.7;">엑셀 업로드</span></a>
+            <a href="incoming-waiting.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">자재입고대기</a>
+            <a href="purchase-receipt.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">입고 등록</a>
+            <a href="incoming-status.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">자재입고현황</a>
+            <a href="material-return-status.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">자재취소현황</a>
+            <a href="purchase-close.html" class="box b-purchase" style="font-size:11px;padding:5px 10px;">매입마감</a>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#bf360c;margin-bottom:6px;text-transform:uppercase;margin-top:12px;">출하관리</div>
+          <div class="screen-list" style="flex-direction:column;gap:4px;">
+            <a href="shipment.html" class="box b-ship" style="font-size:11px;padding:5px 10px;">출하지시관리</a>
+            <a href="shipment-pda-scan.html" class="box b-mobile" style="font-size:11px;padding:5px 10px;">출고 처리 (모바일) <span style="font-size:9px;opacity:.7;">NEW</span></a>
+            <a href="shipment-status.html" class="box b-ship" style="font-size:11px;padding:5px 10px;">출하현황</a>
+            <a href="shipment-order-status.html" class="box b-ship" style="font-size:11px;padding:5px 10px;">수주대비 출하현황</a>
+          </div>
+        </div>
+
+      </div>
+
+      <hr class="flow-divider">
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:4px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#6a1b9a;margin-bottom:6px;text-transform:uppercase;">자재관리</div>
+          <div class="screen-list" style="flex-wrap:wrap;gap:4px;">
+            <a href="stock-manage.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">재고관리</a>
+            <a href="stock-status.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">재고현황</a>
+            <a href="stock-transaction.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">입출고이력</a>
+            <a href="location-manage.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">창고 Location 조회</a>
+            <a href="lot-traceability.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">LOT 추적</a>
+            <a href="expiry-warning.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">유효기간 경고</a>
+            <a href="stock-movement-mobile.html" class="box b-mobile" style="font-size:11px;padding:5px 10px;">재고이동 (모바일)</a>
+            <a href="material-issue-mobile.html" class="box b-mobile" style="font-size:11px;padding:5px 10px;">자재의뢰출고 (모바일)</a>
+            <a href="material-virtual-return-status.html" class="box b-stock" style="font-size:11px;padding:5px 10px;">(원부자재) 반납현황 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#37474f;margin-bottom:6px;text-transform:uppercase;margin-top:12px;">IoT 모니터링</div>
+          <div class="screen-list" style="flex-wrap:wrap;gap:4px;">
+            <a href="iot-sensor-monitor.html" class="box b-monitor" style="font-size:11px;padding:5px 10px;">IoT 센서 연계 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+            <a href="iot-line-dashboard.html" class="box b-monitor" style="font-size:11px;padding:5px 10px;">실시간 설비 IoT 대시보드 <span style="font-size:9px;opacity:.7;">NEW</span></a>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#888;line-height:1.7;padding-top:4px;">
+          <strong style="color:#555;">전체 MES 구성</strong><br>
+          <span class="badge badge-green">기획확정</span> &nbsp; <span class="badge badge-orange">기획중</span><br><br>
+          <a href="index.html" style="color:#1976d2;text-decoration:none;font-weight:600;">← 와이어프레임 목록으로 돌아가기</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

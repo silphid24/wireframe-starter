@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>검교정일지 - SmartHACCP 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* Button */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge.draft { background: #f5f5f5; color: #888; }
+  .badge.saved { background: #e8f5e9; color: #2e7d32; }
+  .badge.pending { background: #fff3e0; color: #e65100; }
+  .badge.approved { background: #e3f2fd; color: #1565c0; }
+  .badge.rejected { background: #ffebee; color: #c62828; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.sm { width: 560px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Form */
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group select, .form-group input, .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+
+  /* Wireframe Note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; }
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 선행요건관리</div>
+      <h1>검교정일지</h1>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="showModal('createModal')">+ 신규작성</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- ========== Dev Note ========== -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 검교정일지
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          <strong>설비 검교정 기록 작성/조회/수정.</strong><br>
+          양식 기반 동적 입력 + 설비 연결.
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>
+          <code>CalibrationRecord</code> 엔티티 기반.<br>
+          <code>code</code>: 자동생성 (CAL-00001)<br>
+          <code>template_id</code>: 양식 FK<br>
+          <code>equipment_id</code>: 설비 FK (필수)<br>
+          <code>use_official_institute</code>: 공인기관 검교정 여부 (boolean)<br>
+          <code>input_data</code>: JSON &mdash; 양식 cell_mappings 기반 동적 필드<br>
+          <code>status</code>: RecordStatus (DRAFT, SAVED, PENDING, APPROVED, REJECTED)<br>
+          <code>written_by</code>: 작성자명, <code>written_by_id</code>: UUID (nullable)
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span><strong>equipment_id 필수</strong>: 양식의 equipment_id에서 자동 설정 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>use_official_institute</strong>: 공인기관 검교정 여부</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span><strong>status</strong>: DRAFT &rarr; SAVED (수정/삭제는 DRAFT만)</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span><strong>결재 연동</strong>: SAVED &rarr; 결재함에서 상신</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>양식 선택 시 equipment_id 자동 세팅 (양식에 설비가 지정된 경우)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>공인기관 체크박스에 따른 UI 분기 (기관명 입력 필드 표시)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>설비 조회: MDM 설비 API 연동</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상태 배지 색상: DRAFT(회색), SAVED(녹색), PENDING(주황), APPROVED(파란), REJECTED(빨강)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>DRAFT 상태에서만 수정/삭제 버튼 활성</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트 (SmartHACCP /api/calibration/records)</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>검교정 목록</td><td><span class="method get">GET</span></td><td><code>/api/calibration/records/</code></td><td>필터: status, equipment_id, template_id, created_from/to</td></tr>
+            <tr><td>검교정 생성</td><td><span class="method post">POST</span></td><td><code>/api/calibration/records/</code></td><td>template_id(필수), equipment_id(필수), input_data(JSON), use_official_institute, status, written_by</td></tr>
+            <tr><td>검교정 상세</td><td><span class="method get">GET</span></td><td><code>/api/calibration/records/{id}</code></td><td>단건 조회</td></tr>
+            <tr><td>검교정 수정</td><td><span class="method put">PUT</span></td><td><code>/api/calibration/records/{id}</code></td><td>DRAFT 상태만 수정 가능</td></tr>
+            <tr><td>검교정 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/calibration/records/{id}</code></td><td>DRAFT 상태만 삭제 가능</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 필터 ========== -->
+  <div class="filter-bar">
+    <span class="filter-label">양식</span>
+    <select>
+      <option value="">전체</option>
+      <option>온도계 검교정 양식</option>
+      <option>저울 검교정 양식</option>
+      <option>pH미터 검교정 양식</option>
+    </select>
+    <span class="filter-label">설비</span>
+    <select>
+      <option value="">전체</option>
+      <option>디지털온도계1호</option>
+      <option>디지털온도계2호</option>
+      <option>전자저울1호</option>
+      <option>pH미터1호</option>
+    </select>
+    <span class="filter-label">상태</span>
+    <select>
+      <option value="">전체</option>
+      <option>임시저장</option>
+      <option>저장</option>
+      <option>결재대기</option>
+      <option>승인</option>
+      <option>반려</option>
+    </select>
+    <span class="filter-label">기간</span>
+    <input type="date" value="2026-01-01"> <span>~</span> <input type="date" value="2026-12-31">
+    <span class="spacer"></span>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- ========== Split Layout ========== -->
+  <div class="split-layout">
+    <!-- 좌측: 목록 테이블 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>검교정 목록</h3>
+        <span style="font-size:12px; color:#888;">4건 &middot; page 1/1</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>코드</th>
+              <th>양식명</th>
+              <th>설비명</th>
+              <th>상태</th>
+              <th>공인기관</th>
+              <th>작성자</th>
+              <th>작성일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td>CAL-00001</td>
+              <td>온도계 검교정 양식</td>
+              <td>디지털온도계1호</td>
+              <td><span class="badge saved">저장</span></td>
+              <td>O</td>
+              <td>김검교</td>
+              <td>2026-01-10</td>
+            </tr>
+            <tr>
+              <td>CAL-00002</td>
+              <td>저울 검교정 양식</td>
+              <td>전자저울1호</td>
+              <td><span class="badge draft">임시저장</span></td>
+              <td>X</td>
+              <td>이검교</td>
+              <td>2026-01-15</td>
+            </tr>
+            <tr>
+              <td>CAL-00003</td>
+              <td>온도계 검교정 양식</td>
+              <td>디지털온도계2호</td>
+              <td><span class="badge approved">승인</span></td>
+              <td>O</td>
+              <td>김검교</td>
+              <td>2026-01-20</td>
+            </tr>
+            <tr>
+              <td>CAL-00004</td>
+              <td>pH미터 검교정 양식</td>
+              <td>pH미터1호</td>
+              <td><span class="badge pending">결재대기</span></td>
+              <td>O</td>
+              <td>박검교</td>
+              <td>2026-02-01</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 우측: 상세 패널 -->
+    <div class="detail-panel">
+      <div class="detail-panel-header">
+        <h3>CAL-00001</h3>
+        <div class="sub">온도계 검교정 양식 &middot; <span class="badge saved">저장</span></div>
+      </div>
+      <div class="detail-section">
+        <h4>기본정보</h4>
+        <div class="info-grid">
+          <span class="label">코드</span>
+          <span class="value">CAL-00001</span>
+          <span class="label">양식명</span>
+          <span class="value">온도계 검교정 양식</span>
+          <span class="label">설비명</span>
+          <span class="value">디지털온도계1호</span>
+          <span class="label">상태</span>
+          <span class="value"><span class="badge saved">저장</span></span>
+          <span class="label">공인기관</span>
+          <span class="value">O (한국계량측정협회)</span>
+          <span class="label">작성자</span>
+          <span class="value">김검교</span>
+          <span class="label">작성일</span>
+          <span class="value">2026-01-10</span>
+        </div>
+      </div>
+      <div class="detail-section">
+        <h4>검교정 내용 (input_data)</h4>
+        <div class="info-grid">
+          <span class="label">검교정일자</span>
+          <span class="value">2026-01-10</span>
+          <span class="label">검교정자</span>
+          <span class="value">김검교</span>
+          <span class="label">기준온도</span>
+          <span class="value">100.0 &#8451;</span>
+          <span class="label">측정온도</span>
+          <span class="value">99.8 &#8451;</span>
+          <span class="label">오차범위</span>
+          <span class="value">-0.2 &#8451; (허용범위 내)</span>
+          <span class="label">판정</span>
+          <span class="value" style="color:#2e7d32; font-weight:600;">적합</span>
+          <span class="label">비고</span>
+          <span class="value">정상 범위 내 확인</span>
+        </div>
+      </div>
+      <div style="padding:16px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-sm" disabled style="opacity:0.5;">수정</button>
+        <button class="btn btn-sm btn-danger" disabled style="opacity:0.5;">삭제</button>
+        <span style="font-size:11px; color:#888; align-self:center; margin-left:4px;">DRAFT만 수정/삭제 가능</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 신규작성 모달 ========== -->
+<div class="modal-overlay hidden" id="createModal">
+  <div class="modal" style="width:640px;">
+    <div class="modal-header">
+      <h3>검교정 신규작성</h3>
+      <button class="modal-close" onclick="hideModal('createModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>양식 선택 <span class="req">*</span></label>
+        <select>
+          <option value="">양식을 선택하세요</option>
+          <option selected>온도계 검교정 양식</option>
+          <option>저울 검교정 양식</option>
+          <option>pH미터 검교정 양식</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>설비 <span class="req">*</span></label>
+          <select>
+            <option value="">설비를 선택하세요</option>
+            <option selected>디지털온도계1호</option>
+            <option>디지털온도계2호</option>
+            <option>전자저울1호</option>
+            <option>pH미터1호</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>작성자 <span class="req">*</span></label>
+          <input type="text" placeholder="작성자명 입력 (회원이면 검색 선택)">
+        </div>
+      </div>
+
+      <!-- FE 구현 참고: 설비 자동 세팅 -->
+      <div style="padding:8px 14px; background:#fffde7; border:1px solid #fff9c4; border-radius:6px; font-size:11px; color:#666; margin-bottom:16px;">
+        <strong>FE 참고:</strong> 양식에 equipment_id가 지정된 경우, 양식 선택 시 설비가 자동 세팅됩니다. MDM 설비 API로 설비 목록을 조회합니다.
+      </div>
+
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" checked> 공인기관 검교정 (use_official_institute)
+        </label>
+      </div>
+
+      <!-- 공인기관명 입력 (체크 시 표시) -->
+      <div class="form-group">
+        <label>공인기관명</label>
+        <input type="text" placeholder="공인기관명 입력" value="한국계량측정협회">
+      </div>
+
+      <!-- 동적 입력 폼 (cell_mappings 기반 예시) -->
+      <div style="border:1px solid #e0e0e0; border-radius:8px; padding:16px; margin-bottom:16px; background:#fafafa;">
+        <div style="font-size:12px; font-weight:600; color:#555; margin-bottom:12px;">검교정 항목 (양식 cell_mappings 기반 동적 생성)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>검교정일자 <span class="req">*</span></label>
+            <input type="date" value="2026-03-10">
+          </div>
+          <div class="form-group">
+            <label>검교정자</label>
+            <input type="text" value="김검교">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>기준온도 (&#8451;)</label>
+            <input type="number" step="0.1" value="100.0">
+          </div>
+          <div class="form-group">
+            <label>측정온도 (&#8451;)</label>
+            <input type="number" step="0.1" value="99.8">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>판정</label>
+            <select>
+              <option selected>적합</option>
+              <option>부적합</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>비고</label>
+            <textarea rows="2" style="padding:8px 10px; border:1px solid #ddd; border-radius:6px; font-size:13px; font-family:inherit;" placeholder="비고 입력"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- FE 구현 참고 -->
+      <div style="padding:10px 14px; background:#e3f2fd; border:1px solid #bbdefb; border-radius:6px; font-size:12px; color:#1565c0; margin-bottom:16px;">
+        <strong>FE 구현 참고:</strong> 양식 선택 시 <code>cell_mappings</code> 기반으로 위 폼 필드를 동적 생성합니다. 공인기관 체크박스 해제 시 공인기관명 필드를 숨깁니다.
+      </div>
+
+      <div class="form-group">
+        <label>저장 상태 <span class="req">*</span></label>
+        <div style="display:flex; gap:16px; margin-top:4px;">
+          <label style="display:flex; align-items:center; gap:4px; font-weight:400; cursor:pointer;">
+            <input type="radio" name="status" value="DRAFT" checked> 임시저장 (DRAFT)
+          </label>
+          <label style="display:flex; align-items:center; gap:4px; font-weight:400; cursor:pointer;">
+            <input type="radio" name="status" value="SAVED"> 저장 (SAVED)
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('createModal')">취소</button>
+      <button class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

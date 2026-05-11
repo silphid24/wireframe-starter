@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDM 화면 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; }
+  .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #888; margin-bottom: 24px; font-size: 14px; }
+
+  /* 서비스 전환 탭 */
+  .service-nav { display: flex; gap: 0; margin-bottom: 28px; border-bottom: 2px solid #e0e0e0; }
+  .service-nav a { padding: 10px 24px; font-size: 14px; font-weight: 600; color: #888; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; }
+  .service-nav a:hover { color: #333; }
+  .service-nav a.active { color: #1976d2; border-bottom-color: #1976d2; }
+  .service-nav a.disabled { color: #ccc; cursor: not-allowed; pointer-events: none; text-decoration: line-through; }
+  .service-nav a.disabled::after { content: " (비활성)"; font-size: 11px; font-weight: 400; color: #bbb; }
+
+  .menu-group { margin-bottom: 32px; }
+  .menu-group-title { font-size: 13px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e0e0e0; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; text-decoration: none; color: inherit; transition: all .15s; display: block; }
+  .card:hover { border-color: #333; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .card .title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .card .title a { color: inherit; text-decoration: none; }
+  .card .title a:hover { text-decoration: underline; }
+  .card .desc { font-size: 12px; color: #666; line-height: 1.5; }
+  .card .tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 3px; margin-top: 8px; }
+  .card .version-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f0f0; font-size: 11px; }
+  .card .version-links a { color: #1976d2; text-decoration: none; margin-right: 8px; }
+  .card .version-links a:hover { text-decoration: underline; }
+  .card .version-links a.current { font-weight: 700; color: #333; }
+  .card .version-links a.archive { color: #999; }
+  .tag.new { background: #e3f2fd; color: #1976d2; }
+  .tag.enhance { background: #fff3e0; color: #e65100; }
+  .tag.crud { background: #f5f5f5; color: #666; }
+  .tag.confirmed { background: #e8f5e9; color: #2e7d32; font-weight: 600; }
+  .tag.wip { background: #fff8e1; color: #f9a825; }
+  .tag.tree { background: #ede7f6; color: #5e35b1; }
+  .tag.archive { background: #f5f5f5; color: #999; }
+
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; display: flex; justify-content: space-between; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .stat .s-value { font-size: 24px; font-weight: 700; }
+  .stat .s-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* 버전 필터 */
+  .version-filter { display: flex; gap: 6px; margin-bottom: 24px; align-items: center; }
+  .version-filter-label { font-size: 12px; color: #888; margin-right: 4px; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .15s; }
+  .filter-btn:hover { border-color: #999; }
+  .filter-btn.active { background: #333; color: #fff; border-color: #333; }
+  .filter-btn .filter-count { font-size: 10px; opacity: .7; margin-left: 2px; }
+
+  /* 카드 숨김 */
+  .card.hidden { display: none; }
+
+  /* 변경 로그 */
+  .changelog { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 32px; }
+  .changelog-header { padding: 14px 20px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  .changelog-header h3 { font-size: 14px; font-weight: 600; }
+  .changelog-header .toggle-btn { font-size: 11px; color: #1976d2; cursor: pointer; background: none; border: none; }
+  .changelog-body { max-height: 300px; overflow-y: auto; }
+  .changelog-body.collapsed { max-height: 0; overflow: hidden; }
+  .log-item { display: grid; grid-template-columns: 90px 140px 1fr; gap: 12px; padding: 10px 20px; border-bottom: 1px solid #f5f5f5; font-size: 12px; align-items: center; }
+  .log-item:last-child { border-bottom: none; }
+  .log-item.superseded { opacity: 0.35; }
+  .log-date { color: #888; font-variant-numeric: tabular-nums; }
+  .log-screen { font-weight: 600; color: #333; }
+  .log-screen .log-ver { font-weight: 400; color: #1976d2; font-size: 10px; margin-left: 4px; }
+  .log-desc { color: #555; }
+  .log-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; margin-right: 4px; }
+  .log-tag.add { background: #e3f2fd; color: #1565c0; }
+  .log-tag.update { background: #fff3e0; color: #e65100; }
+  .log-tag.new { background: #e8f5e9; color: #2e7d32; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- 서비스 전환 탭 -->
+  <nav class="service-nav">
+    <a href="#" class="active">MDM</a>
+    <a href="../../../mes/docs/wireframes/index.html">MES</a>
+    <a href="#" class="disabled" aria-disabled="true" title="사용하지 않는 서비스입니다">SmartHACCP</a>
+  </nav>
+
+  <h1>MDM 화면 와이어프레임</h1>
+  <p class="sub">프론트엔드 개발 참고용 - 각 화면을 클릭하여 레이아웃을 확인하세요</p>
+
+  <div class="stats">
+    <div class="stat"><div class="s-value">19</div><div class="s-label">전체 화면</div></div>
+    <div class="stat"><div class="s-value" style="color:#2e7d32;">5</div><div class="s-label">기획확정</div></div>
+    <div class="stat"><div class="s-value" style="color:#f9a825;">12</div><div class="s-label">기획중</div></div>
+    <div class="stat"><div class="s-value" style="color:#666;">2</div><div class="s-label">아카이브</div></div>
+  </div>
+
+  <!-- 버전 필터 -->
+  <div class="version-filter">
+    <span class="version-filter-label">버전 필터:</span>
+    <button class="filter-btn active" onclick="filterVersion('all')">전체 <span class="filter-count">19</span></button>
+    <button class="filter-btn" onclick="filterVersion('current')">현재 버전 <span class="filter-count">17</span></button>
+    <button class="filter-btn" onclick="filterVersion('archive')">아카이브 <span class="filter-count">2</span></button>
+  </div>
+
+  <!-- 변경 로그 -->
+  <div class="changelog">
+    <div class="changelog-header">
+      <h3>변경 로그</h3>
+      <button class="toggle-btn" onclick="toggleChangelog()">접기/펼치기</button>
+    </div>
+    <div class="changelog-body" id="changelogBody">
+      <div class="log-item">
+        <span class="log-date">2026-05-08</span>
+        <span class="log-screen">로케이션 관리 <span class="log-ver">v5 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>로케이션 구조를 신규 모달로 분리</strong>. 기존: 상세 패널(440px) 안에 셀 그리드 직접 노출 → 칸 수가 많은 랙(11~20칸)에서 잘림 발생. 변경: 상세 패널에는 <strong>요약 카드 4개</strong>(총/적재/빈/사용중지) + <strong>[로케이션 구조 보기]</strong> 버튼만 노출. 셀 그리드는 가변 너비 모달(<code>min-width:600px;max-width:95vw</code>)로 분리하여 잘림 없이 표시. 모달 내부에서 사용중지 토글·라벨 인쇄 호출 가능(<code>openLabelPrintFromLocModal</code>: 로케이션 모달 닫기 → 라벨 모달 오픈). 토글 시 모달 범례 + 상세 패널 요약 동시 갱신.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-05-08</span>
+        <span class="log-screen">로케이션 관리 <span class="log-ver">v4 추가</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span><strong>셀 미사용(DISABLED) 토글 기능</strong>. 운영 중 상세 패널의 셀 그리드에서 빈 셀 클릭 → 즉시 사용중지 전환(다시 클릭 → 해제). <strong>적재 중인 셀(재고&gt;0)은 토글 차단</strong>(alert 안내). 사유 입력은 받지 않음. 시각적: 회색 배경 + opacity 0.5 + cursor 변경. 적재 셀에 hover 시 빨간 테두리 강조. 미사용 셀 영향: ① 라벨 인쇄 모달의 <code>updateLabelCount()</code>에서 자동 제외(매수/리스트에 "사용중지 N개 제외" 표시). ② MES 입고 폼 셀 드롭다운에서 disabled. ③ MES Location 조회에서 회색 표시(<code>cell-card.disabled</code> 신규). 범례 카운트 동적 갱신.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-05-08</span>
+        <span class="log-screen">로케이션 관리 <span class="log-ver">v3 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>로케이션 코드 체계 전면 개편</strong>. 기존 <code>{랙코드}-{층}-{칸}</code> → 신규 <code>{창고코드}{랙코드}{칸2자리}{층2자리}</code> (구분자 없이 결합, <strong>칸-층 순서</strong>, 0-padding). 예: <code>A-2-3</code> → <code>COLDA0302</code>. <strong>랙코드 직접 입력</strong>으로 변경(자동생성 <code>RACK-XXX</code> 폐기, 1~3자 영문+숫자, 같은 창고 내 유일 검증). 창고코드 매핑: <code>WH-COLD</code>→COLD · <code>WH-RM</code>→RM · <code>WH-FG</code>→FG · <code>WH-SHIP</code>→SHIP 등(WH- 접두어 제외). 영향 화면: MDM 로케이션 관리(목록·상세·등록 폼·미리보기·라벨 인쇄 모달), MES Location 조회(660+개 셀 코드 + JS 코드 파서 추가), MES 재고관리(loc-badge 5건), MES 유효기간 경고(loc 텍스트 14건).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-29</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>단위 드롭다운에 <strong>g(그램), m(미터) 추가</strong>. 수불/소요/매입/수율 4개 단위 셀렉트 모두 동일하게 적용. Enum 고정 목록 7종 → <strong>9종</strong> (EA, KG, g, m, 롤, 박스, 리터, 팩, 팔레트). 옵션 위치: KG 다음.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-28</span>
+        <span class="log-screen">로케이션 관리 <span class="log-ver">v2 추가</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span><strong>셀 라벨 인쇄 기능</strong> 추가. 상세 패널 액션 영역에 [라벨 인쇄] 버튼 신설. 인쇄 모달에서 범위 선택(전체 / 특정 층 / 범위 지정) 시 매수·셀 리스트 실시간 갱신. 라벨 항목: 로케이션 코드(큰 글씨) + 랙코드/랙명 + 창고 + 층/칸 + QR코드(값=로케이션 코드). 라벨 크기 50×30mm 고정, 셀당 인쇄 매수 조정, Direct/Queue 모드 선택. 프린터 마스터(printer.html)와 연동(셀렉트 옵션은 더미).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-27</span>
+        <span class="log-screen">결재선관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>더미 데이터 정비 — 수주등록 기본 결재선만 유지</strong>. 기존 5건(생산계획·CCP·선행점검·검교정·CCP간소) 더미 전부 제거 → <strong>수주등록 기본 결재선</strong> 1건으로 교체. 결재 단계: 1차 자재팀 / 2차 생산기획. 신규 type <code>SALES_ORDER</code> 추가(필터·등록/수정 모달·dev-note). 수주등록 배지 색상: teal(<code>#e0f2f1</code>/<code>#00695c</code>).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-27</span>
+        <span class="log-screen">설비관리 <span class="log-ver">v1 신규</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span><strong>설비관리</strong> 화면 신설. Split 레이아웃(목록 + 상세 패널). 검색 영역 5열(설비 코드·이름·유형·제조사·설치장소) 접기/펼치기. 상세 패널에 설비 사진 placeholder 및 기본 정보 + 이력 inner tab 2종(고장 내역·부품 교체 내역). 모달 3종: 설비 등록(코드 자동채번 EQ-XXXX)·고장 등록(고장+수리 통합)·부품 교체 등록(총 가격 자동계산).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-27</span>
+        <span class="log-screen">창고관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>현장창고 유형 및 연계 구조 추가</strong>. ① 창고 유형에 "현장창고" 추가(공장동별 물리 창고). ② 현장창고 행 클릭 시 "연계 그룹(자재팀 연계)" 섹션 자동 노출(JS <code>selectRow()</code> 현장창고 감지). 일반창고는 섹션 숨김. ③ 창고 속성에서 "자재투입창고 여부"·"출하재고확인 창고 여부" 체크박스 제거(창고 유형으로 대체). ④ fieldGroupForm에 "잔여분 재고 현장창고" 배지·설명 추가(생산 후 남은 잔여분 재고 보관 용도).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-27</span>
+        <span class="log-screen">라우팅관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>공정별 창고 연계 컬럼 추가</strong>. ① 공정 단계 테이블에 "완료 후 이동 창고" 컬럼 추가(공정 완료 시 LOT가 이동될 대상 창고). ② "공정별 자재 사용 창고" 컬럼 추가(해당 공정에서 자재를 투입·사용하는 창고). ③ 두 컬럼 모두 일반창고만 선택 가능(현장창고 선택 불가 — 잔여분 재고 전용).</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-15</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span><strong>전용 원료 지정</strong> 섹션 추가. 원자재 품목 상세 폼에서 "전용 원료로 지정" 체크박스 활성화 시 전담 거래처(업체 코드·업체명·업체 품목코드) 등록 가능. 지정된 전용 원료는 거래처관리 > 전용 원료 탭에서 자동 집계(읽기 전용).</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-15</span>
+        <span class="log-screen">거래처관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>Inner Tab 4 <strong>전용 원료</strong>를 등록·삭제 패널 → <strong>읽기 전용 조회</strong>로 변경. 품목 추가/삭제 버튼 제거, 오렌지 안내 배너 추가("등록·해제는 MDM 품목관리에서 처리"). 등록일 컬럼명 → 지정일로 변경.</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-13</span>
+        <span class="log-screen">거래처관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>상세 패널에 <strong>전용 원료 탭</strong>(Inner Tab 4) 추가. 이 거래처가 독점 공급하는 원자재를 조회·등록·해제할 수 있으며, 품목관리 원자재를 검색하여 업체 품목코드와 함께 등록 가능. 원자재 분류 품목만 등록 가능.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-06</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2 변경</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>포장 사양 사진(packaging_images) 등록 기능 추가. 품목 등록/수정 폼에 이미지 드래그앤드롭 업로드 영역 추가(최대 10장, JPG·PNG·WEBP). 완제품 상세 패널에 썸네일 그리드 표시 (클릭 시 전체화면). MES POP(생산) 화면에서 포장사양 버튼으로 동일한 이미지를 전체화면으로 조회 가능.</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-04-06</span>
+        <span class="log-screen">공통코드 관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span><strong>공통코드 관리</strong> 화면 신설. ① 수입검사 항목/코드 (IC-0001) ② 설비 비가동 유형 대/중분류 (DT-M-01/DT-M-01-001) ③ 불량유형 코드 (DF-0001). 생산일보 특이사항 콤보박스 및 품목 수입검사 유무와 연동.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-06</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span><strong>수입검사 유무(<code>inspection_yn</code>)</strong> 필드 추가. 품목 등록 폼에서 Y 선택 시 공통코드 관리 수입검사 항목 다중 연결 가능. 원자재 상세 패널에 수입검사 실시 여부 표시.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-06</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span><strong>제조 리드타임(<code>mfg_lead_time</code>)</strong> 필드 추가. 품목 등록 폼·상세 패널(완제품·반제품)에 노출. MES 수주 등록 시 출고예상일이 리드타임보다 빠르면 경고 팝업 트리거 기준으로 사용.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-04-01</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>품목 등록 폼에 <strong>주 거래처(업체코드·업체명·업체 품목코드)</strong> 추가.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-30</span>
+        <span class="log-screen">로케이션 관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>창고별 랙 등록(랙코드·랙명·층·칸). Location 조회에서 층×칸 시각 그리드. 창고관리에서 분리 독립 화면.</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-30</span>
+        <span class="log-screen">거래처관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>납품장소 탭 신설. 거래처별 복수 납품장소 등록/수정/삭제. 장소명·주소·담당자·운영시간·기본장소 지정. MES 수주등록·출하지시와 연계.</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-27</span>
+        <span class="log-screen">창고관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>로케이션 관리를 별도 화면으로 분리. 창고관리는 보관조건/재고요약/LOT/입출고이력에 집중.</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">공정관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>설비-공정 연결 구조 추가. ProcessEquipment M2M + 주설비 지정. 설비 연결 모달 추가</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">라우팅관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>공정추가 시 설비=공정연결설비(ProcessEquipment)에서 선택. RoutingProcess.equipment FK 반영</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">공정관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>Split 레이아웃. 공정조건(온도/시간), CCP/HACCP연계, 연결설비/라우팅 집계. 불필요 수동입력 제거</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">창고관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>Split 레이아웃. 보관조건(온도/습도), 재고요약, 유통기한 임박 LOT, 입출고이력</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">라우팅관리 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>3단 Split. 공정플로우 시각화(설비/시간/온도), 총리드타임 자동합산, 라우팅복사</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">BOM관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>BOM 불러오기(기존 BOM → 등록폼 자동채움), BOM 복사(상세 → 다른 품목/버전)</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>대분류별 상세패널 분기 (완제품/원자재/반제품/소모품 4종). 행 클릭 시 패널 전환</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>단위변환(매입/소요/수율 + 변환계수), 판매단가 컬럼, 마진분석, 완제품 상세 예시</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-09</span>
+        <span class="log-screen">커스텀 필드 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>모델별 커스텀 필드 관리, 표준코드 바인딩, 단위 변경 제어</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-08</span>
+        <span class="log-screen">BOM관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag update">변경</span>배치사이즈 제거 (v3 이관), 공정연계/버전유효기간/원가계산 추가</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-03-08</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v2</span></span>
+        <span class="log-desc"><span class="log-tag add">추가</span>BOM 사용현황에 공정 배지 추가</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-03-06</span>
+        <span class="log-screen">배치 개념문서</span>
+        <span class="log-desc"><span class="log-tag new">신규</span>BATCH_CONCEPT.md 생성 &mdash; 배치=설비용량 정의, 시스템 영향도 분석</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-02-25</span>
+        <span class="log-screen">시스템 설정</span>
+        <span class="log-desc"><span class="log-tag new">신규</span>MES/SmartHACCP/결재 3탭 설정 화면</span>
+      </div>
+      <div class="log-item superseded">
+        <span class="log-date">2026-02-20</span>
+        <span class="log-screen">품목관리 <span class="log-ver">v1&rarr;v2</span></span>
+        <span class="log-desc"><span class="log-tag update">업그레이드</span>LOSS율, 보관조건, 유통/소비기한, BOM 사용현황, 재고현황 추가. v1 아카이브</span>
+      </div>
+      <div class="log-item">
+        <span class="log-date">2026-02-15</span>
+        <span class="log-screen">BOM관리 <span class="log-ver">v1&rarr;v2</span></span>
+        <span class="log-desc"><span class="log-tag update">업그레이드</span>역전개, LOSS율, 소요량시뮬레이션 추가. v1 아카이브</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 대시보드 -->
+  <div class="menu-group">
+    <div class="menu-group-title">대시보드</div>
+    <div class="cards">
+      <a class="card" href="dashboard.html" data-version="current">
+        <div class="title">기준정보 대시보드 v1</div>
+        <div class="desc">기준정보 통계, 데이터 품질, 설비 상태, 변경 이력 종합 현황.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. 시스템설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">시스템설정</div>
+    <div class="cards">
+      <a class="card" href="system-settings.html" data-version="current">
+        <div class="title">시스템 설정 v1</div>
+        <div class="desc">MES/SmartHACCP 운영 설정, 결재 권한 설정. 3탭 구성, 조직 단위 적용.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="authority.html" data-version="current">
+        <div class="title">권한관리 v1</div>
+        <div class="desc">사용자 초대/역할 할당, 부서 트리, 직급, 역할/권한 설정. IAM 연동.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="custom-field.html" data-version="current">
+        <div class="title">커스텀 필드 관리 v1</div>
+        <div class="desc">모델별 커스텀 필드 추가/바인딩. 표준코드/기준정보 연결, 단위 변경 제어, EAV 패턴.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 3. 기준정보설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">기준정보설정</div>
+    <div class="cards">
+      <a class="card" href="common-code.html" data-version="current">
+        <div class="title">공통코드 관리 v1</div>
+        <div class="desc">수입검사 항목/코드, 설비 비가동 유형(대/중분류 2단계 계층), 불량유형 코드 통합 관리. 생산일보 특이사항 콤보박스 및 품목 수입검사 항목과 연동.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="business-partner.html" data-version="current">
+        <div class="title">거래처관리 v2</div>
+        <div class="desc">매입/매출/겸용 거래처. 거래처별 품목단가 관리 (Nested). 납품장소 탭 추가 — 거래처별 복수 납품장소 등록·기본장소 지정.</div>
+        <span class="tag enhance">단가관리</span>
+        <span class="tag enhance">v2</span>
+        <span class="tag confirmed">기획확정</span>
+      </a>
+      <div class="card" data-version="current">
+        <div class="title"><a href="item.html">품목관리 v2</a></div>
+        <div class="desc">대분류별 상세패널 분기(완제품/반제품/원자재/소모품), 단위변환, BOM 정전개/역전개, 마진분석, 거래처별 단가. LOT관리. <strong>제조 리드타임</strong>(수주 출하일 검증용) 추가.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag new">v2</span>
+        <span class="tag enhance">리드타임</span>
+        <span class="tag confirmed">기획확정</span>
+        <div class="version-links">
+          <a href="item.html" class="current">v2 (현재)</a>
+          <a href="item-v1.html" class="archive">v1</a>
+        </div>
+      </div>
+      <a class="card" href="item-v1.html" data-version="archive" style="opacity:.5;">
+        <div class="title">품목관리 v1</div>
+        <div class="desc">이전 버전. 기본 CRUD만 지원. v2로 대체됨.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag archive">아카이브</span>
+      </a>
+      <div class="card" data-version="current">
+        <div class="title"><a href="bom.html">BOM관리 v2</a></div>
+        <div class="desc">정전개/역전개/LOSS율/소요량시뮬레이션/공정연계/버전유효기간/원가계산. MPTT 트리.</div>
+        <span class="tag tree">트리 구조</span>
+        <span class="tag new">v2</span>
+        <span class="tag confirmed">기획확정</span>
+        <div class="version-links">
+          <a href="bom.html" class="current">v2 (현재)</a>
+          <a href="bom-v1.html" class="archive">v1</a>
+        </div>
+      </div>
+      <a class="card" href="bom-v1.html" data-version="archive" style="opacity:.5;">
+        <div class="title">BOM관리 v1</div>
+        <div class="desc">이전 버전. 정전개만 지원. v2로 대체됨.</div>
+        <span class="tag tree">트리 구조</span>
+        <span class="tag archive">아카이브</span>
+      </a>
+      <a class="card" href="process.html" data-version="current">
+        <div class="title">공정관리 v1</div>
+        <div class="desc">공정조건(온도/시간), CCP/HACCP연계, 연결설비/라우팅 집계. 카테고리 Enum 11종.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag new">신규</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="routing.html" data-version="current">
+        <div class="title">라우팅관리 v1</div>
+        <div class="desc">공정 플로우 시각화(설비/시간/온도), 총리드타임 자동합산, 품목배정, 라우팅복사.</div>
+        <span class="tag new">플로우</span>
+        <span class="tag new">신규</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="warehouse.html" data-version="current">
+        <div class="title">창고관리 v1</div>
+        <div class="desc">보관조건(온도/습도), 재고요약, 유통기한 임박 LOT, 입출고이력. Split 레이아웃.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="location.html" data-version="current">
+        <div class="title">로케이션 관리 v2</div>
+        <div class="desc">창고별 랙(Rack) 등록/관리. 랙코드·랙명·층·칸 입력. Location 조회에서 층×칸 시각 그리드. 셀 라벨 인쇄(QR + 창고/랙/층/칸).</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="equipment.html" data-version="current">
+        <div class="title">설비관리 v1</div>
+        <div class="desc">설비 CRUD. Split 레이아웃(목록 + 상세 패널). 고장 내역·부품 교체 내역 이력 탭. 설비 등록(코드 자동채번), 고장 등록, 부품 교체 등록 모달.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 4. 승인관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">승인관리</div>
+    <div class="cards">
+      <a class="card" href="approval-line.html" data-version="current">
+        <div class="title">결재선관리 v1</div>
+        <div class="desc">결재선 CRUD. 문서유형별(생산계획/CCP/선행점검/검교정) 결재선 + 유형별 기본 결재선. MES/SmartHACCP 공유.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag confirmed">기획확정</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5. 라벨바코드설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">라벨바코드설정</div>
+    <div class="cards">
+      <a class="card" href="printer.html" data-version="current">
+        <div class="title">프린터관리 v1</div>
+        <div class="desc">Zebra 프린터 CRUD. IP 직접전송 또는 큐 기반 인쇄. 코드 자동생성 PRT-0001.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag confirmed">기획확정</span>
+      </a>
+      <a class="card" href="label.html" data-version="current">
+        <div class="title">라벨관리 v1</div>
+        <div class="desc">라벨 양식 CRUD. form_json으로 디자인 정의, 플레이스홀더 치환. 코드 LB-0001.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="label-print.html" data-version="current">
+        <div class="title">라벨인쇄 v1</div>
+        <div class="desc">프린터+라벨 선택, 품목 데이터 입력 후 ZPL 생성 &rarr; 인쇄. 큐 조회.</div>
+        <span class="tag new">인쇄 기능</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>AIXERA MDM &middot; 와이어프레임 v2.0</span>
+    <span>API 매핑은 각 와이어프레임 내 API 매핑 섹션 참조</span>
+  </div>
+</div>
+
+<script>
+function filterVersion(version) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.closest('.filter-btn').classList.add('active');
+
+  document.querySelectorAll('.card').forEach(card => {
+    var v = card.getAttribute('data-version');
+    if (version === 'all') {
+      card.classList.remove('hidden');
+      card.style.opacity = v === 'archive' ? '0.5' : '1';
+    } else if (version === 'current') {
+      if (v === 'archive') {
+        card.classList.add('hidden');
+      } else {
+        card.classList.remove('hidden');
+        card.style.opacity = '1';
+      }
+    } else if (version === 'archive') {
+      if (v === 'archive') {
+        card.classList.remove('hidden');
+        card.style.opacity = '1';
+      } else {
+        card.classList.add('hidden');
+      }
+    }
+  });
+}
+
+function toggleChangelog() {
+  document.getElementById('changelogBody').classList.toggle('collapsed');
+}
+</script>
+</body>
+</html>

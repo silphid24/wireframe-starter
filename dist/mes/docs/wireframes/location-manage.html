@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>창고 Location 조회 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .mdm-banner { background: #e3f2fd; border: 1px solid #bbdefb; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; color: #1565c0; display: flex; align-items: center; gap: 8px; }
+  .mdm-banner a { color: #1565c0; font-weight: 600; }
+
+  .loc-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: #e8f5e9; color: #2e7d32; font-weight: 500; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 4px; padding: 6px 10px; font-size: 11px; color: #795548; margin-top: 8px; }
+
+  /* ===== Location 조회 레이아웃 ===== */
+  .wh-tab-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .wh-tab-btn { padding: 8px 18px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1.5px solid #ddd; background: #fff; cursor: pointer; transition: all .15s; }
+  .wh-tab-btn:hover { border-color: #999; background: #f5f5f5; }
+  .wh-tab-btn.active { background: #333; color: #fff; border-color: #333; }
+
+  .loc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .loc-stat-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 14px; text-align: center; }
+  .loc-stat-card .stat-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .loc-stat-card .stat-value { font-size: 22px; font-weight: 700; line-height: 1; }
+
+  .loc-page { display: grid; grid-template-columns: 1fr 250px; gap: 14px; align-items: start; }
+
+  .rack-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .rack-header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #fafafa; border-bottom: 1px solid #eee; }
+  .rack-name { font-weight: 700; font-size: 13px; min-width: 44px; }
+  .rack-meta { font-size: 11px; color: #aaa; }
+  .rack-occ-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #666; margin-left: auto; }
+  .rack-occ-bar .bar { width: 56px; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+  .rack-occ-bar .bar-fill { height: 100%; border-radius: 3px; background: #4caf50; }
+
+  /* shelf-grid 테이블 (층 x 칸) — 5층 × 11칸 */
+  .shelf-grid { border-collapse: separate; border-spacing: 4px; width: 100%; margin: 4px 0; table-layout: fixed; }
+  .shelf-grid th { padding: 4px 2px; font-size: 10px; font-weight: 600; color: #888; text-align: center; background: transparent; border: none; white-space: nowrap; }
+  .shelf-grid th.level-label { text-align: right; padding-right: 8px; color: #555; font-weight: 700; font-size: 11px; width: 38px; }
+  .shelf-grid td { padding: 0; border: none; }
+
+  .cell-card { width: 100%; min-height: 54px; border: 1.5px solid #e0e0e0; border-radius: 5px; padding: 5px 4px; cursor: pointer; transition: all .15s; position: relative; display: flex; flex-direction: column; gap: 2px; }
+  .cell-card:hover { border-color: #999; box-shadow: 0 1px 5px rgba(0,0,0,.1); transform: translateY(-1px); }
+  .cell-card.selected { border-color: #333 !important; box-shadow: 0 0 0 2px #333; }
+  .cell-card.empty { background: #fafafa; border-style: dashed; border-color: #ddd; }
+  .cell-card.occupied-raw { background: #e8f4fd; border-color: #90caf9; }
+  .cell-card.occupied-prod { background: #e8f5e9; border-color: #a5d6a7; }
+  .cell-card.occupied-pkg { background: #f3e5f5; border-color: #ce93d8; }
+  .cell-card.occupied-multi { background: #fff8e1; border-color: #ffe082; }
+  .cell-card.warn { border-color: #ef9a9a !important; background: #fff5f5 !important; }
+  .cell-code-tag { font-size: 9px; font-weight: 700; color: #888; }
+  .cell-item-nm { font-size: 10px; font-weight: 600; line-height: 1.25; color: #333; flex: 1; margin-top: 1px; }
+  .cell-qty-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .cell-qty-num { font-size: 10px; font-weight: 700; color: #1976d2; }
+  .cell-qty-num.warn { color: #e53935; }
+  .cell-lot-cnt { font-size: 9px; color: #aaa; }
+  .cell-empty-lbl { font-size: 10px; color: #ddd; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }
+  .cell-warn-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #e53935; }
+
+  /* 범례 */
+  .legend-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #666; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; }
+  .legend-dot.empty { background: #fafafa; border-color: #ddd; border-style: dashed; }
+  .legend-dot.raw { background: #e8f4fd; border-color: #90caf9; }
+  .legend-dot.prod { background: #e8f5e9; border-color: #a5d6a7; }
+  .legend-dot.pkg { background: #f3e5f5; border-color: #ce93d8; }
+  .legend-dot.warn { background: #fff5f5; border-color: #ef9a9a; }
+
+  /* 셀 상세 패널 */
+  .cell-detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; }
+  .cell-detail-header { padding: 14px 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .cell-detail-header .cd-cell { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .cell-detail-header .cd-wh { font-size: 11px; color: #888; }
+  .cell-detail-sect { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .multi-item-block { border: 1px solid #eee; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .multi-item-block:last-child { margin-bottom: 0; }
+  .multi-item-title { font-size: 11px; font-weight: 700; color: #1976d2; margin-bottom: 6px; }
+  .multi-badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; background: #fff8e1; color: #e65100; border: 1px solid #ffe082; font-weight: 600; margin-left: 4px; }
+  .cell-detail-sect:last-child { border-bottom: none; }
+  .cell-detail-sect h4 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .cd-info-grid { display: grid; grid-template-columns: 70px 1fr; gap: 6px 10px; font-size: 12px; }
+  .cd-info-grid .lbl { color: #888; }
+  .cd-info-grid .val { font-weight: 500; }
+  .cd-lot { border: 1px solid #eee; border-radius: 6px; padding: 10px; margin-bottom: 6px; }
+  .cd-lot:last-child { margin-bottom: 0; }
+  .cd-lot-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .cd-lot-num { font-size: 11px; font-weight: 600; color: #333; }
+  .cd-lot-item { font-size: 11px; color: #1976d2; font-weight: 500; margin-bottom: 2px; }
+  .cd-lot-qty { font-size: 14px; font-weight: 700; color: #1976d2; }
+  .cd-lot-meta { font-size: 10px; color: #aaa; line-height: 1.6; }
+  .wh-content { display: none; }
+  .wh-content.active { display: block; }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 자재관리</div>
+      <h1>창고 Location 조회</h1>
+    </div>
+    <a href="../../../mdm/docs/wireframes/location.html" target="_blank" class="btn" style="color:#1565c0;border-color:#90caf9;font-size:12px;">MDM 로케이션 관리 &#8599;</a>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임 안내:</strong> 창고 탭 버튼으로 창고를 전환합니다. 셀을 클릭하면 우측 패널에 보관 재고·LOT 정보가 표시됩니다.
+    안전재고 미달 셀은 <span style="color:#e53935;font-weight:600;">빨간 테두리</span>로 강조됩니다.
+  </div>
+
+  <div class="mdm-banner">
+    &#128274; 로케이션 마스터(창고·랙·층·칸 구조)는 MDM 로케이션 관리에서 설정합니다.
+    &nbsp;<a href="../../../mdm/docs/wireframes/location.html" target="_blank">MDM 로케이션 관리 (랙/층/칸) &rarr;</a>
+    &nbsp;&nbsp;|&nbsp;&nbsp; 재고 입고/이동은
+    &nbsp;<a href="stock-manage.html">재고관리 화면 &rarr;</a>
+  </div>
+
+  <!-- 창고 선택 탭 -->
+  <div class="wh-tab-bar">
+    <button class="wh-tab-btn active" onclick="switchWarehouse(this,'wh-cold-raw')">&#10052;&#65039; 분말원료창고</button>
+    <button class="wh-tab-btn" onclick="switchWarehouse(this,'wh-ref-raw')">&#127777; 향료·효소창고</button>
+    <button class="wh-tab-btn" onclick="switchWarehouse(this,'wh-prod')">&#128230; 완제품창고</button>
+    <button class="wh-tab-btn" onclick="switchWarehouse(this,'wh-pkg')">&#127873; 포장재창고</button>
+  </div>
+
+  <!-- 범례 -->
+  <div class="legend-bar">
+    <span style="font-size:11px;color:#888;font-weight:600;">범례:</span>
+    <span class="legend-item"><span class="legend-dot empty"></span>빈 셀</span>
+    <span class="legend-item"><span class="legend-dot raw"></span>원자재</span>
+    <span class="legend-item"><span class="legend-dot prod"></span>완제품</span>
+    <span class="legend-item"><span class="legend-dot pkg"></span>포장재</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#fff8e1;border-color:#ffe082;border-style:solid;"></span>다중품목</span>
+    <span class="legend-item"><span class="legend-dot warn"></span>안전재고 미달</span>
+  </div>
+
+  <div class="loc-page">
+    <!-- 좌: 랙 맵 -->
+    <div id="loc-map-area">
+
+      <!-- ===== 분말원료창고 ===== -->
+      <div class="wh-content active" id="wh-cold-raw">
+        <div class="loc-stats">
+          <div class="loc-stat-card"><div class="stat-label">총 셀</div><div class="stat-value">110</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유 셀</div><div class="stat-value" style="color:#1976d2;">12</div></div>
+          <div class="loc-stat-card"><div class="stat-label">빈 셀</div><div class="stat-value" style="color:#4caf50;">98</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유율</div><div class="stat-value" style="color:#e65100;">11%</div></div>
+        </div>
+
+        <!-- A랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">A 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 8 / 55 <span class="bar"><span class="bar-fill" style="width:15%;"></span></span> 15%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-1','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-1</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-1','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-1</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card occupied-multi" onclick="selectMultiCell(this,'A-3-1','분말원료창고')"><div class="cell-code-tag">A-3-1</div><div class="cell-item-nm">WPI 원료<br><span style="font-size:9px;color:#795548;font-weight:600;">외 1품목 혼재</span></div><div class="cell-qty-row"><span class="cell-qty-num" style="color:#e65100;">혼재</span><span class="cell-lot-cnt">4 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-2-1','분말원료창고','occupied','설탕','RAW-003','320','kg','2','raw','false')"><div class="cell-code-tag">A-2-1</div><div class="cell-item-nm">설탕<br><span style="font-size:9px;color:#888;">RAW-003</span></div><div class="cell-qty-row"><span class="cell-qty-num">320 kg</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-2-2','분말원료창고','occupied','감미료','RAW-004','180','kg','1','raw','false')"><div class="cell-code-tag">A-2-2</div><div class="cell-item-nm">감미료<br><span style="font-size:9px;color:#888;">RAW-004</span></div><div class="cell-qty-row"><span class="cell-qty-num">180 kg</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw warn" onclick="selectCell(this,'A-2-3','분말원료창고','occupied','코코아 분말','RAW-005','30','kg','1','raw','true')"><div class="cell-code-tag">A-2-3</div><div class="cell-warn-dot"></div><div class="cell-item-nm">코코아 분말<br><span style="font-size:9px;color:#888;">RAW-005</span></div><div class="cell-qty-row"><span class="cell-qty-num warn">30 kg</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-raw selected" onclick="selectCell(this,'A-1-1','분말원료창고','occupied','WPI 원료','RAW-001','850','kg','3','raw','false')"><div class="cell-code-tag">A-1-1</div><div class="cell-item-nm">WPI 원료<br><span style="font-size:9px;color:#888;">RAW-001</span></div><div class="cell-qty-row"><span class="cell-qty-num">850 kg</span><span class="cell-lot-cnt">3 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-1-2','분말원료창고','occupied','WPI 원료','RAW-001','400','kg','2','raw','false')"><div class="cell-code-tag">A-1-2</div><div class="cell-item-nm">WPI 원료<br><span style="font-size:9px;color:#888;">RAW-001</span></div><div class="cell-qty-row"><span class="cell-qty-num">400 kg</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-1-3','분말원료창고','occupied','말토덱스트린','RAW-002','600','kg','2','raw','false')"><div class="cell-code-tag">A-1-3</div><div class="cell-item-nm">말토덱스트린<br><span style="font-size:9px;color:#888;">RAW-002</span></div><div class="cell-qty-row"><span class="cell-qty-num">600 kg</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-1-4','분말원료창고','occupied','말토덱스트린','RAW-002','280','kg','1','raw','false')"><div class="cell-code-tag">A-1-4</div><div class="cell-item-nm">말토덱스트린<br><span style="font-size:9px;color:#888;">RAW-002</span></div><div class="cell-qty-row"><span class="cell-qty-num">280 kg</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- B랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">B 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 4 / 55 <span class="bar"><span class="bar-fill" style="width:7%;background:#ff9800;"></span></span> 7%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-1','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-1</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-1','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-1</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-1','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-1</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-2','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-2</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'B-2-1','분말원료창고','occupied','가이너','RAW-008','150','L','1','raw','false')"><div class="cell-code-tag">B-2-1</div><div class="cell-item-nm">가이너<br><span style="font-size:9px;color:#888;">RAW-008</span></div><div class="cell-qty-row"><span class="cell-qty-num">150 L</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'B-2-2','분말원료창고','occupied','카제인 프로틴원료','RAW-009','200','kg','1','raw','false')"><div class="cell-code-tag">B-2-2</div><div class="cell-item-nm">카제인 프로틴원료<br><span style="font-size:9px;color:#888;">RAW-009</span></div><div class="cell-qty-row"><span class="cell-qty-num">200 kg</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'B-1-1','분말원료창고','occupied','참기름','RAW-006','240','L','2','raw','false')"><div class="cell-code-tag">B-1-1</div><div class="cell-item-nm">참기름<br><span style="font-size:9px;color:#888;">RAW-006</span></div><div class="cell-qty-row"><span class="cell-qty-num">240 L</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'B-1-2','분말원료창고','occupied','식용유','RAW-007','400','L','1','raw','false')"><div class="cell-code-tag">B-1-2</div><div class="cell-item-nm">식용유<br><span style="font-size:9px;color:#888;">RAW-007</span></div><div class="cell-qty-row"><span class="cell-qty-num">400 L</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-3','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-3</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-4','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-4</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-5','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-5</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-6','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-6</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-7','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-7</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-8','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-8</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-9','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-9</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-10','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-10</div><div class="cell-empty-lbl">—</div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-11','분말원료창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== 향료·효소창고 ===== -->
+      <div class="wh-content" id="wh-ref-raw">
+        <div class="loc-stats">
+          <div class="loc-stat-card"><div class="stat-label">총 셀</div><div class="stat-value">55</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유 셀</div><div class="stat-value" style="color:#1976d2;">3</div></div>
+          <div class="loc-stat-card"><div class="stat-label">빈 셀</div><div class="stat-value" style="color:#4caf50;">52</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유율</div><div class="stat-value" style="color:#e65100;">5%</div></div>
+        </div>
+
+        <!-- A랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">A 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 3 / 55 <span class="bar"><span class="bar-fill" style="width:5%;"></span></span> 5%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-1','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-2','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-3','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-4','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-5','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-6','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-7','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-8','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-9','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-10','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-11','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-1','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-2','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-3','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-4','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-5','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-6','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-7','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-8','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-9','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-10','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-11','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-1','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-2','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-3','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-4','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-5','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-6','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-7','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-8','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-9','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-10','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-11','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-2-1','향료·효소창고','occupied','양파즙','RAW-012','120','L','1','raw','false')"><div class="cell-code-tag">A-2-1</div><div class="cell-item-nm">양파즙<br><span style="font-size:9px;color:#888;">RAW-012</span></div><div class="cell-qty-row"><span class="cell-qty-num">120 L</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-2','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-3','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-4','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-5','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-6','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-7','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-8','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-9','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-10','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-11','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-1-1','향료·효소창고','occupied','비타민 프리믹스','RAW-010','240','kg','2','raw','false')"><div class="cell-code-tag">A-1-1</div><div class="cell-item-nm">비타민 프리믹스<br><span style="font-size:9px;color:#888;">RAW-010</span></div><div class="cell-qty-row"><span class="cell-qty-num">240 kg</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-raw" onclick="selectCell(this,'A-1-2','향료·효소창고','occupied','생강','RAW-011','80','kg','1','raw','false')"><div class="cell-code-tag">A-1-2</div><div class="cell-item-nm">생강<br><span style="font-size:9px;color:#888;">RAW-011</span></div><div class="cell-qty-row"><span class="cell-qty-num">80 kg</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-3','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-4','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-5','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-6','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-7','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-8','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-9','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-10','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-11','향료·효소창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== 완제품창고 ===== -->
+      <div class="wh-content" id="wh-prod">
+        <div class="loc-stats">
+          <div class="loc-stat-card"><div class="stat-label">총 셀</div><div class="stat-value">110</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유 셀</div><div class="stat-value" style="color:#1976d2;">8</div></div>
+          <div class="loc-stat-card"><div class="stat-label">빈 셀</div><div class="stat-value" style="color:#4caf50;">102</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유율</div><div class="stat-value" style="color:#e65100;">7%</div></div>
+        </div>
+
+        <!-- A랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">A 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 6 / 55 <span class="bar"><span class="bar-fill" style="width:11%;background:#4caf50;"></span></span> 11%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'A-3-1','완제품창고','occupied','김치','PROD-006','100','개','1','prod','false')"><div class="cell-code-tag">A-3-1</div><div class="cell-item-nm">김치<br><span style="font-size:9px;color:#888;">PROD-006</span></div><div class="cell-qty-row"><span class="cell-qty-num">100 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'A-2-1','완제품창고','occupied','카제인 프로틴 1kg','PROD-003','180','개','2','prod','false')"><div class="cell-code-tag">A-2-1</div><div class="cell-item-nm">카제인 프로틴 1kg<br><span style="font-size:9px;color:#888;">PROD-003</span></div><div class="cell-qty-row"><span class="cell-qty-num">180 개</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-prod warn" onclick="selectCell(this,'A-2-2','완제품창고','occupied','WPC 농축유청단백 1kg','PROD-004','15','개','1','prod','true')"><div class="cell-code-tag">A-2-2</div><div class="cell-warn-dot"></div><div class="cell-item-nm">WPC 농축유청단백 1kg<br><span style="font-size:9px;color:#888;">PROD-004</span></div><div class="cell-qty-row"><span class="cell-qty-num warn">15 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'A-1-1','완제품창고','occupied','WPI 분리유청단백 1kg','PROD-001','320','개','2','prod','false')"><div class="cell-code-tag">A-1-1</div><div class="cell-item-nm">WPI 분리유청단백 1kg<br><span style="font-size:9px;color:#888;">PROD-001</span></div><div class="cell-qty-row"><span class="cell-qty-num">320 개</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'A-1-2','완제품창고','occupied','양념식물성 프로틴 1kg','PROD-002','200','개','1','prod','false')"><div class="cell-code-tag">A-1-2</div><div class="cell-item-nm">양념식물성 프로틴 1kg<br><span style="font-size:9px;color:#888;">PROD-002</span></div><div class="cell-qty-row"><span class="cell-qty-num">200 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'A-1-3','완제품창고','occupied','식물성 프로틴 500ml','PROD-005','150','개','1','prod','false')"><div class="cell-code-tag">A-1-3</div><div class="cell-item-nm">식물성 프로틴 500ml<br><span style="font-size:9px;color:#888;">PROD-005</span></div><div class="cell-qty-row"><span class="cell-qty-num">150 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- B랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">B 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 2 / 55 <span class="bar"><span class="bar-fill" style="width:4%;background:#4caf50;"></span></span> 4%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-5-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-5-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-4-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-4-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-3-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-3-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-2-1','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-2','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-2-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'B-1-1','완제품창고','occupied','가이너 1L','PROD-007','400','병','2','prod','false')"><div class="cell-code-tag">B-1-1</div><div class="cell-item-nm">가이너 1L<br><span style="font-size:9px;color:#888;">PROD-007</span></div><div class="cell-qty-row"><span class="cell-qty-num">400 병</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-prod" onclick="selectCell(this,'B-1-2','완제품창고','occupied','참기름 500ml','PROD-008','250','병','1','prod','false')"><div class="cell-code-tag">B-1-2</div><div class="cell-item-nm">참기름 500ml<br><span style="font-size:9px;color:#888;">PROD-008</span></div><div class="cell-qty-row"><span class="cell-qty-num">250 병</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'B-1-3','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-4','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-5','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-6','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-7','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-8','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-9','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-10','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'B-1-11','완제품창고','empty','','','','','0','','false')"><div class="cell-code-tag">B-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== 포장재창고 ===== -->
+      <div class="wh-content" id="wh-pkg">
+        <div class="loc-stats">
+          <div class="loc-stat-card"><div class="stat-label">총 셀</div><div class="stat-value">55</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유 셀</div><div class="stat-value" style="color:#1976d2;">4</div></div>
+          <div class="loc-stat-card"><div class="stat-label">빈 셀</div><div class="stat-value" style="color:#4caf50;">51</div></div>
+          <div class="loc-stat-card"><div class="stat-label">점유율</div><div class="stat-value" style="color:#e65100;">7%</div></div>
+        </div>
+
+        <!-- A랙: 5층 × 11칸 = 55셀 -->
+        <div class="rack-section">
+          <div class="rack-header">
+            <span class="rack-name">A 랙</span>
+            <span class="rack-meta">5층 &times; 11칸 = 55셀</span>
+            <div class="rack-occ-bar">점유 4 / 55 <span class="bar"><span class="bar-fill" style="width:7%;background:#9c27b0;"></span></span> 7%</div>
+          </div>
+          <table class="shelf-grid">
+            <thead><tr><th class="level-label"></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th><th>6칸</th><th>7칸</th><th>8칸</th><th>9칸</th><th>10칸</th><th>11칸</th></tr></thead>
+            <tbody>
+              <tr><th class="level-label">5층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-5-1','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-2','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-3','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-4','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-5','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-6','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-7','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-8','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-9','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-10','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-5-11','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-5-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">4층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-4-1','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-2','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-3','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-4','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-5','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-6','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-7','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-8','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-9','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-10','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-4-11','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-4-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">3층</th>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-3-1','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-1</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-2','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-2</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-3','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-4','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-5','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-6','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-7','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-8','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-9','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-10','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-3-11','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-3-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">2층</th>
+                <td><div class="cell-card occupied-pkg" onclick="selectCell(this,'A-2-1','포장재창고','occupied','박스','PKG-003','500','개','1','pkg','false')"><div class="cell-code-tag">A-2-1</div><div class="cell-item-nm">박스<br><span style="font-size:9px;color:#888;">PKG-003</span></div><div class="cell-qty-row"><span class="cell-qty-num">500 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-pkg" onclick="selectCell(this,'A-2-2','포장재창고','occupied','비닐봉투','PKG-004','2000','개','1','pkg','false')"><div class="cell-code-tag">A-2-2</div><div class="cell-item-nm">비닐봉투<br><span style="font-size:9px;color:#888;">PKG-004</span></div><div class="cell-qty-row"><span class="cell-qty-num">2,000 개</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-2-3','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-4','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-5','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-6','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-7','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-8','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-9','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-10','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-2-11','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-2-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+              <tr><th class="level-label">1층</th>
+                <td><div class="cell-card occupied-pkg" onclick="selectCell(this,'A-1-1','포장재창고','occupied','PE 포장재 500g','PKG-001','5000','개','2','pkg','false')"><div class="cell-code-tag">A-1-1</div><div class="cell-item-nm">PE 포장재 500g<br><span style="font-size:9px;color:#888;">PKG-001</span></div><div class="cell-qty-row"><span class="cell-qty-num">5,000 개</span><span class="cell-lot-cnt">2 LOT</span></div></div></td>
+                <td><div class="cell-card occupied-pkg" onclick="selectCell(this,'A-1-2','포장재창고','occupied','라벨지 A4','PKG-002','3000','장','1','pkg','false')"><div class="cell-code-tag">A-1-2</div><div class="cell-item-nm">라벨지 A4<br><span style="font-size:9px;color:#888;">PKG-002</span></div><div class="cell-qty-row"><span class="cell-qty-num">3,000 장</span><span class="cell-lot-cnt">1 LOT</span></div></div></td>
+                <td><div class="cell-card empty" onclick="selectCell(this,'A-1-3','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-3</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-4','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-4</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-5','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-5</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-6','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-6</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-7','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-7</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-8','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-8</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-9','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-9</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-10','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-10</div><div class="cell-empty-lbl">—</div></div></td><td><div class="cell-card empty" onclick="selectCell(this,'A-1-11','포장재창고','empty','','','','','0','','false')"><div class="cell-code-tag">A-1-11</div><div class="cell-empty-lbl">—</div></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /#loc-map-area -->
+
+    <!-- 우: 셀 상세 패널 -->
+    <div class="cell-detail-panel" id="cellDetailPanel">
+      <div class="cell-detail-header">
+        <div class="cd-cell" id="cd-cell-code">A-1-1</div>
+        <div class="cd-wh" id="cd-cell-wh">분말원료창고 &gt; A랙</div>
+      </div>
+      <div class="cell-detail-sect">
+        <h4>셀 정보</h4>
+        <div class="cd-info-grid" id="cd-info-grid">
+          <span class="lbl">상태</span>
+          <span class="val"><span class="loc-badge">점유</span></span>
+          <span class="lbl">품목수</span>
+          <span class="val">1 품목</span>
+          <span class="lbl">LOT수</span>
+          <span class="val">3 LOT</span>
+          <span class="lbl">총 수량</span>
+          <span class="val"><strong>850 kg</strong></span>
+        </div>
+      </div>
+      <div class="cell-detail-sect" id="cd-lots-sect">
+        <h4>보관 재고 (LOT)</h4>
+        <div id="cd-lots-body">
+          <div class="cd-lot">
+            <div class="cd-lot-item">WPI 원료 (RAW-001)</div>
+            <div class="cd-lot-top">
+              <div class="cd-lot-num">LOT-20260201-001</div>
+              <div class="cd-lot-qty">300 kg</div>
+            </div>
+            <div class="cd-lot-meta">입고: 2026-02-01 &middot; 유효: 2026-08-01</div>
+          </div>
+          <div class="cd-lot">
+            <div class="cd-lot-item">WPI 원료 (RAW-001)</div>
+            <div class="cd-lot-top">
+              <div class="cd-lot-num">LOT-20260205-001</div>
+              <div class="cd-lot-qty">350 kg</div>
+            </div>
+            <div class="cd-lot-meta">입고: 2026-02-05 &middot; 유효: 2026-08-05</div>
+          </div>
+          <div class="cd-lot">
+            <div class="cd-lot-item">WPI 원료 (RAW-001)</div>
+            <div class="cd-lot-top">
+              <div class="cd-lot-num">LOT-20260208-001</div>
+              <div class="cd-lot-qty">200 kg</div>
+            </div>
+            <div class="cd-lot-meta">입고: 2026-02-08 &middot; 유효: 2026-08-08</div>
+          </div>
+        </div>
+      </div>
+      <div class="cell-detail-sect">
+        <div style="display:flex;gap:8px;">
+          <a href="stock-manage.html" class="btn btn-primary" style="flex:1;font-size:11px;text-align:center;text-decoration:none;">입고</a>
+          <a href="stock-manage.html" class="btn" style="flex:1;font-size:11px;text-align:center;text-decoration:none;">출고</a>
+          <a href="stock-manage.html" class="btn" style="flex:1;font-size:11px;text-align:center;text-decoration:none;">이동</a>
+        </div>
+        <p style="font-size:10px;color:#bbb;text-align:center;margin-top:6px;">재고관리 화면으로 이동합니다</p>
+      </div>
+      <div class="cell-detail-sect" style="background:#fff8e1;border:none;">
+        <div class="api-dummy-note">
+          <strong>[더미 API]</strong> <code>GET /api/mdm/warehouses/racks/{rack_id}/locations/{cell_code}/stocks</code><br>
+          셀별 보관 LOT 목록 조회. 백엔드 구현 후 교체.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.loc-page -->
+</div>
+
+<script>
+var MULTI_CELLS = {
+  '분말원료창고-C-1-1': {
+    items: [
+      {item:'WPI 원료', itemCode:'RAW-001', qty:200, unit:'kg', lots:2, type:'raw', isWarn:false},
+      {item:'말토덱스트린', itemCode:'RAW-002', qty:150, unit:'kg', lots:2, type:'raw', isWarn:false}
+    ]
+  }
+};
+
+function selectMultiCell(el, code, wh) {
+  document.querySelectorAll('.cell-card.selected').forEach(function(c) { c.classList.remove('selected'); });
+  el.classList.add('selected');
+
+  var rack = code.charAt(0) + '랙';
+  document.getElementById('cd-cell-code').textContent = code;
+  document.getElementById('cd-cell-wh').textContent = wh + ' > ' + rack;
+
+  var key = wh + '-' + code;
+  var data = MULTI_CELLS[key];
+  if (!data) return;
+
+  var totalLots = data.items.reduce(function(s, it) { return s + it.lots; }, 0);
+  document.getElementById('cd-info-grid').innerHTML =
+    '<span class="lbl">상태</span><span class="val"><span class="loc-badge">점유</span> <span class="multi-badge">혼재 ' + data.items.length + '품목</span></span>' +
+    '<span class="lbl">품목수</span><span class="val"><strong>' + data.items.length + ' 품목</strong></span>' +
+    '<span class="lbl">LOT수</span><span class="val">' + totalLots + ' LOT (합계)</span>' +
+    '<span class="lbl">총 수량</span><span class="val" style="color:#999;">단위 혼재 — 품목별 확인</span>';
+
+  var lotsHtml = '';
+  data.items.forEach(function(it, idx) {
+    var baseQty = Math.floor(it.qty / it.lots);
+    lotsHtml += '<div class="multi-item-block">';
+    lotsHtml += '<div class="multi-item-title">' + it.item + ' <span style="font-weight:400;color:#888;">(' + it.itemCode + ')</span></div>';
+    for (var i = 0; i < it.lots; i++) {
+      var lotQty = (i === it.lots - 1) ? it.qty - baseQty * (it.lots - 1) : baseQty;
+      var m = String(2 + idx).padStart(2, '0');
+      var d = String(1 + i * 4).padStart(2, '0');
+      lotsHtml += '<div class="cd-lot" style="margin-bottom:4px;">' +
+        '<div class="cd-lot-top">' +
+          '<div class="cd-lot-num">LOT-20260' + m + d + '-00' + (i + 1) + '</div>' +
+          '<div class="cd-lot-qty">' + lotQty.toLocaleString() + ' ' + it.unit + '</div>' +
+        '</div>' +
+        '<div class="cd-lot-meta">입고: 2026-0' + m + '-' + d + ' &middot; 유효: 2026-0' + (parseInt(m) + 6) + '-' + d + '</div>' +
+      '</div>';
+    }
+    lotsHtml += '</div>';
+  });
+
+  document.getElementById('cd-lots-body').innerHTML = lotsHtml;
+  document.getElementById('cd-lots-sect').style.display = 'block';
+}
+
+function switchWarehouse(btn, whId) {
+  document.querySelectorAll('.wh-tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.wh-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(whId).classList.add('active');
+  // 패널 초기화
+  document.getElementById('cd-cell-code').textContent = '—';
+  document.getElementById('cd-cell-wh').textContent = '셀을 선택하세요';
+  document.getElementById('cd-info-grid').innerHTML =
+    '<span class="lbl">상태</span><span class="val" style="color:#bbb;">미선택</span>' +
+    '<span class="lbl">품목수</span><span class="val" style="color:#bbb;">—</span>' +
+    '<span class="lbl">LOT수</span><span class="val" style="color:#bbb;">—</span>' +
+    '<span class="lbl">총 수량</span><span class="val" style="color:#bbb;">—</span>';
+  document.getElementById('cd-lots-sect').style.display = 'none';
+  document.querySelectorAll('.cell-card.selected').forEach(c => c.classList.remove('selected'));
+}
+
+function selectCell(el, code, wh, status, item, itemCode, qty, unit, lots, type, isWarn) {
+  document.querySelectorAll('.cell-card.selected').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+
+  var rack = code.charAt(0) + '랙';
+  document.getElementById('cd-cell-code').textContent = code;
+  document.getElementById('cd-cell-wh').textContent = wh + ' > ' + rack;
+
+  if (status === 'empty') {
+    document.getElementById('cd-info-grid').innerHTML =
+      '<span class="lbl">상태</span><span class="val" style="color:#aaa;">빈 셀</span>' +
+      '<span class="lbl">품목수</span><span class="val" style="color:#aaa;">—</span>' +
+      '<span class="lbl">LOT수</span><span class="val" style="color:#aaa;">—</span>' +
+      '<span class="lbl">총 수량</span><span class="val" style="color:#aaa;">—</span>';
+    document.getElementById('cd-lots-sect').style.display = 'none';
+  } else {
+    var warnTag = isWarn === 'true'
+      ? ' <span style="color:#e53935;font-size:10px;">&#9888; 안전재고 미달</span>' : '';
+    document.getElementById('cd-info-grid').innerHTML =
+      '<span class="lbl">상태</span><span class="val"><span class="loc-badge">점유</span>' + warnTag + '</span>' +
+      '<span class="lbl">품목수</span><span class="val">1 품목</span>' +
+      '<span class="lbl">LOT수</span><span class="val">' + lots + ' LOT</span>' +
+      '<span class="lbl">총 수량</span><span class="val"><strong>' + Number(qty).toLocaleString() + ' ' + unit + '</strong></span>';
+
+    var lotsHtml = '';
+    var lotCount = parseInt(lots);
+    var baseQty = Math.floor(parseInt(qty) / lotCount);
+    for (var i = 0; i < lotCount; i++) {
+      var month = String(2 + i).padStart(2, '0');
+      var day = String(1 + i * 3).padStart(2, '0');
+      var lotQty = (i === lotCount - 1) ? parseInt(qty) - baseQty * (lotCount - 1) : baseQty;
+      lotsHtml += '<div class="cd-lot">' +
+        '<div class="cd-lot-item">' + item + ' (' + itemCode + ')</div>' +
+        '<div class="cd-lot-top">' +
+          '<div class="cd-lot-num">LOT-202602' + month + '-00' + (i + 1) + '</div>' +
+          '<div class="cd-lot-qty">' + lotQty.toLocaleString() + ' ' + unit + '</div>' +
+        '</div>' +
+        '<div class="cd-lot-meta">입고: 2026-02-' + day + ' &middot; 유효: 2026-08-' + day + '</div>' +
+      '</div>';
+    }
+    document.getElementById('cd-lots-body').innerHTML = lotsHtml;
+    document.getElementById('cd-lots-sect').style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>

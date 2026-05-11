@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCP 금속검출 모니터링 점검표 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-outline { background: #fff; color: #333; border-color: #ccc; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* 모달 오버레이 (실제 구현 시 풀페이지 모달) */
+  .modal-overlay { background: rgba(0,0,0,.3); position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; padding: 20px; overflow-y: auto; }
+  .modal-content { background: #fff; border-radius: 12px; width: 100%; max-width: 1100px; margin: auto; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+
+  /* 모달 헤더 */
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 24px 28px 20px; border-bottom: 1px solid #eee; }
+  .modal-title-area h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .modal-title-area .sub { font-size: 12px; color: #888; }
+  .modal-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* 결재란 */
+  .approval-box { display: flex; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; margin-left: 20px; }
+  .approval-slot { text-align: center; min-width: 72px; border-right: 1px solid #ddd; }
+  .approval-slot:last-child { border-right: none; }
+  .approval-slot .slot-label { font-size: 10px; font-weight: 600; color: #666; background: #f5f5f5; padding: 4px 10px; border-bottom: 1px solid #ddd; }
+  .approval-slot .slot-value { padding: 8px 10px; font-size: 11px; color: #999; min-height: 36px; display: flex; align-items: center; justify-content: center; }
+  .approval-slot .slot-value.filled { color: #333; font-weight: 500; }
+
+  /* 모달 본문 */
+  .modal-body { padding: 24px 28px; }
+
+  /* 기본정보 그리드 */
+  .info-section { margin-bottom: 12px; }
+  .info-section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #eee; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .info-item { display: flex; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+  .info-item .info-label { width: 100px; font-size: 12px; color: #888; font-weight: 500; flex-shrink: 0; }
+  .info-item .info-value { font-size: 13px; color: #333; }
+  .info-item:nth-child(odd) { padding-right: 20px; }
+  .info-item:nth-child(even) { padding-left: 20px; border-left: 1px solid #f5f5f5; }
+  .info-item.full { grid-column: 1 / -1; padding-left: 0; padding-right: 0; border-left: none; }
+
+  /* 한계기준 강조 */
+
+  /* 텍스트 블록 (검사방법, 개선조치방법) */
+  .text-block { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 4px 16px; font-size: 12px; color: #555; line-height: 1.8; margin-top: 4px; white-space: pre-line; }
+  .text-block .block-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 2px; }
+  .text-block .sub-title { }
+
+  /* 데이터 테이블 */
+  .data-section { margin-bottom: 24px; }
+  .data-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .data-section-header h3 { font-size: 15px; font-weight: 600; }
+  .data-section-header .count { font-size: 12px; color: #888; }
+
+  .data-table-wrap { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 판정 배지 */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge.pass { background: #e8f5e9; color: #2e7d32; }
+  .badge.fail { background: #ffebee; color: #c62828; }
+  .badge.pending { background: #fff3e0; color: #e65100; }
+  .badge.approved { background: #e3f2fd; color: #1565c0; }
+  .badge.rejected { background: #fce4ec; color: #ad1457; }
+
+  /* 이탈 행 강조 */
+  tr.row-deviation td { background: #fff8f8; }
+  tr.row-deviation td:first-child { box-shadow: inset 3px 0 0 #e53935; }
+
+  /* 인라인 입력 필드 */
+  .cell-input { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: #fff; }
+  .cell-input:focus { outline: none; border-color: #1565c0; box-shadow: 0 0 0 2px rgba(21,101,192,.12); }
+  .cell-select { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: #fff; cursor: pointer; }
+  .cell-select:focus { outline: none; border-color: #1565c0; }
+  /* 콤보박스 (셀렉트 + 입력) */
+  .combo-box { position: relative; }
+  .combo-box .cell-input { padding-right: 28px; }
+  .combo-box .combo-toggle { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 26px; background: #f5f5f5; border: none; border-left: 1px solid #ddd; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 10px; color: #888; }
+  .combo-box .combo-toggle:hover { background: #eee; }
+  .combo-box .combo-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.1); z-index: 10; max-height: 140px; overflow-y: auto; }
+  .combo-box .combo-dropdown.open { display: block; }
+  .combo-box .combo-option { padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .combo-box .combo-option:hover { background: #f0f4ff; }
+  /* 검색형 콤보 */
+  .combo-box.search-type .cell-input::placeholder { color: #bbb; }
+  .combo-box.search-type .combo-option .name { font-weight: 500; color: #333; }
+  .combo-box.search-type .combo-option .dept { font-size: 11px; color: #888; margin-left: 6px; }
+
+  /* 시편 테스트 결과 전용 스타일 */
+  td.test-check { text-align: center; font-weight: 600; color: #2e7d32; font-size: 14px; vertical-align: middle; }
+  th.test-header { text-align: center; background: #f8f9fa; }
+  /* 셀 내 수직 키-값 리스트 */
+  .test-items { padding: 2px 0; }
+  .test-item { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.8; }
+  .test-item .t-label { color: #888; min-width: 40px; font-size: 11px; }
+  .test-item .t-value { font-weight: 600; color: #2e7d32; font-size: 13px; }
+  .test-item .t-value.empty { color: transparent; }
+
+  /* 모달 푸터 */
+  .modal-footer { padding: 14px 28px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #999; }
+
+  .check-col { width: 40px; text-align: center; }
+  .check-col input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .bulk-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; justify-content: center; align-items: center; padding: 40px; }
+  .bulk-modal-overlay.open { display: flex; }
+  .bulk-modal { background: #fff; border-radius: 10px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .bulk-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #eee; }
+  .bulk-modal-header h3 { font-size: 15px; font-weight: 600; }
+  .bulk-modal-body { padding: 20px 24px; }
+  .bulk-field { margin-bottom: 16px; }
+  .bulk-field:last-child { margin-bottom: 0; }
+  .bulk-field label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 6px; }
+  .bulk-field input { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .bulk-modal-footer { padding: 14px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / CCP관리 / CCP점검일지 상세</div>
+      <h1>CCP 금속검출 모니터링 점검표 (풀페이지 모달)</h1>
+    </div>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; CCP 금속검출 모니터링 점검표 (모달)
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>CCP-P 금속검출 공정의 모니터링 점검표 상세 모달.<br>
+          금속검출기를 통한 건별 탐지 방식.<br>
+          시편 테스트로 검출기 감도를 정기 확인하고, 검출 발생 시 이탈 데이터로 기록.<br><br>
+          <strong>CriticalLimitType:</strong> METAL_DETECTION<br>
+          <strong>CCPCategory:</strong> CCP_P<br>
+          <strong>limit_values keys:</strong> fe_size, sus_size, non_fe_size<br>
+          <strong>수집유형:</strong> 건별 탐지 (PER_EVENT)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>시편 테스트 결과와 이탈 데이터 모두 <strong>CcpViolation</strong> 모델에 저장.<br>
+          점검일지 상세 API 응답의 <code>violations</code> 배열에서 <code>test_status</code> 필드로 분리 표시.<br>
+          선 차트 없음, 세부 데이터 없음.<br><br>
+          <strong>시편 테스트 결과</strong> = <code>test_status != METAL_DETECTION</code><br>
+          &bull; 공정상태별 행 그룹핑 (공정상태 목록은 CriticalLimit.metal_test_form 키에서 동적 구성)<br>
+          &bull; <code>detection_method</code>로 검출방법 구분 (제품만, Fe만, SUS만 등 &mdash; CriticalLimit.metal_test_form 기반)<br>
+          &bull; <code>item_id</code>로 품목명 표시<br><br>
+          <strong>이탈 데이터</strong> = <code>test_status = METAL_DETECTION</code><br>
+          &bull; 일반 검출 이벤트 (시편테스트가 아닌 실제 검출)<br><br>
+          <strong>limit_values 예시:</strong><br>
+          <code>{ "fe_size": 1.5, "sus_size": 2.5, "non_fe_size": 3.0 }</code><br>
+          (Fe &#8804;1.5mm, SUS &#8804;2.5mm, Non-Fe &#8804;3.0mm)</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>점검일지 목록</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/</code></td><td>date_from, date_to, auto_record_id 필터</td></tr>
+            <tr><td>점검일지 생성</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/</code></td><td>관리자용 수동 생성 (주 경로: IOT-management 자동생성)</td></tr>
+            <tr><td>점검일지 상세</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/{id}/</code></td><td>FK 파생 필드 + IOT 외부 데이터 (telemetry, violations, works)</td></tr>
+            <tr><td>점검일지 수정</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/</code></td><td>name, remark, is_active</td></tr>
+            <tr><td>점검일지 삭제</td><td><span class="method delete">DELETE</span></td><td><code>/api/ccp/records/{id}/</code></td><td>소프트 삭제</td></tr>
+            <tr><td>이탈 최초 저장 (IoT)</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/{id}/violations</code></td><td>ServiceTokenAuth 인증, IoT에서 원시 이탈 데이터 수신</td></tr>
+            <tr><td>이탈 내역 수정</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/violations</code></td><td>이탈사유·개선조치·작업자 입력 (로컬 이탈 내역 테이블 수정)</td></tr>
+            <tr><td>IoT 이벤트 수신</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/events</code></td><td>ServiceTokenAuth 인증, violations(append) + works(replace)</td></tr>
+            <tr><td>점검일지 자동 생성 (IOT)</td><td><span class="method post">POST</span></td><td><code>/api/internal/ccp/records</code></td><td>IOT-management용, ServiceTokenAuth 인증, 멱등 (같은 날짜+자동기록 중복 방지)</td></tr>
+            <tr><td>개별 인쇄</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/{id}/print</code></td><td>점검일지 인쇄용 조회 (미구현, 개발 중)</td></tr>
+            <tr><td>일괄 인쇄</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/print</code></td><td>선택된 점검일지 일괄 인쇄 (미구현, 개발 중)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>시편 테스트는 시작 전/공정 중/종료 후 최소 3회 실시</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span>금속 검출 시 해당 제품 자동 배출 및 격리</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>시편 테스트 불합격 시 이전 통과 제품 전량 재검사</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>violations 배열을 test_status로 분리: test_status != METAL_DETECTION &rarr; 시편 테스트 테이블, test_status = METAL_DETECTION &rarr; 이탈 데이터 테이블</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>시편 테스트 결과: test_status로 행 그룹핑, detection_method로 Fe/SUS 컬럼 내 키-값 매핑 (업체별 항목 커스터마이징, 미실시 항목 숨김 가능)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>이탈 데이터 테이블 (최초시각, 품목명, 사유, 조치)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>차트 및 세부 데이터 열람 기능 불필요</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- 아래부터 풀페이지 모달 미리보기 -->
+  <!-- ============================== -->
+  <div class="modal-overlay" style="position:relative; background:none; padding:0;">
+    <div class="modal-content">
+
+      <!-- 모달 헤더 -->
+      <div class="modal-header">
+        <div style="display:flex; align-items:flex-start; gap: 24px; flex:1;">
+          <div class="modal-title-area" style="flex:1;">
+            <h2>CCP 금속검출 모니터링 점검표</h2>
+            <div class="sub">CCP-P(물리적) &middot; 금속검출 &middot; 2026-02-09</div>
+          </div>
+          <!-- 결재란: 점검자 → 상신자 → n차 승인자 순서 (동적 렌더링)
+               - 점검자: CcpRecord.written_by / written_by_id
+               - 상신자: CcpRecord.submitted_by (신규 필드)
+               - 이후: ApprovalStep.label (미입력 시 "n차 승인")
+          -->
+          <div class="approval-box">
+            <div class="approval-slot">
+              <div class="slot-label">점검자</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">상신자</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">1차 승인</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">최종 승인</div>
+              <div class="slot-value">-</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline">PDF 다운로드</button>
+          <button class="btn" onclick="alert('모달 닫기')">&#10005; 닫기</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- 기본정보 -->
+        <div class="info-section">
+          <div class="info-section-title">기본정보</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">작성일자</span>
+              <span class="info-value">2026. 02. 09</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">점검자</span>
+              <span class="info-value">시스템</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">관리기준</span>
+              <span class="info-value">금속검출기 감도 관리 기준</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">점검주기</span>
+              <span class="info-value">매 생산 시</span>
+            </div>
+            <div class="info-item full">
+              <span class="info-label">한계기준</span>
+              <span class="info-value">금속 불검출 (Fe ≤1.5mm, SUS ≤2.0mm)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 검사방법 -->
+        <div class="info-section" style="margin-bottom:10px;">
+          <div class="text-block">
+            <div class="block-title">검사방법</div>금속검출기를 통과시켜 제품 내 금속 이물질을 검출한다. 시편 테스트를 통해 검출기 감도를 확인하고, 검출 시 해당 제품을 자동 배출하여 격리한다.</div>
+        </div>
+
+        <!-- 개선조치방법 -->
+        <div class="info-section">
+          <div class="text-block">
+            <div class="block-title">개선조치방법</div><span class="sub-title">금속 검출 시</span>
+1) 담당자: 해당 제품을 즉시 격리하고 라인을 정지한다.
+2) 팀장: 검출 원인(원료/설비/포장재)을 분석하고 재발 방지 대책을 수립한다.
+
+<span class="sub-title">시편 테스트 불합격 시</span>
+1) 담당자: 금속검출기를 즉시 재교정한다.
+2) 팀장: 이전 테스트 이후 통과한 제품 전량을 재검사한다.</div>
+        </div>
+
+        <!-- 시편 테스트 결과 -->
+        <div class="data-section">
+          <div class="data-section-header">
+            <h3>시편 테스트 결과</h3>
+            <span class="count">3건</span>
+          </div>
+          <div class="data-table-wrap">
+            <table>
+              <colgroup>
+                <col style="width:90px;"><!-- 시작시각 -->
+                <col style="width:90px;"><!-- 공정상태 -->
+                <col style="width:120px;"><!-- 품목명 -->
+                <col style="width:70px;"><!-- 제품만 -->
+                <col><!-- Fe -->
+                <col><!-- SUS -->
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>시작시각</th>
+                  <th>공정상태</th>
+                  <th>품목명</th>
+                  <th class="test-header">제품만</th>
+                  <th class="test-header">Fe</th>
+                  <th class="test-header">SUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- 시작 전: 전체 항목 표시 (Fe만 미실시, 나머지 실시) -->
+                <tr>
+                  <td>06:00:00</td>
+                  <td>시작 전</td>
+                  <td>닭가슴살</td>
+                  <td class="test-check">O</td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">Fe만:</span></div>
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">SUS만:</span></div>
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                </tr>
+                <!-- 공정 중: 상부/하부만 표시 (간소화, 나머지 항목 숨김) -->
+                <tr>
+                  <td>12:00:00</td>
+                  <td>공정 중</td>
+                  <td>닭가슴살</td>
+                  <td class="test-check">O</td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                </tr>
+                <!-- 종료 후: 전체 항목 + 좌측/우측 추가 예시 (업체별 커스터마이징) -->
+                <tr>
+                  <td>18:00:00</td>
+                  <td>종료 후</td>
+                  <td>닭가슴살</td>
+                  <td class="test-check">O</td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">Fe만:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">좌측:</span></div>
+                      <div class="test-item"><span class="t-label">우측:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="test-items">
+                      <div class="test-item"><span class="t-label">SUS만:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">상부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">하부:</span> <span class="t-value">O</span></div>
+                      <div class="test-item"><span class="t-label">좌측:</span></div>
+                      <div class="test-item"><span class="t-label">우측:</span> <span class="t-value">O</span></div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 이탈 데이터 -->
+        <div class="data-section">
+          <div class="data-section-header">
+            <h3>이탈 데이터</h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="count">2건</span>
+              <button class="btn" id="btnBulkInput" disabled onclick="openBulkInputModal()">일괄 입력</button>
+              <button class="btn btn-primary">저장</button>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table>
+              <colgroup>
+                <col style="width:40px;"><!-- 선택 -->
+              <col style="width:90px;"><!-- 최초시각 -->
+                <col style="width:130px;"><!-- 품목명 -->
+                <col style="width:160px;"><!-- 이탈 사유 -->
+                <col style="width:200px;"><!-- 개선 조치 -->
+                <col style="width:120px;"><!-- 작업자 -->
+                <col><!-- 비고 -->
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="check-col"><input type="checkbox" onclick="toggleAllDeviation(this)"></th>
+                  <th>최초시각</th>
+                  <th>품목명</th>
+                  <th>이탈 사유</th>
+                  <th>개선 조치</th>
+                  <th>작업자</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>09:23:15</td>
+                  <td>닭가슴살</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">금속 이물 검출</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">시편 테스트 불합격</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">검출기 오작동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">해당 제품 격리 후 재검사</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">해당 제품 격리 후 폐기</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">검출기 재교정 후 재검사</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">라인 전체 재검사</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>15:47:30</td>
+                  <td>닭가슴살</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">금속 이물 검출</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">시편 테스트 불합격</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">검출기 오작동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">해당 제품 격리 후 재검사</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">해당 제품 격리 후 폐기</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">검출기 재교정 후 재검사</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">라인 전체 재검사</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div class="modal-footer">
+        <span>생성일시: 2026-02-09 17:17:14</span>
+        <span>AIXERA SmartHACCP</span>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+
+<!-- 일괄 입력 모달 -->
+<div class="bulk-modal-overlay" id="bulkInputModal" onclick="if(event.target===this)closeBulkInputModal()">
+  <div class="bulk-modal">
+    <div class="bulk-modal-header">
+      <h3>일괄 입력</h3>
+      <button class="modal-close" onclick="closeBulkInputModal()">&times;</button>
+    </div>
+    <div class="bulk-modal-body">
+      <div class="bulk-field">
+        <label>이탈 사유</label>
+        <div class="combo-box search-type">
+          <input class="cell-input" placeholder="사유 검색">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">온도 이탈</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">시간 초과</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>개선 조치</label>
+        <div class="combo-box">
+          <input class="cell-input" placeholder="개선 조치 입력">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">재가동 후 확인</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 점검 후 재작업</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>작업자</label>
+        <div class="combo-box search-type">
+          <input class="cell-input" placeholder="이름 검색">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>비고</label>
+        <input placeholder="비고 입력">
+      </div>
+    </div>
+    <div class="bulk-modal-footer">
+      <button class="btn" onclick="closeBulkInputModal()">취소</button>
+      <button class="btn btn-primary" onclick="applyBulkInput()">적용</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleAllDeviation(master) {
+  document.querySelectorAll('.row-check').forEach(cb => { cb.checked = master.checked; });
+  updateBulkInputBtn();
+}
+function updateBulkInputBtn() {
+  const any = document.querySelectorAll('.row-check:checked').length > 0;
+  document.getElementById('btnBulkInput').disabled = !any;
+}
+function openBulkInputModal() {
+  document.getElementById('bulkInputModal').classList.add('open');
+}
+function closeBulkInputModal() {
+  document.getElementById('bulkInputModal').classList.remove('open');
+}
+function applyBulkInput() {
+  alert('선택된 항목에 일괄 입력 적용');
+  closeBulkInputModal();
+}
+</script>
+</body>
+</html>

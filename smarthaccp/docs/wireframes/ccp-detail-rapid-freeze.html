@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCP 급속동결기 모니터링 점검표 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-outline { background: #fff; color: #333; border-color: #ccc; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* 모달 오버레이 (실제 구현 시 풀페이지 모달) */
+  .modal-overlay { background: rgba(0,0,0,.3); position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; padding: 20px; overflow-y: auto; }
+  .modal-content { background: #fff; border-radius: 12px; width: 100%; max-width: 1100px; margin: auto; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+
+  /* 모달 헤더 */
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 24px 28px 20px; border-bottom: 1px solid #eee; }
+  .modal-title-area h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .modal-title-area .sub { font-size: 12px; color: #888; }
+  .modal-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* 결재란 */
+  .approval-box { display: flex; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; margin-left: 20px; }
+  .approval-slot { text-align: center; min-width: 72px; border-right: 1px solid #ddd; }
+  .approval-slot:last-child { border-right: none; }
+  .approval-slot .slot-label { font-size: 10px; font-weight: 600; color: #666; background: #f5f5f5; padding: 4px 10px; border-bottom: 1px solid #ddd; }
+  .approval-slot .slot-value { padding: 8px 10px; font-size: 11px; color: #999; min-height: 36px; display: flex; align-items: center; justify-content: center; }
+  .approval-slot .slot-value.filled { color: #333; font-weight: 500; }
+
+  /* 모달 본문 */
+  .modal-body { padding: 24px 28px; }
+
+  /* 기본정보 그리드 */
+  .info-section { margin-bottom: 12px; }
+  .info-section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #eee; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .info-item { display: flex; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+  .info-item .info-label { width: 100px; font-size: 12px; color: #888; font-weight: 500; flex-shrink: 0; }
+  .info-item .info-value { font-size: 13px; color: #333; }
+  .info-item:nth-child(odd) { padding-right: 20px; }
+  .info-item:nth-child(even) { padding-left: 20px; border-left: 1px solid #f5f5f5; }
+  .info-item.full { grid-column: 1 / -1; padding-left: 0; padding-right: 0; border-left: none; }
+
+  /* 한계기준 강조 */
+
+  /* 텍스트 블록 (검사방법, 개선조치방법) */
+  .text-block { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 4px 16px; font-size: 12px; color: #555; line-height: 1.8; margin-top: 4px; white-space: pre-line; }
+  .text-block .block-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 2px; }
+  .text-block .sub-title { }
+
+  /* 데이터 테이블 */
+  .data-section { margin-bottom: 24px; }
+  .data-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .data-section-header h3 { font-size: 15px; font-weight: 600; }
+  .data-section-header .count { font-size: 12px; color: #888; }
+
+  .data-table-wrap { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 판정 배지 */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge.pass { background: #e8f5e9; color: #2e7d32; }
+  .badge.fail { background: #ffebee; color: #c62828; }
+  .badge.pending { background: #fff3e0; color: #e65100; }
+  .badge.approved { background: #e3f2fd; color: #1565c0; }
+  .badge.rejected { background: #fce4ec; color: #ad1457; }
+
+  /* 이탈 행 강조 */
+  tr.row-deviation td { background: #fff8f8; }
+  tr.row-deviation td:first-child { box-shadow: inset 3px 0 0 #e53935; }
+
+  /* 인라인 입력 필드 */
+  .cell-input { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: #fff; }
+  .cell-input:focus { outline: none; border-color: #1565c0; box-shadow: 0 0 0 2px rgba(21,101,192,.12); }
+  .cell-select { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: #fff; cursor: pointer; }
+  .cell-select:focus { outline: none; border-color: #1565c0; }
+  /* 콤보박스 (셀렉트 + 입력) */
+  .combo-box { position: relative; }
+  .combo-box .cell-input { padding-right: 28px; }
+  .combo-box .combo-toggle { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 26px; background: #f5f5f5; border: none; border-left: 1px solid #ddd; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 10px; color: #888; }
+  .combo-box .combo-toggle:hover { background: #eee; }
+  .combo-box .combo-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.1); z-index: 10; max-height: 140px; overflow-y: auto; }
+  .combo-box .combo-dropdown.open { display: block; }
+  .combo-box .combo-option { padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .combo-box .combo-option:hover { background: #f0f4ff; }
+  /* 검색형 콤보 */
+  .combo-box.search-type .cell-input::placeholder { color: #bbb; }
+  .combo-box.search-type .combo-option .name { font-weight: 500; color: #333; }
+  .combo-box.search-type .combo-option .dept { font-size: 11px; color: #888; margin-left: 6px; }
+
+  /* 툴팁 (이탈 값 설명) */
+  .val-tooltip { position: relative; cursor: default; }
+  .val-tooltip .tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #333; color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 4px; white-space: nowrap; z-index: 10; }
+  .val-tooltip .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #333; }
+  .val-tooltip:hover .tip { display: block; }
+
+  /* 클릭 가능한 품목 셀 */
+  .cell-link { color: #1565c0; text-decoration: underline; cursor: pointer; font-weight: 500; }
+  .cell-link:hover { color: #0d47a1; }
+
+  /* 서브모달 (세부 데이터) */
+  .sub-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 200; justify-content: center; align-items: center; padding: 40px; }
+  .sub-modal-overlay.open { display: flex; }
+  .sub-modal { background: #fff; border-radius: 10px; width: 100%; max-width: 800px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .sub-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #eee; }
+  .sub-modal-header h3 { font-size: 15px; font-weight: 600; }
+  .sub-modal-header .sub-info { font-size: 12px; color: #888; margin-left: 12px; }
+  .sub-modal-body { overflow-y: auto; padding: 0; }
+  .sub-modal-body table th { position: sticky; top: 0; z-index: 1; }
+  tr.group-header td { background: #f5f5f5; font-size: 13px; font-weight: 600; padding: 12px; border-bottom: 1px solid #ddd; border-top: 2px solid #e0e0e0; }
+  tr.group-header:first-child td { border-top: none; }
+
+  /* 모달 푸터 */
+  .modal-footer { padding: 14px 28px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #999; }
+
+  /* 체크박스 */
+  .check-col { width: 40px; text-align: center; }
+  .check-col input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* 일괄 입력 모달 */
+  .bulk-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; justify-content: center; align-items: center; padding: 40px; }
+  .bulk-modal-overlay.open { display: flex; }
+  .bulk-modal { background: #fff; border-radius: 10px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .bulk-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #eee; }
+  .bulk-modal-header h3 { font-size: 15px; font-weight: 600; }
+  .bulk-modal-body { padding: 20px 24px; }
+  .bulk-field { margin-bottom: 16px; }
+  .bulk-field:last-child { margin-bottom: 0; }
+  .bulk-field label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 6px; }
+  .bulk-field input { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .bulk-modal-footer { padding: 14px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / CCP관리 / CCP-B(온도)</div>
+      <h1>CCP 급속동결기 모니터링 점검표 (풀페이지 모달)</h1>
+    </div>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; CCP 점검일지 상세 (모달)
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>점검일지 목록에서 행 클릭 시 열리는 풀페이지 모달.<br>
+          해당 AutoRecord의 특정 날짜 점검 기록 상세를 표시.<br>
+          관리기준 정보, 측정 데이터, 이탈 내역을 한눈에 확인.<br>
+          결재란: 점검자 &rarr; 상신자 &rarr; n차 승인자 순서로 동적 렌더링 (slot-label은 ApprovalStep.label, 미입력 시 &ldquo;n차 승인&rdquo;).<br><br>
+          <strong>CriticalLimitType:</strong> RAPID_FREEZE<br>
+          <strong>CCPCategory:</strong> CCP_B_TEMP<br>
+          <strong>limit_values keys:</strong> min_temp, max_temp, freeze_time<br>
+          <strong>수집유형:</strong> 작업별 확인 (PER_WORK)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>상단 기본정보: AutoRecord + CriticalLimit에서 조회<br>
+          관리기준/한계기준/검사방법/개선조치: CriticalLimit.limit_values에서<br>
+          작업 목록 테이블: 해당 일자의 실측 데이터 (RecordData)<br>
+          이탈 데이터 테이블: 한계기준 이탈 시점의 센서 로그<br><br>
+          <strong>limit_values 예시:</strong><br>
+          <code>{ "min_temp": -40, "max_temp": -18, "freeze_time": 120 }</code><br>
+          (급속동결: -40~-18&#8451; / 동결시간 120분)</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>점검일지 목록</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/</code></td><td>date_from, date_to, auto_record_id 필터</td></tr>
+            <tr><td>점검일지 생성</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/</code></td><td>관리자용 수동 생성 (주 경로: IOT-management 자동생성)</td></tr>
+            <tr><td>점검일지 상세</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/{id}/</code></td><td>FK 파생 필드 + IOT 외부 데이터 (telemetry, violations, works)</td></tr>
+            <tr><td>점검일지 수정</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/</code></td><td>name, remark, is_active</td></tr>
+            <tr><td>점검일지 삭제</td><td><span class="method delete">DELETE</span></td><td><code>/api/ccp/records/{id}/</code></td><td>소프트 삭제</td></tr>
+            <tr><td>이탈 최초 저장 (IoT)</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/{id}/violations</code></td><td>ServiceTokenAuth 인증, IoT에서 원시 이탈 데이터 수신</td></tr>
+            <tr><td>이탈 내역 수정</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/violations</code></td><td>이탈사유·개선조치·작업자 입력 (로컬 이탈 내역 테이블 수정)</td></tr>
+            <tr><td>IoT 이벤트 수신</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{id}/events</code></td><td>ServiceTokenAuth 인증, violations(append) + works(replace)</td></tr>
+            <tr><td>점검일지 자동 생성 (IOT)</td><td><span class="method post">POST</span></td><td><code>/api/internal/ccp/records</code></td><td>IOT-management용, ServiceTokenAuth 인증, 멱등 (같은 날짜+자동기록 중복 방지)</td></tr>
+            <tr><td>개별 인쇄</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/{id}/print</code></td><td>점검일지 인쇄용 조회 (미구현, 개발 중)</td></tr>
+            <tr><td>일괄 인쇄</td><td><span class="method post">POST</span></td><td><code>/api/ccp/records/print</code></td><td>선택된 점검일지 일괄 인쇄 (미구현, 개발 중)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span>이탈 데이터 행은 빨간색 배경으로 강조</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>적합판정: 한계기준 범위 + 시간 조건 모두 충족 시 적합</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>결재란: 점검자 &rarr; 상신자 &rarr; n차 승인자 순서로 동적 렌더링 (slot-label은 ApprovalStep.label, 미입력 시 &ldquo;n차 승인&rdquo;)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>이 화면은 조회 전용 &mdash; 이탈사유/개선조치만 입력 가능 (별도 API)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>풀페이지 모달: body scroll 잠금, ESC/닫기 버튼으로 복귀</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>PDF 다운로드 버튼 &mdash; 현재 보고 있는 점검일지를 PDF로 출력</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>한계기준값은 수집유형(CriticalLimitType)마다 테이블 컬럼이 다름</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>개선조치방법 텍스트는 CriticalLimit에서 가져온 사전 정의 텍스트</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>온도 추이 차트: 연속 타임라인 + 줌(스크롤/드래그)/팬 내비게이션 구현 (와이어프레임에서는 생략)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- 아래부터 풀페이지 모달 미리보기 -->
+  <!-- ============================== -->
+  <div class="modal-overlay" style="position:relative; background:none; padding:0;">
+    <div class="modal-content">
+
+      <!-- 모달 헤더 -->
+      <div class="modal-header">
+        <div style="display:flex; align-items:flex-start; gap: 24px; flex:1;">
+          <div class="modal-title-area" style="flex:1;">
+            <h2>CCP 급속동결기 급속동결기 모니터링 점검표</h2>
+            <div class="sub">CCP-B(온도) &middot; 급속동결공정 &middot; 2026-02-09</div>
+          </div>
+          <!-- 결재란: 점검자 → 상신자 → n차 승인자 순서 (동적 렌더링)
+               - 점검자: CcpRecord.written_by / written_by_id
+               - 상신자: CcpRecord.submitted_by (신규 필드)
+               - 이후: ApprovalStep.label (미입력 시 "n차 승인")
+          -->
+          <div class="approval-box">
+            <div class="approval-slot">
+              <div class="slot-label">점검자</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">상신자</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">1차 승인</div>
+              <div class="slot-value">-</div>
+            </div>
+            <div class="approval-slot">
+              <div class="slot-label">최종 승인</div>
+              <div class="slot-value">-</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline">PDF 다운로드</button>
+          <button class="btn" onclick="alert('모달 닫기')">&#10005; 닫기</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- 기본정보 -->
+        <div class="info-section">
+          <div class="info-section-title">기본정보</div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">작성일자</span>
+              <span class="info-value">2026. 02. 09</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">점검자</span>
+              <span class="info-value">시스템</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">관리기준</span>
+              <span class="info-value">동결 기준</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">점검주기</span>
+              <span class="info-value">매 동결 시 마다</span>
+            </div>
+            <div class="info-item full">
+              <span class="info-label">한계기준</span>
+              <span class="info-value">-35℃ ~ -18℃ / 240분</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 검사방법 -->
+        <div class="info-section" style="margin-bottom:10px;">
+          <div class="text-block">
+            <div class="block-title">검사방법</div>동결 전 급속동결기의 Setting된 프로그램의 온도 및 시간을 확인한다. 동결시작시간 및 동결종료시간과 총 동결시간을 확인하여 기록하고 HACCP 팀장의 승인을 받는다.</div>
+        </div>
+
+        <!-- 개선조치방법 -->
+        <div class="info-section">
+          <div class="text-block">
+            <div class="block-title">개선조치방법</div><span class="sub-title">동결 온도 / 시간 미달 시</span>
+1) 담당자 : 즉시 공정을 중지하고 동결 전 식별표시 후 냉동창고에 구분 보관한다.
+2) 팀장 : 동결기 온도와 시간을 점검 한 후 정상작동 유무를 확인 후 해당 공정품을 재동결한다.
+<span class="sub-title">설비 고장 시</span>
+1) 담당자 : 즉시 공정을 중지하고 공정품을 동결 전 식별표시 후 냉동창고에 구분 보관한다.
+2) 팀장 : 자체수리를 실시하거나 수리가 불가능한 경우 수리를 의뢰하고 수리완료 후 동결기 정상작동 유무를 확인 후 해당 공정품을 재동결한다.</div>
+        </div>
+
+        <!-- 온도 추이 차트 -->
+        <div class="data-section">
+          <div class="data-section-header">
+            <h3>온도 추이</h3>
+            <span class="count">한계기준: -35℃ ~ -18℃</span>
+          </div>
+          <div class="data-table-wrap" style="padding:16px 12px 8px;">
+            <!-- 연속 타임라인 차트 (실제 구현 시 줌/팬 내비게이션 추가) -->
+            <svg viewBox="0 0 1000 270" style="width:100%;height:auto;display:block;">
+              <!-- 적합 범위 배경 (-35~-18℃) -->
+              <rect x="45" y="55" width="935" height="90" fill="#e8f5e9" opacity=".3" rx="2"/>
+
+              <!-- 가로 눈금선 -->
+              <line x1="45" y1="15" x2="980" y2="15" stroke="#f0f0f0" stroke-dasharray="2,4"/>
+              <line x1="45" y1="55" x2="980" y2="55" stroke="#e53935" stroke-width="1" stroke-dasharray="6,3" opacity=".6"/>
+              <line x1="45" y1="95" x2="980" y2="95" stroke="#f0f0f0" stroke-dasharray="2,4"/>
+              <line x1="45" y1="125" x2="980" y2="125" stroke="#f0f0f0" stroke-dasharray="2,4"/>
+              <line x1="45" y1="145" x2="980" y2="145" stroke="#e53935" stroke-width="1" stroke-dasharray="6,3" opacity=".6"/>
+              <line x1="45" y1="185" x2="980" y2="185" stroke="#f0f0f0" stroke-dasharray="2,4"/>
+              <line x1="45" y1="215" x2="980" y2="215" stroke="#e0e0e0" stroke-dasharray="4,3"/>
+
+              <!-- Y축 라벨 -->
+              <text x="42" y="19" text-anchor="end" font-size="9" fill="#bbb">-10℃</text>
+              <text x="42" y="59" text-anchor="end" font-size="10" fill="#e53935" font-weight="600">-18℃</text>
+              <text x="42" y="99" text-anchor="end" font-size="9" fill="#bbb">-25</text>
+              <text x="42" y="129" text-anchor="end" font-size="9" fill="#bbb">-30</text>
+              <text x="42" y="149" text-anchor="end" font-size="10" fill="#e53935" font-weight="600">-35℃</text>
+              <text x="42" y="189" text-anchor="end" font-size="9" fill="#bbb">-38</text>
+              <text x="42" y="219" text-anchor="end" font-size="9" fill="#bbb">-40</text>
+
+              <!-- X축 세로 눈금 + 시각 라벨 (08:00 ~ 22:00, 2시간 간격) -->
+              <line x1="45" y1="230" x2="980" y2="230" stroke="#ddd"/>
+              <line x1="45" y1="15" x2="45" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="45" y="248" text-anchor="middle" font-size="10" fill="#888">08:00</text>
+              <line x1="178" y1="15" x2="178" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="178" y="248" text-anchor="middle" font-size="10" fill="#888">10:00</text>
+              <line x1="312" y1="15" x2="312" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="312" y="248" text-anchor="middle" font-size="10" fill="#888">12:00</text>
+              <line x1="445" y1="15" x2="445" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="445" y="248" text-anchor="middle" font-size="10" fill="#888">14:00</text>
+              <line x1="579" y1="15" x2="579" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="579" y="248" text-anchor="middle" font-size="10" fill="#888">16:00</text>
+              <line x1="712" y1="15" x2="712" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="712" y="248" text-anchor="middle" font-size="10" fill="#888">18:00</text>
+              <line x1="846" y1="15" x2="846" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="846" y="248" text-anchor="middle" font-size="10" fill="#888">20:00</text>
+              <line x1="980" y1="15" x2="980" y2="230" stroke="#e0e0e0" stroke-dasharray="2,4"/>
+              <text x="980" y="248" text-anchor="middle" font-size="10" fill="#888">22:00</text>
+
+              <!-- 작업 구간 하이라이트 배경 -->
+              <rect x="55" y="15" width="137" height="215" fill="#e3f2fd" opacity=".25" rx="3"/>
+              <rect x="467" y="15" width="126" height="215" fill="#ffebee" opacity=".25" rx="3"/>
+              <rect x="760" y="15" width="131" height="215" fill="#ffebee" opacity=".25" rx="3"/>
+
+              <!-- 작업 구간 라벨 -->
+              <text x="124" y="262" text-anchor="middle" font-size="9" fill="#1565c0">작업1</text>
+              <text x="530" y="262" text-anchor="middle" font-size="9" fill="#c62828">작업2</text>
+              <text x="826" y="262" text-anchor="middle" font-size="9" fill="#c62828">작업3</text>
+
+              <!-- 이탈 영역 음영 - 작업2 종료부 (16:38~16:42) -->
+              <polygon points="586,145 587,62 588,48 589,38 590,32 591,28 592,24 593,22" fill="#ffcdd2" opacity=".6"/>
+              <!-- 이탈 영역 - 작업3 종료부 (21:02~21:08) -->
+              <polygon points="865,145 866,68 867,52 868,42 869,35 870,30 871,27" fill="#ffcdd2" opacity=".6"/>
+
+              <!-- 작업1 라인 (적합, 녹색) -->
+              <polyline points="55,148 68,155 85,160 105,165 126,168 148,170 170,169 192,166"
+                fill="none" stroke="#4caf50" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="55" cy="148" r="3" fill="#4caf50"/>
+              <circle cx="68" cy="155" r="3" fill="#4caf50"/>
+              <circle cx="85" cy="160" r="3" fill="#4caf50"/>
+              <circle cx="105" cy="165" r="3" fill="#4caf50"/>
+              <circle cx="126" cy="168" r="3" fill="#4caf50"/>
+              <circle cx="148" cy="170" r="3" fill="#4caf50"/>
+              <circle cx="170" cy="169" r="3" fill="#4caf50"/>
+              <circle cx="192" cy="166" r="3" fill="#4caf50"/>
+
+              <!-- 작업2 라인 (부적합, 빨간 - 종료부에서 -18℃ 초과 이탈) -->
+              <polyline points="467,150 475,156 485,162 500,167 520,171 545,173 570,171 586,145 587,62 588,48 589,38 590,32 591,28 592,24 593,22"
+                fill="none" stroke="#e53935" stroke-width="2" stroke-linejoin="round"/>
+              <!-- 작업2 정상 포인트 -->
+              <circle cx="467" cy="150" r="3" fill="#e53935"/>
+              <circle cx="475" cy="156" r="3" fill="#e53935"/>
+              <circle cx="485" cy="162" r="3" fill="#e53935"/>
+              <circle cx="500" cy="167" r="3" fill="#e53935"/>
+              <circle cx="520" cy="171" r="3" fill="#e53935"/>
+              <circle cx="545" cy="173" r="3" fill="#e53935"/>
+              <circle cx="570" cy="171" r="3" fill="#e53935"/>
+              <!-- 작업2 이탈 포인트 -->
+              <circle cx="586" cy="145" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="587" cy="62" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="588" cy="48" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="589" cy="38" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="590" cy="32" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="591" cy="28" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="592" cy="24" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="593" cy="22" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+
+              <!-- 작업3 라인 (부적합, 빨간 - 종료부에서 -18℃ 초과 이탈) -->
+              <polyline points="760,148 772,154 790,160 810,165 832,169 855,171 865,145 866,68 867,52 868,42 869,35 870,30 871,27"
+                fill="none" stroke="#e53935" stroke-width="2" stroke-linejoin="round"/>
+              <!-- 작업3 정상 포인트 -->
+              <circle cx="760" cy="148" r="3" fill="#e53935"/>
+              <circle cx="772" cy="154" r="3" fill="#e53935"/>
+              <circle cx="790" cy="160" r="3" fill="#e53935"/>
+              <circle cx="810" cy="165" r="3" fill="#e53935"/>
+              <circle cx="832" cy="169" r="3" fill="#e53935"/>
+              <circle cx="855" cy="171" r="3" fill="#e53935"/>
+              <!-- 작업3 이탈 포인트 -->
+              <circle cx="865" cy="145" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="866" cy="68" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="867" cy="52" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="868" cy="42" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="869" cy="35" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="870" cy="30" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+              <circle cx="871" cy="27" r="4" fill="#e53935" stroke="#fff" stroke-width="1"/>
+
+              <!-- 범례 -->
+              <circle cx="60" cy="8" r="4" fill="#4caf50"/><text x="68" y="11" font-size="10" fill="#666">적합</text>
+              <circle cx="105" cy="8" r="4" fill="#e53935"/><text x="113" y="11" font-size="10" fill="#666">이탈</text>
+              <rect x="148" y="4" width="20" height="8" fill="#e8f5e9" stroke="#4caf50" stroke-width=".5" rx="1"/><text x="172" y="11" font-size="10" fill="#666">적합 범위</text>
+              <text x="980" y="11" text-anchor="end" font-size="10" fill="#555" font-weight="500">* 줌/팬으로 구간 확대 가능</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 동결 작업 목록 -->
+        <div class="data-section">
+          <div class="data-section-header">
+            <h3>동결 작업 목록</h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="count">3건</span>
+              <button class="btn" onclick="openSubModal('work-all')">전체 세부 데이터</button>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>품목</th>
+                  <th>시작시각</th>
+                  <th>시작온도</th>
+                  <th>종료시각</th>
+                  <th>종료온도</th>
+                  <th>작업시간(분)</th>
+                  <th>적합판정</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="cell-link" onclick="openSubModal('work-1')">냉동만두</span></td>
+                  <td>08:12:30</td>
+                  <td class="num">-36.2</td>
+                  <td>12:15:45</td>
+                  <td class="num">-30.5</td>
+                  <td class="num">243.25</td>
+                  <td><span class="badge pass">적합</span></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td><span class="cell-link" onclick="openSubModal('work-2')">냉동만두</span></td>
+                  <td>13:05:10</td>
+                  <td class="num">-34.8</td>
+                  <td>16:42:18</td>
+                  <td class="num">-16.2</td>
+                  <td class="num">217.13</td>
+                  <td><span class="badge fail">부적합</span></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td><span class="cell-link" onclick="openSubModal('work-3')">냉동만두</span></td>
+                  <td>17:30:00</td>
+                  <td class="num">-35.1</td>
+                  <td>21:08:50</td>
+                  <td class="num">-17.5</td>
+                  <td class="num">218.83</td>
+                  <td><span class="badge fail">부적합</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 이탈 데이터 -->
+        <div class="data-section">
+          <div class="data-section-header">
+            <h3>이탈 데이터</h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="count">4건</span>
+              <button class="btn" id="btnBulkInput" disabled onclick="openBulkInputModal()">일괄 입력</button>
+              <button class="btn btn-primary">저장</button>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table>
+              <colgroup>
+                <col style="width:40px;"><!-- 선택 -->
+                <col style="width:80px;"><!-- 최초시각 -->
+                <col style="width:100px;"><!-- 이탈 값 -->
+                <col style="width:80px;"><!-- 종료시각 -->
+                <col style="width:84px;"><!-- 이탈시간(분) -->
+                <col style="width:140px;"><!-- 이탈 사유 -->
+                <col style="width:180px;"><!-- 개선 조치 -->
+                <col style="width:120px;"><!-- 작업자 -->
+                <col><!-- 비고 -->
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="check-col"><input type="checkbox" onclick="toggleAllDeviation(this)"></th>
+                  <th>최초시각</th>
+                  <th>이탈 값</th>
+                  <th>종료시각</th>
+                  <th>이탈시간(분)</th>
+                  <th>이탈 사유</th>
+                  <th>개선 조치</th>
+                  <th>작업자</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>16:38:22</td>
+                  <td><span class="val-tooltip"><span class="badge fail">-16.2℃</span><span class="tip">상한 -18℃ 초과</span></span></td>
+                  <td>16:42:18</td>
+                  <td class="num">3.93</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 온도 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 시간 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결기 온도/시간 점검 후 재동결</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 수리 후 재가동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>16:42:18</td>
+                  <td><span class="val-tooltip"><span class="badge fail">217.13분</span><span class="tip">기준 240분 미달</span></span></td>
+                  <td>-</td>
+                  <td class="num">-</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 온도 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 시간 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결기 온도/시간 점검 후 재동결</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 수리 후 재가동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>21:02:15</td>
+                  <td><span class="val-tooltip"><span class="badge fail">-17.5℃</span><span class="tip">상한 -18℃ 초과</span></span></td>
+                  <td>21:08:50</td>
+                  <td class="num">6.58</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 온도 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 시간 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결기 온도/시간 점검 후 재동결</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 수리 후 재가동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" class="row-check" onchange="updateBulkInputBtn()"></td>
+                  <td>21:08:50</td>
+                  <td><span class="val-tooltip"><span class="badge fail">218.83분</span><span class="tip">기준 240분 미달</span></span></td>
+                  <td>-</td>
+                  <td class="num">-</td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="사유 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 온도 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결 시간 미달</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box">
+                      <input class="cell-input" placeholder="개선 조치 입력">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">동결기 온도/시간 점검 후 재동결</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 수리 후 재가동</div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="combo-box search-type">
+                      <input class="cell-input" placeholder="이름 검색">
+                      <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+                      <div class="combo-dropdown">
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                        <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><input class="cell-input" placeholder="비고 입력"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div class="modal-footer">
+        <span>생성일시: 2026-02-09 17:17:14</span>
+        <span>AIXERA SmartHACCP</span>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- 세부 데이터 서브모달: 작업 1 (08:12:30 ~ 12:15:45, 적합) -->
+<div class="sub-modal-overlay" id="work-1" onclick="closeSubModal(event)">
+  <div class="sub-modal" onclick="event.stopPropagation()">
+    <div class="sub-modal-header">
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <h3>냉동만두 세부 데이터</h3>
+        <span class="sub-info">08:12:30 ~ 12:15:45 &middot; <span class="badge pass">적합</span></span>
+      </div>
+      <button class="btn" onclick="closeSubModal()">&#10005;</button>
+    </div>
+    <div class="sub-modal-body">
+      <table>
+        <thead><tr><th>전송시각</th><th>온도(℃)</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>08:12:30</td><td class="num">-36.2</td><td>시작</td></tr>
+          <tr><td>08:38:15</td><td class="num">-35.8</td><td></td></tr>
+          <tr><td>09:05:22</td><td class="num">-34.5</td><td></td></tr>
+          <tr><td>09:32:48</td><td class="num">-33.2</td><td></td></tr>
+          <tr><td>10:00:10</td><td class="num">-32.8</td><td></td></tr>
+          <tr><td>10:27:35</td><td class="num">-32.1</td><td></td></tr>
+          <tr><td>10:55:02</td><td class="num">-31.6</td><td></td></tr>
+          <tr><td>11:22:19</td><td class="num">-31.3</td><td></td></tr>
+          <tr><td>11:49:08</td><td class="num">-30.9</td><td></td></tr>
+          <tr><td>12:15:45</td><td class="num">-30.5</td><td>종료</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 세부 데이터 서브모달: 작업 2 (13:05:10 ~ 16:42:18, 부적합) -->
+<div class="sub-modal-overlay" id="work-2" onclick="closeSubModal(event)">
+  <div class="sub-modal" onclick="event.stopPropagation()">
+    <div class="sub-modal-header">
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <h3>냉동만두 세부 데이터</h3>
+        <span class="sub-info">13:05:10 ~ 16:42:18 &middot; <span class="badge fail">부적합</span></span>
+      </div>
+      <button class="btn" onclick="closeSubModal()">&#10005;</button>
+    </div>
+    <div class="sub-modal-body">
+      <table>
+        <thead><tr><th>전송시각</th><th>온도(℃)</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>13:05:10</td><td class="num">-34.8</td><td>시작</td></tr>
+          <tr><td>13:28:42</td><td class="num">-35.2</td><td></td></tr>
+          <tr><td>13:52:18</td><td class="num">-34.1</td><td></td></tr>
+          <tr><td>14:16:05</td><td class="num">-33.5</td><td></td></tr>
+          <tr><td>14:39:51</td><td class="num">-32.9</td><td></td></tr>
+          <tr><td>15:03:28</td><td class="num">-32.2</td><td></td></tr>
+          <tr><td>15:27:15</td><td class="num">-31.8</td><td></td></tr>
+          <tr><td>15:50:48</td><td class="num">-30.6</td><td></td></tr>
+          <tr><td>16:14:32</td><td class="num">-28.4</td><td></td></tr>
+          <tr class="row-deviation"><td>16:38:22</td><td class="num">-16.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:39:05</td><td class="num">-15.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:39:48</td><td class="num">-14.5</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:40:31</td><td class="num">-13.9</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:41:14</td><td class="num">-13.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:41:57</td><td class="num">-12.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:42:18</td><td class="num">-16.2</td><td>이탈 · 종료</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 세부 데이터 서브모달: 작업 3 (17:30:00 ~ 21:08:50, 부적합) -->
+<div class="sub-modal-overlay" id="work-3" onclick="closeSubModal(event)">
+  <div class="sub-modal" onclick="event.stopPropagation()">
+    <div class="sub-modal-header">
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <h3>냉동만두 세부 데이터</h3>
+        <span class="sub-info">17:30:00 ~ 21:08:50 &middot; <span class="badge fail">부적합</span></span>
+      </div>
+      <button class="btn" onclick="closeSubModal()">&#10005;</button>
+    </div>
+    <div class="sub-modal-body">
+      <table>
+        <thead><tr><th>전송시각</th><th>온도(℃)</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>17:30:00</td><td class="num">-35.1</td><td>시작</td></tr>
+          <tr><td>17:52:45</td><td class="num">-35.4</td><td></td></tr>
+          <tr><td>18:15:30</td><td class="num">-34.8</td><td></td></tr>
+          <tr><td>18:38:15</td><td class="num">-33.9</td><td></td></tr>
+          <tr><td>19:01:00</td><td class="num">-33.2</td><td></td></tr>
+          <tr><td>19:23:45</td><td class="num">-32.5</td><td></td></tr>
+          <tr><td>19:46:30</td><td class="num">-31.8</td><td></td></tr>
+          <tr><td>20:09:15</td><td class="num">-30.1</td><td></td></tr>
+          <tr><td>20:32:00</td><td class="num">-27.8</td><td></td></tr>
+          <tr class="row-deviation"><td>21:02:15</td><td class="num">-17.5</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:03:22</td><td class="num">-16.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:04:29</td><td class="num">-15.9</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:05:36</td><td class="num">-15.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:06:43</td><td class="num">-14.6</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:07:50</td><td class="num">-14.1</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:08:50</td><td class="num">-17.5</td><td>이탈 · 종료</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 세부 데이터 서브모달: 전체 -->
+<div class="sub-modal-overlay" id="work-all" onclick="closeSubModal(event)">
+  <div class="sub-modal" style="max-width:900px;" onclick="event.stopPropagation()">
+    <div class="sub-modal-header">
+      <h3>전체 세부 데이터</h3>
+      <button class="btn" onclick="closeSubModal()">&#10005;</button>
+    </div>
+    <div class="sub-modal-body">
+      <table>
+        <thead><tr><th>전송시각</th><th>온도(℃)</th><th>비고</th></tr></thead>
+        <tbody>
+          <!-- 작업 1 -->
+          <tr class="group-header"><td colspan="3">냉동만두 <span style="font-weight:400;color:#888;margin-left:8px;">08:12:30 ~ 12:15:45</span> <span class="badge pass" style="margin-left:8px;">적합</span></td></tr>
+          <tr><td>08:12:30</td><td class="num">-36.2</td><td>시작</td></tr>
+          <tr><td>08:38:15</td><td class="num">-35.8</td><td></td></tr>
+          <tr><td>09:05:22</td><td class="num">-34.5</td><td></td></tr>
+          <tr><td>09:32:48</td><td class="num">-33.2</td><td></td></tr>
+          <tr><td>10:00:10</td><td class="num">-32.8</td><td></td></tr>
+          <tr><td>10:27:35</td><td class="num">-32.1</td><td></td></tr>
+          <tr><td>10:55:02</td><td class="num">-31.6</td><td></td></tr>
+          <tr><td>11:22:19</td><td class="num">-31.3</td><td></td></tr>
+          <tr><td>11:49:08</td><td class="num">-30.9</td><td></td></tr>
+          <tr><td>12:15:45</td><td class="num">-30.5</td><td>종료</td></tr>
+          <!-- 작업 2 -->
+          <tr class="group-header"><td colspan="3">냉동만두 <span style="font-weight:400;color:#888;margin-left:8px;">13:05:10 ~ 16:42:18</span> <span class="badge fail" style="margin-left:8px;">부적합</span></td></tr>
+          <tr><td>13:05:10</td><td class="num">-34.8</td><td>시작</td></tr>
+          <tr><td>13:28:42</td><td class="num">-35.2</td><td></td></tr>
+          <tr><td>13:52:18</td><td class="num">-34.1</td><td></td></tr>
+          <tr><td>14:16:05</td><td class="num">-33.5</td><td></td></tr>
+          <tr><td>14:39:51</td><td class="num">-32.9</td><td></td></tr>
+          <tr><td>15:03:28</td><td class="num">-32.2</td><td></td></tr>
+          <tr><td>15:27:15</td><td class="num">-31.8</td><td></td></tr>
+          <tr><td>15:50:48</td><td class="num">-30.6</td><td></td></tr>
+          <tr><td>16:14:32</td><td class="num">-28.4</td><td></td></tr>
+          <tr class="row-deviation"><td>16:38:22</td><td class="num">-16.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:39:05</td><td class="num">-15.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:39:48</td><td class="num">-14.5</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:40:31</td><td class="num">-13.9</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:41:14</td><td class="num">-13.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:41:57</td><td class="num">-12.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>16:42:18</td><td class="num">-16.2</td><td>이탈 · 종료</td></tr>
+          <!-- 작업 3 -->
+          <tr class="group-header"><td colspan="3">냉동만두 <span style="font-weight:400;color:#888;margin-left:8px;">17:30:00 ~ 21:08:50</span> <span class="badge fail" style="margin-left:8px;">부적합</span></td></tr>
+          <tr><td>17:30:00</td><td class="num">-35.1</td><td>시작</td></tr>
+          <tr><td>17:52:45</td><td class="num">-35.4</td><td></td></tr>
+          <tr><td>18:15:30</td><td class="num">-34.8</td><td></td></tr>
+          <tr><td>18:38:15</td><td class="num">-33.9</td><td></td></tr>
+          <tr><td>19:01:00</td><td class="num">-33.2</td><td></td></tr>
+          <tr><td>19:23:45</td><td class="num">-32.5</td><td></td></tr>
+          <tr><td>19:46:30</td><td class="num">-31.8</td><td></td></tr>
+          <tr><td>20:09:15</td><td class="num">-30.1</td><td></td></tr>
+          <tr><td>20:32:00</td><td class="num">-27.8</td><td></td></tr>
+          <tr class="row-deviation"><td>21:02:15</td><td class="num">-17.5</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:03:22</td><td class="num">-16.8</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:04:29</td><td class="num">-15.9</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:05:36</td><td class="num">-15.2</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:06:43</td><td class="num">-14.6</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:07:50</td><td class="num">-14.1</td><td>이탈</td></tr>
+          <tr class="row-deviation"><td>21:08:50</td><td class="num">-17.5</td><td>이탈 · 종료</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function openSubModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeSubModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.querySelectorAll('.sub-modal-overlay.open').forEach(el => el.classList.remove('open'));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSubModal(); });
+</script>
+
+<!-- 일괄 입력 모달 -->
+<div class="bulk-modal-overlay" id="bulkInputModal" onclick="if(event.target===this)closeBulkInputModal()">
+  <div class="bulk-modal">
+    <div class="bulk-modal-header">
+      <h3>일괄 입력</h3>
+      <button class="modal-close" onclick="closeBulkInputModal()">&times;</button>
+    </div>
+    <div class="bulk-modal-body">
+      <div class="bulk-field">
+        <label>이탈 사유</label>
+        <div class="combo-box search-type">
+          <input class="cell-input" placeholder="사유 검색">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">온도 이탈</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">시간 초과</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 고장</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">기타</div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>개선 조치</label>
+        <div class="combo-box">
+          <input class="cell-input" placeholder="개선 조치 입력">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">재가동 후 확인</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">설비 점검 후 재작업</div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value=this.textContent;this.parentElement.classList.remove('open')">부적합품 격리 후 폐기</div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>작업자</label>
+        <div class="combo-box search-type">
+          <input class="cell-input" placeholder="이름 검색">
+          <button class="combo-toggle" onclick="this.nextElementSibling.classList.toggle('open')">&#9662;</button>
+          <div class="combo-dropdown">
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='김영수';this.parentElement.classList.remove('open')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='박민지';this.parentElement.classList.remove('open')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+            <div class="combo-option" onclick="this.closest('.combo-box').querySelector('input').value='이준호';this.parentElement.classList.remove('open')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="bulk-field">
+        <label>비고</label>
+        <input placeholder="비고 입력">
+      </div>
+    </div>
+    <div class="bulk-modal-footer">
+      <button class="btn" onclick="closeBulkInputModal()">취소</button>
+      <button class="btn btn-primary" onclick="applyBulkInput()">적용</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleAllDeviation(master) {
+  document.querySelectorAll('.row-check').forEach(cb => { cb.checked = master.checked; });
+  updateBulkInputBtn();
+}
+function updateBulkInputBtn() {
+  const any = document.querySelectorAll('.row-check:checked').length > 0;
+  document.getElementById('btnBulkInput').disabled = !any;
+}
+function openBulkInputModal() {
+  document.getElementById('bulkInputModal').classList.add('open');
+}
+function closeBulkInputModal() {
+  document.getElementById('bulkInputModal').classList.remove('open');
+}
+function applyBulkInput() {
+  alert('선택된 항목에 일괄 입력 적용');
+  closeBulkInputModal();
+}
+</script>
+</body>
+</html>

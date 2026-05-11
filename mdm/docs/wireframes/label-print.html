@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>라벨인쇄 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #43a047; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-info { background: #1976d2; color: #fff; border-color: #1976d2; }
+  .btn-info:hover { background: #1565c0; }
+  .btn-lg { padding: 12px 32px; font-size: 14px; font-weight: 600; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.direct { background: #e3f2fd; color: #1565c0; }
+  .status-badge.queue { background: #fff3e0; color: #e65100; }
+  .status-badge.success { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.pending { background: #fff8e1; color: #f9a825; }
+  .status-badge.failed { background: #ffebee; color: #e53935; }
+  .status-badge.info { background: #e3f2fd; color: #1565c0; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 140px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* Card */
+  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .card-header { padding: 14px 16px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  .card-header h3 { font-size: 14px; font-weight: 600; }
+  .card-header .sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .card-body { padding: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Print Layout */
+  .print-layout { display: grid; grid-template-columns: 1fr 360px; gap: 16px; }
+
+  /* Context Banner */
+  .context-banner { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #e3f2fd; border: 1px solid #bbdefb; border-radius: 8px; margin-bottom: 16px; }
+  .context-banner .context-icon { font-size: 20px; }
+  .context-banner .context-text { flex: 1; }
+  .context-banner .context-text .title { font-size: 13px; font-weight: 600; color: #1565c0; }
+  .context-banner .context-text .desc { font-size: 11px; color: #555; margin-top: 2px; }
+
+  /* LOT Summary */
+  .lot-summary { display: flex; gap: 16px; margin-bottom: 16px; }
+  .lot-summary .stat { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px 20px; flex: 1; text-align: center; }
+  .lot-summary .stat .s-value { font-size: 22px; font-weight: 700; }
+  .lot-summary .stat .s-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* Label Preview */
+  .label-preview { background: #fff; border: 2px solid #333; border-radius: 4px; padding: 14px; text-align: center; position: relative; }
+  .label-preview .label-dim { position: absolute; top: 4px; right: 8px; font-size: 10px; color: #999; }
+  .label-preview .barcode-area { background: repeating-linear-gradient(90deg, #333, #333 2px, #fff 2px, #fff 4px); height: 30px; margin: 8px auto; width: 50%; }
+  .label-preview .text-line { font-size: 11px; color: #333; margin: 3px 0; }
+  .label-preview .text-line.filled { font-weight: 500; }
+  .label-preview .text-line.dim { color: #999; font-size: 10px; }
+
+  /* Result Panel */
+  .result-panel { background: #f0faf0; border: 1px solid #c8e6c9; border-radius: 8px; padding: 20px; text-align: center; }
+  .result-panel .result-icon { font-size: 32px; margin-bottom: 6px; }
+  .result-panel .result-title { font-size: 15px; font-weight: 600; color: #2e7d32; margin-bottom: 4px; }
+  .result-panel .result-msg { font-size: 12px; color: #555; }
+
+  /* Form */
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Trigger Points */
+  .trigger-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 12px; display: flex; gap: 16px; align-items: flex-start; }
+  .trigger-card .trigger-num { width: 32px; height: 32px; border-radius: 50%; background: #333; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+  .trigger-card .trigger-body { flex: 1; }
+  .trigger-card .trigger-body h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .trigger-card .trigger-body p { font-size: 12px; color: #555; line-height: 1.6; }
+  .trigger-card .trigger-body .trigger-fields { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .trigger-card .trigger-body .trigger-fields span { background: #f5f5f5; padding: 2px 8px; border-radius: 3px; font-size: 11px; color: #555; }
+  .trigger-card .trigger-body .trigger-fields span.auto { background: #e8f5e9; color: #2e7d32; }
+  .trigger-card .trigger-screen { font-size: 11px; color: #1976d2; background: #e3f2fd; padding: 4px 10px; border-radius: 4px; white-space: nowrap; align-self: center; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+
+  /* Flow Diagram */
+  .flow-diagram { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .flow-diagram h4 { font-size: 13px; font-weight: 600; margin-bottom: 16px; color: #555; }
+  .flow-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .flow-box { padding: 8px 14px; border-radius: 6px; font-size: 11px; font-weight: 500; border: 1px solid #ddd; background: #fff; }
+  .flow-box.mes { background: #e8f5e9; border-color: #c8e6c9; color: #2e7d32; }
+  .flow-box.print { background: #e3f2fd; border-color: #bbdefb; color: #1565c0; }
+  .flow-box.mdm { background: #fff3e0; border-color: #ffe0b2; color: #e65100; }
+  .flow-box.highlight { background: #333; color: #fff; border-color: #333; }
+  .flow-arrow { color: #ccc; font-size: 14px; }
+
+  /* Code block */
+  .code-block { background: #1e1e1e; color: #d4d4d4; padding: 14px 16px; border-radius: 6px; font-family: monospace; font-size: 12px; line-height: 1.6; overflow-x: auto; margin: 8px 0; }
+  .code-block .key { color: #9cdcfe; }
+  .code-block .str { color: #ce9178; }
+  .code-block .num { color: #b5cea8; }
+  .code-block .comment { color: #6a9955; }
+  .code-block .type { color: #4ec9b0; }
+
+  /* Change tag */
+  .change-tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+  .change-tag.new { background: #e3f2fd; color: #1565c0; }
+  .change-tag.changed { background: #fff3e0; color: #e65100; }
+  .change-tag.removed { background: #ffebee; color: #e53935; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="breadcrumb"><a href="index.html">MDM</a> &gt; 라벨바코드설정 &gt; 라벨인쇄</div>
+  <div class="page-header">
+    <h1>라벨인쇄</h1>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- Dev Note -->
+  <!-- ============================================ -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 라벨인쇄 (v2: 다중 LOT)
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          <strong>LOT를 다중 선택하여 일괄 인쇄</strong>하는 화면.<br>
+          LOT &rarr; Stock &rarr; Item 관계로 <strong>품목 필드가 자동 매핑</strong>되므로<br>
+          별도 품목 선택이나 field_values 수동 입력이 필요 없음.<br><br>
+          <strong>3가지 진입 경로:</strong><br>
+          &#9312; POP 생산완료 &rarr; 생성된 LOT(들) 자동 전달<br>
+          &#9313; 출하 확정 &rarr; 차감된 LOT(들) + 거래처 정보 전달<br>
+          &#9314; 독립 화면 &rarr; LOT 검색 후 다중 선택
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 변경 (v1 &rarr; v2)</h5>
+        <p>
+          <span class="change-tag removed">item_id</span> 품목 ID 파라미터 제거<br>
+          <span class="change-tag removed">field_values 수동입력</span> 사용자 입력 불필요<br>
+          <span class="change-tag new">lot_ids[]</span> 다중 LOT 선택 방식으로 전환<br>
+          <span class="change-tag new">자동 매핑</span> LOT &rarr; Stock &rarr; Item 체인 자동 resolve<br>
+          <span class="change-tag new">일괄 인쇄</span> LOT별 ZPL 생성 &rarr; 순차 전송<br>
+          <span class="change-tag changed">copies</span> LOT당 인쇄 매수 지원
+        </p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>서비스</th><th>변경</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>일괄 인쇄 <span class="change-tag changed">변경</span></td>
+              <td><span class="method post">POST</span></td>
+              <td><code>/api/masterdata/label-print/start</code></td>
+              <td>MDM</td>
+              <td>lot_ids[] 수신, LOT별 ZPL 생성+전송 루프</td>
+            </tr>
+            <tr>
+              <td>큐 조회</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/label-print/queue/{queue_id}</code></td>
+              <td>MDM</td>
+              <td>변경 없음</td>
+            </tr>
+            <tr>
+              <td>필드 정보 (디자이너용)</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/label-print/field-info</code></td>
+              <td>MDM</td>
+              <td>라벨 디자이너에서만 사용 (인쇄 시 불필요)</td>
+            </tr>
+            <tr>
+              <td>프린터 목록</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/printers/</code></td>
+              <td>MDM</td>
+              <td>변경 없음</td>
+            </tr>
+            <tr>
+              <td>라벨 목록</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/labels/</code></td>
+              <td>MDM</td>
+              <td>변경 없음</td>
+            </tr>
+            <tr>
+              <td>LOT 조회 <span class="change-tag new">추가</span></td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/label-print/lots</code></td>
+              <td>MDM</td>
+              <td>LOT 검색 (품목/LOT번호/기간/창고 필터). MES Lot 모델 직접 조회</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>LOT 없이 인쇄 불가 &mdash; 반드시 1개 이상 LOT 선택 필요</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>field_values 100% 자동 매핑: LOT &rarr; Stock &rarr; Item 체인에서 전부 조회</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>출하 맥락: 거래처명, 수주번호, 출하일 추가 매핑 (shipment_id로 조회)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>인쇄 수 = 선택 LOT 수 &times; LOT당 매수 (copies)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>다중 LOT 인쇄 시 각 LOT별로 개별 ZPL 생성 (데이터가 다르므로)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>MES 진입 시 URL: <code>?lot_ids=1,2,3&source=pop</code> 또는 <code>?shipment_id=42&source=shipment</code></span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>독립 진입: LOT 검색 테이블에서 체크박스 다중 선택</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>선택된 LOT 목록 테이블에 품목/수량/제조일 자동 표시 (읽기전용)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>미리보기는 "첫 번째 LOT" 기준으로 표시 (LOT별 데이터 다름 안내)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 업무 흐름도 -->
+  <!-- ============================================ -->
+  <div class="flow-diagram">
+    <h4>라벨 인쇄가 발생하는 업무 흐름</h4>
+
+    <div style="font-size:12px; font-weight:600; color:#888; margin-bottom:8px;">흐름 A: 생산 입고 &rarr; 라벨 인쇄 (다중 LOT 가능)</div>
+    <div class="flow-row">
+      <span class="flow-box mes">작업지시(WO)</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box mes">POP 최종공정 완료</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box highlight">LOT 생성 (1~N개)</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box print">&#128424; 다중 LOT 일괄 인쇄</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">제품에 라벨 부착</span>
+    </div>
+
+    <div style="font-size:12px; font-weight:600; color:#888; margin: 16px 0 8px;">흐름 B: 출하 확정 &rarr; 라벨 인쇄 (FIFO LOT 다중)</div>
+    <div class="flow-row">
+      <span class="flow-box mes">출하지시</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box mes">출하확정 (FIFO LOT 차감)</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box highlight">차감 LOT(들) + 거래처 확정</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box print">&#128424; 다중 LOT 일괄 인쇄</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">박스에 출하 라벨 부착</span>
+    </div>
+
+    <div style="font-size:12px; font-weight:600; color:#888; margin: 16px 0 8px;">흐름 C: 독립 재인쇄</div>
+    <div class="flow-row">
+      <span class="flow-box mdm">라벨인쇄 화면</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">LOT 검색</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box highlight">LOT 다중 선택</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box print">&#128424; 일괄 인쇄</span>
+      <span class="flow-arrow">&rarr;</span>
+      <span class="flow-box">훼손/추가 라벨 부착</span>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 진입 포인트 3가지 -->
+  <!-- ============================================ -->
+  <div style="margin-bottom:24px;">
+    <h3 style="font-size:15px; font-weight:600; margin-bottom:12px;">라벨 인쇄 진입 포인트</h3>
+
+    <div class="trigger-card">
+      <div class="trigger-num">A</div>
+      <div class="trigger-body">
+        <h4>POP 생산완료 시</h4>
+        <p>
+          POP 화면에서 최종 공정 완료 &rarr; 생산 입고 처리 &rarr; <strong>LOT 자동 생성 (1~N개)</strong><br>
+          완료 결과 화면에 <strong>"라벨 인쇄"</strong> 버튼 &rarr; 생성된 LOT ID들을 파라미터로 전달
+        </p>
+        <div class="trigger-fields">
+          <span class="auto">lot_ids (자동 전달)</span>
+          <span class="auto">source=pop</span>
+        </div>
+        <div style="font-size:11px; color:#888; margin-top:6px;">
+          URL 예시: <code>/label-print?lot_ids=101,102&source=pop</code>
+        </div>
+      </div>
+      <div class="trigger-screen">MES POP</div>
+    </div>
+
+    <div class="trigger-card">
+      <div class="trigger-num">B</div>
+      <div class="trigger-body">
+        <h4>출하 확정 시</h4>
+        <p>
+          출하 화면에서 출하 확정 &rarr; FIFO로 LOT 차감 &rarr; <strong>차감된 LOT들 + 거래처 정보</strong><br>
+          확정 후 <strong>"출하 라벨 인쇄"</strong> 버튼 &rarr; shipment_id를 파라미터로 전달
+        </p>
+        <div class="trigger-fields">
+          <span class="auto">shipment_id (자동 전달)</span>
+          <span class="auto">source=shipment</span>
+          <span class="auto">거래처/수주 자동 매핑</span>
+        </div>
+        <div style="font-size:11px; color:#888; margin-top:6px;">
+          URL 예시: <code>/label-print?shipment_id=42&source=shipment</code>
+        </div>
+      </div>
+      <div class="trigger-screen">MES 출하</div>
+    </div>
+
+    <div class="trigger-card">
+      <div class="trigger-num">C</div>
+      <div class="trigger-body">
+        <h4>독립 화면 (재인쇄 / 수동 인쇄)</h4>
+        <p>
+          MDM 라벨인쇄 화면에서 <strong>LOT를 검색 &rarr; 체크박스로 다중 선택</strong> &rarr; 인쇄<br>
+          훼손된 라벨 재발행, 추가 인쇄 등에 사용
+        </p>
+        <div class="trigger-fields">
+          <span>LOT 검색 (사용자)</span>
+          <span>체크박스 다중 선택</span>
+          <span class="auto">품목/수량 자동 표시</span>
+        </div>
+      </div>
+      <div class="trigger-screen">MDM 라벨인쇄</div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 메인 인쇄 화면 -->
+  <!-- ============================================ -->
+  <div class="tabs">
+    <div class="tab active">LOT 기반 인쇄</div>
+    <div class="tab">인쇄 이력</div>
+  </div>
+
+  <!-- 상황 A: MES에서 진입한 경우 (context 자동 세팅) -->
+  <div class="context-banner">
+    <div class="context-icon">&#128424;</div>
+    <div class="context-text">
+      <div class="title">POP 생산완료에서 진입 &mdash; LOT 3건 자동 선택됨</div>
+      <div class="desc">작업지시 WO-000015 완료 &rarr; LOT 3건 생성. 프린터와 라벨을 선택하고 인쇄하세요.</div>
+    </div>
+    <span class="status-badge info">자동 매핑</span>
+  </div>
+
+  <!-- LOT 선택 요약 -->
+  <div class="lot-summary">
+    <div class="stat">
+      <div class="s-value">3</div>
+      <div class="s-label">선택된 LOT</div>
+    </div>
+    <div class="stat">
+      <div class="s-value">2</div>
+      <div class="s-label">품목 종류</div>
+    </div>
+    <div class="stat">
+      <div class="s-value">1,300</div>
+      <div class="s-label">총 수량 (EA)</div>
+    </div>
+    <div class="stat">
+      <div class="s-value" style="color:#1976d2;">6</div>
+      <div class="s-label">총 인쇄 매수 (3 LOT &times; 2매)</div>
+    </div>
+  </div>
+
+  <div class="print-layout">
+    <div>
+      <!-- 선택된 LOT 목록 (읽기전용) -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>선택된 LOT 목록 <span style="font-size:12px; font-weight:400; color:#888; margin-left:8px;">3건</span></h3>
+          <button class="btn" style="font-size:11px;">LOT 추가 검색</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:30px;"><input type="checkbox" checked></th>
+              <th>LOT 번호</th>
+              <th>품목코드</th>
+              <th>품목명</th>
+              <th>규격</th>
+              <th>수량</th>
+              <th>창고</th>
+              <th>제조일</th>
+              <th>유효기간</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><input type="checkbox" checked></td>
+              <td><strong style="font-family:monospace;">L2602100003</strong></td>
+              <td>ITEM-0003</td>
+              <td>프로틴 너겟</td>
+              <td>500g</td>
+              <td class="amount">500 EA</td>
+              <td>완제품 창고</td>
+              <td>2026-02-10</td>
+              <td>2026-08-10</td>
+            </tr>
+            <tr class="selected">
+              <td><input type="checkbox" checked></td>
+              <td><strong style="font-family:monospace;">L2602100004</strong></td>
+              <td>ITEM-0003</td>
+              <td>프로틴 너겟</td>
+              <td>500g</td>
+              <td class="amount">500 EA</td>
+              <td>완제품 창고</td>
+              <td>2026-02-10</td>
+              <td>2026-08-10</td>
+            </tr>
+            <tr class="selected">
+              <td><input type="checkbox" checked></td>
+              <td><strong style="font-family:monospace;">L2602100005</strong></td>
+              <td>ITEM-0004</td>
+              <td>프로틴 바 외피</td>
+              <td>1kg</td>
+              <td class="amount">300 EA</td>
+              <td>완제품 창고</td>
+              <td>2026-02-10</td>
+              <td>2026-05-10</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 인쇄 설정 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>인쇄 설정</h3>
+        </div>
+        <div class="card-body">
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label>프린터 <span class="required">*</span></label>
+              <select>
+                <option>선택하세요</option>
+                <option selected>PRT-0001 &middot; 생산라인 1호기</option>
+                <option>PRT-0002 &middot; 생산라인 2호기</option>
+                <option>PRT-0003 &middot; 포장라인 프린터</option>
+                <option>PRT-0004 &middot; 출하장 프린터 (큐)</option>
+              </select>
+              <div style="font-size:11px; margin-top:4px;">
+                <span class="status-badge direct">직접전송</span>
+                <span style="color:#888; margin-left:4px;">192.168.1.101:9100</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>라벨 양식 <span class="required">*</span></label>
+              <select>
+                <option>선택하세요</option>
+                <option selected>LB-0001 &middot; 제품 출하 라벨</option>
+                <option>LB-0002 &middot; 원자재 입고 라벨</option>
+                <option>LB-0003 &middot; LOT 추적 라벨</option>
+              </select>
+              <div class="hint">300 DPI &middot; 100 x 60 mm</div>
+            </div>
+            <div class="form-group">
+              <label>LOT당 인쇄 매수</label>
+              <input type="number" value="2" min="1" max="100">
+              <div class="hint">총 인쇄: 3 LOT &times; 2매 = <strong>6매</strong></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:8px; justify-content:flex-end;">
+            <button class="btn btn-success btn-lg">&#9654; 일괄 인쇄 (6매)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 자동 매핑 필드 미리보기 (첫 번째 LOT 기준) -->
+      <div class="card">
+        <div class="card-header">
+          <h3>자동 매핑 데이터 (첫 번째 LOT 기준)</h3>
+          <div style="font-size:11px; color:#888;">LOT별로 각각 다른 값이 치환됩니다</div>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>플레이스홀더</th>
+                <th>L2602100003의 값</th>
+                <th>소스 경로</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code style="color:#1976d2;">{품목명}</code></td>
+                <td><strong>프로틴 너겟</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot &rarr; Stock &rarr; Item.name</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{품목코드}</code></td>
+                <td><strong>ITEM-0003</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot &rarr; Stock &rarr; Item.code</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{LOT번호}</code></td>
+                <td><strong>L2602100003</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot.lot_number</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{수량}</code></td>
+                <td><strong>500</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot.quantity</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{제조일}</code></td>
+                <td><strong>2026-02-10</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot.manufactured_date</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{유효기간}</code></td>
+                <td><strong>2026-08-10</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot.expiry_date</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{규격}</code></td>
+                <td><strong>500g</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot &rarr; Stock &rarr; Item.specification</span></td>
+              </tr>
+              <tr>
+                <td><code style="color:#1976d2;">{창고명}</code></td>
+                <td><strong>완제품 창고</strong></td>
+                <td><span style="font-size:11px; color:#888;">Lot &rarr; Stock &rarr; Warehouse.name</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우측: 미리보기 + 결과 -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <h3>라벨 미리보기</h3>
+          <div style="font-size:11px; color:#888;">L2602100003 기준</div>
+        </div>
+        <div class="card-body">
+          <div class="label-preview">
+            <div class="label-dim">100 x 60 mm</div>
+            <div class="text-line filled" style="font-size:13px; font-weight:700;">AIXERA Corp.</div>
+            <div class="text-line filled" style="font-size:12px;">프로틴 너겟</div>
+            <div class="barcode-area"></div>
+            <div class="text-line filled">ITEM-0003</div>
+            <div class="text-line filled">LOT: L2602100003 &nbsp; 수량: 500 EA</div>
+            <div class="text-line dim">제조: 2026-02-10 &nbsp; 유효: 2026-08-10</div>
+          </div>
+          <p style="font-size:10px; color:#999; margin-top:6px; text-align:center;">
+            * 첫 번째 LOT 기준 간이 미리보기 &mdash; LOT별로 데이터가 다릅니다
+          </p>
+        </div>
+      </div>
+
+      <!-- 인쇄 결과 -->
+      <div class="card">
+        <div class="card-header"><h3>인쇄 결과</h3></div>
+        <div class="card-body">
+          <div class="result-panel">
+            <div class="result-icon">&#9989;</div>
+            <div class="result-title">일괄 인쇄 완료</div>
+            <div class="result-msg">
+              생산라인 1호기 (PRT-0001) &rarr; 직접전송<br>
+              <strong>3 LOT &times; 2매 = 6매 인쇄 성공</strong>
+            </div>
+          </div>
+
+          <!-- LOT별 결과 상세 -->
+          <div style="margin-top:12px; font-size:12px;">
+            <div style="display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid #f0f0f0;">
+              <span class="status-badge success">성공</span>
+              <span style="font-family:monospace;">L2602100003</span>
+              <span style="color:#888;">프로틴 너겟 &middot; 2매</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid #f0f0f0;">
+              <span class="status-badge success">성공</span>
+              <span style="font-family:monospace;">L2602100004</span>
+              <span style="color:#888;">프로틴 너겟 &middot; 2매</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; padding:6px 0;">
+              <span class="status-badge success">성공</span>
+              <span style="font-family:monospace;">L2602100005</span>
+              <span style="color:#888;">프로틴 바 외피 &middot; 2매</span>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="btn" style="flex:1;">추가 인쇄</button>
+            <button class="btn btn-primary" style="flex:1;">POP으로 돌아가기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 독립 진입 시: LOT 검색 화면 -->
+  <!-- ============================================ -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 독립 진입 시 (흐름 C): LOT 다중 검색 &rarr; 선택 &rarr; 인쇄</div>
+
+  <div style="margin-bottom:16px;">
+    <p style="font-size:12px; color:#666; margin-bottom:12px;">
+      MES 맥락 없이 독립 화면으로 진입한 경우, <strong>LOT를 검색하고 체크박스로 다중 선택</strong>하여 인쇄합니다.
+    </p>
+
+    <!-- LOT 검색 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">LOT 번호</span>
+      <input type="text" placeholder="L260210...">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목명 또는 코드">
+      <span class="filter-label">제조일</span>
+      <input type="date" value="2026-02-01">
+      <span style="color:#888;">~</span>
+      <input type="date" value="2026-02-10">
+      <span class="filter-label">창고</span>
+      <select>
+        <option>전체</option>
+        <option>완제품 창고</option>
+        <option>원자재 창고</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <!-- LOT 검색 결과 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>LOT 목록</h3>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:12px; color:#888;">12건</span>
+          <span style="font-size:12px; color:#1976d2; font-weight:600;">3건 선택됨</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px;"><input type="checkbox"></th>
+            <th>LOT 번호</th>
+            <th>품목코드</th>
+            <th>품목명</th>
+            <th>규격</th>
+            <th>수량</th>
+            <th>창고</th>
+            <th>제조일</th>
+            <th>유효기간</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="selected">
+            <td><input type="checkbox" checked></td>
+            <td><strong style="font-family:monospace;">L2602100003</strong></td>
+            <td>ITEM-0003</td>
+            <td>프로틴 너겟</td>
+            <td>500g</td>
+            <td class="amount">500 EA</td>
+            <td>완제품 창고</td>
+            <td>2026-02-10</td>
+            <td>2026-08-10</td>
+          </tr>
+          <tr class="selected">
+            <td><input type="checkbox" checked></td>
+            <td><strong style="font-family:monospace;">L2602100004</strong></td>
+            <td>ITEM-0003</td>
+            <td>프로틴 너겟</td>
+            <td>500g</td>
+            <td class="amount">500 EA</td>
+            <td>완제품 창고</td>
+            <td>2026-02-10</td>
+            <td>2026-08-10</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td style="font-family:monospace;">L2602100002</td>
+            <td>ITEM-0001</td>
+            <td>WPI 원료</td>
+            <td>25kg</td>
+            <td class="amount">200 KG</td>
+            <td>원자재 창고</td>
+            <td>2026-02-10</td>
+            <td>2027-02-10</td>
+          </tr>
+          <tr class="selected">
+            <td><input type="checkbox" checked></td>
+            <td><strong style="font-family:monospace;">L2602100005</strong></td>
+            <td>ITEM-0004</td>
+            <td>프로틴 바 외피</td>
+            <td>1kg</td>
+            <td class="amount">300 EA</td>
+            <td>완제품 창고</td>
+            <td>2026-02-10</td>
+            <td>2026-05-10</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox"></td>
+            <td style="font-family:monospace;">L2602090005</td>
+            <td>ITEM-0003</td>
+            <td>프로틴 너겟</td>
+            <td>500g</td>
+            <td class="amount">300 EA</td>
+            <td>완제품 창고</td>
+            <td>2026-02-09</td>
+            <td>2026-08-09</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:12px; color:#888;">선택한 LOT는 상단 인쇄 화면에 추가됩니다.</span>
+      <button class="btn btn-primary">선택한 3건으로 인쇄 진행 &uarr;</button>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 출하 맥락 인쇄 (거래처 포함) -->
+  <!-- ============================================ -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 출하 확정 시 (흐름 B): 거래처 정보 포함 다중 LOT 인쇄</div>
+
+  <div class="context-banner" style="background:#fff3e0; border-color:#ffe0b2;">
+    <div class="context-icon">&#128666;</div>
+    <div class="context-text">
+      <div class="title" style="color:#e65100;">출하 확정에서 진입 &mdash; LOT 2건 + 거래처 매핑</div>
+      <div class="desc">출하 SP202602100001 확정 &rarr; FIFO LOT 차감 완료. 거래처 정보가 추가로 매핑됩니다.</div>
+    </div>
+    <span class="status-badge" style="background:#fff3e0; color:#e65100;">출하 맥락</span>
+  </div>
+
+  <!-- 출하 컨텍스트 정보 -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header"><h3>출하 정보</h3></div>
+      <div class="card-body" style="font-size:12px;">
+        <div style="display:grid; grid-template-columns:80px 1fr; gap:6px 12px;">
+          <span style="color:#888;">출하코드</span><span style="font-weight:600; font-family:monospace;">SP202602100001</span>
+          <span style="color:#888;">거래처</span><span style="font-weight:600;">대한식품 (BP-0001)</span>
+          <span style="color:#888;">출하일</span><span style="font-weight:600;">2026-02-10</span>
+          <span style="color:#888;">출하유형</span><span>일반출하</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header"><h3>수주 정보</h3></div>
+      <div class="card-body" style="font-size:12px;">
+        <div style="display:grid; grid-template-columns:80px 1fr; gap:6px 12px;">
+          <span style="color:#888;">수주번호</span><span style="font-weight:600; font-family:monospace;">SO-000088</span>
+          <span style="color:#888;">거래처명</span><span style="font-weight:600;">대한식품</span>
+          <span style="color:#888;">담당자</span><span>김영업</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 차감된 LOT 목록 -->
+  <div class="table-section" style="margin-bottom:16px;">
+    <div class="table-header">
+      <h3>출하 차감 LOT 목록 <span style="font-size:12px; font-weight:400; color:#888; margin-left:8px;">2건 (FIFO 자동 선택)</span></h3>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30px;"><input type="checkbox" checked></th>
+          <th>LOT 번호</th>
+          <th>품목</th>
+          <th>출하수량</th>
+          <th>제조일</th>
+          <th>유효기간</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="selected">
+          <td><input type="checkbox" checked></td>
+          <td><strong style="font-family:monospace;">L2602080001</strong></td>
+          <td>프로틴 너겟 (ITEM-0003)</td>
+          <td class="amount">300 EA</td>
+          <td>2026-02-08</td>
+          <td>2026-08-08</td>
+        </tr>
+        <tr class="selected">
+          <td><input type="checkbox" checked></td>
+          <td><strong style="font-family:monospace;">L2602100003</strong></td>
+          <td>프로틴 너겟 (ITEM-0003)</td>
+          <td class="amount">200 EA</td>
+          <td>2026-02-10</td>
+          <td>2026-08-10</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p style="font-size:12px; color:#666; margin-bottom:12px;">
+    출하 맥락에서는 <code>{거래처명}</code>, <code>{수주번호}</code>, <code>{출하일}</code>, <code>{출하코드}</code> 플레이스홀더가 추가로 치환됩니다.
+  </p>
+
+  <!-- ============================================ -->
+  <!-- field_values 매핑 규칙 -->
+  <!-- ============================================ -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; field_values 자동 매핑 규칙 (v2)</div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128260;</span> field_values 자동 매핑 &mdash; LOT 기반 (수동 입력 불필요)
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section full">
+        <h5>데이터 체인: LOT &rarr; Stock &rarr; Item</h5>
+        <table class="api-table">
+          <thead>
+            <tr>
+              <th>플레이스홀더</th>
+              <th>소스 경로</th>
+              <th>A. 생산입고</th>
+              <th>B. 출하확정</th>
+              <th>C. 독립(LOT검색)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>{품목명}</code></td><td>Lot.stock.item.name</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{품목코드}</code></td><td>Lot.stock.item.code</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{규격}</code></td><td>Lot.stock.item.specification</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{LOT번호}</code></td><td>Lot.lot_number</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{수량}</code></td><td>Lot.quantity</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{제조일}</code></td><td>Lot.manufactured_date</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{유효기간}</code></td><td>Lot.expiry_date</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr><td><code>{창고명}</code></td><td>Lot.stock.warehouse.name</td><td>&#9989;</td><td>&#9989;</td><td>&#9989;</td></tr>
+            <tr style="background:#fff8e1;">
+              <td><code>{거래처명}</code></td><td>Shipment.first_sales_order.business_partner.name</td>
+              <td>&#10060;</td><td>&#9989;</td><td>&#10060;</td>
+            </tr>
+            <tr style="background:#fff8e1;">
+              <td><code>{수주번호}</code></td><td>Shipment.first_sales_order.code</td>
+              <td>&#10060;</td><td>&#9989;</td><td>&#10060;</td>
+            </tr>
+            <tr style="background:#fff8e1;">
+              <td><code>{출하일}</code></td><td>Shipment.shipment_date</td>
+              <td>&#10060;</td><td>&#9989;</td><td>&#10060;</td>
+            </tr>
+            <tr style="background:#fff8e1;">
+              <td><code>{출하코드}</code></td><td>Shipment.code</td>
+              <td>&#10060;</td><td>&#9989;</td><td>&#10060;</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>매핑 우선순위</h5>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>1순위:</strong> LOT 체인 (Lot &rarr; Stock &rarr; Item) &mdash; 100% 자동</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>2순위:</strong> 출하 맥락 (Shipment &rarr; SalesOrder &rarr; BusinessPartner)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span><strong>3순위:</strong> Item verbose_name 매핑 (기존 방식, 폴백)</span></div>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>API Request 변경</h5>
+        <div class="code-block">
+<span class="comment">// 기존 (v1)</span>
+POST /label-print/start
+{
+  "<span class="key">printer_id</span>": <span class="num">1</span>,
+  "<span class="key">label_id</span>": <span class="num">1</span>,
+  "<span class="key">item_id</span>": <span class="num">3</span>,          <span class="comment">// 제거</span>
+  "<span class="key">field_values</span>": { ... }   <span class="comment">// 제거 (수동입력)</span>
+}
+
+<span class="comment">// 변경 (v2)</span>
+POST /label-print/start
+{
+  "<span class="key">printer_id</span>": <span class="num">1</span>,
+  "<span class="key">label_id</span>": <span class="num">1</span>,
+  "<span class="key">lot_ids</span>": [<span class="num">101</span>, <span class="num">102</span>, <span class="num">103</span>],  <span class="comment">// 다중 LOT</span>
+  "<span class="key">copies</span>": <span class="num">2</span>,                <span class="comment">// LOT당 매수</span>
+  "<span class="key">shipment_id</span>": <span class="num">null</span>         <span class="comment">// 출하 맥락 (선택)</span>
+}
+        </div>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>API Response 변경</h5>
+        <div class="code-block">
+<span class="comment">// 변경 (v2)</span>
+{
+  "<span class="key">success</span>": <span class="num">true</span>,
+  "<span class="key">total_count</span>": <span class="num">6</span>,
+  "<span class="key">success_count</span>": <span class="num">6</span>,
+  "<span class="key">fail_count</span>": <span class="num">0</span>,
+  "<span class="key">results</span>": [
+    {
+      "<span class="key">lot_id</span>": <span class="num">101</span>,
+      "<span class="key">lot_number</span>": <span class="str">"L2602100003"</span>,
+      "<span class="key">item_name</span>": <span class="str">"프로틴 너겟"</span>,
+      "<span class="key">success</span>": <span class="num">true</span>,
+      "<span class="key">copies</span>": <span class="num">2</span>,
+      "<span class="key">message</span>": <span class="str">"인쇄 완료"</span>
+    },
+    ...
+  ]
+}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 코드 변경 가이드 -->
+  <!-- ============================================ -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 백엔드 코드 변경 가이드</div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#9997;</span> 코드 변경 필요 사항 &mdash; 갭 분석 결과
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section full">
+        <h5>파일별 변경 사항</h5>
+        <table class="api-table">
+          <thead><tr><th>파일</th><th>변경</th><th>내용</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>schemas/label_print.py</code></td>
+              <td><span class="change-tag changed">변경</span></td>
+              <td>
+                StartPrintRequestSchema: <code>item_id</code> 제거, <code>lot_ids: list[int]</code> + <code>copies: int</code> + <code>shipment_id: int|None</code> 추가<br>
+                StartPrintResponseSchema: LOT별 결과 리스트 구조로 변경
+              </td>
+            </tr>
+            <tr>
+              <td><code>api/label_print.py</code></td>
+              <td><span class="change-tag changed">변경</span></td>
+              <td>
+                start_print(): lot_ids 루프 처리, LOT별 ZPL 생성+전송<br>
+                LOT 조회 API 추가 (독립 진입용)
+              </td>
+            </tr>
+            <tr>
+              <td><code>services/label_print.py</code></td>
+              <td><span class="change-tag changed">변경</span></td>
+              <td>
+                build_zpl_request(): Item 대신 Lot 수신 &rarr; Lot.stock.item으로 접근<br>
+                Shipment 맥락 데이터 병합 로직 추가
+              </td>
+            </tr>
+            <tr>
+              <td><code>services/label_field_mapper.py</code></td>
+              <td><span class="change-tag changed">변경</span></td>
+              <td>
+                build_replacement_values(): Lot 기반으로 전환<br>
+                build_lot_replacement_values(lot, shipment=None) 신규 함수<br>
+                Lot 필드 + Stock.warehouse + Item 필드 + Shipment 필드 통합 매핑
+              </td>
+            </tr>
+            <tr>
+              <td><code>services/label_field_info.py</code></td>
+              <td><span class="change-tag changed">변경</span></td>
+              <td>Lot/Shipment 필드도 반환하도록 확장 (라벨 디자이너에서 사용 가능한 플레이스홀더 전체 목록)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px; text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>실시간 설비 IoT 대시보드 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* wireframe-note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* dev-note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; font-family: 'SF Mono', Consolas, monospace; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+  .api-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .api-table th { padding: 6px 10px; font-size: 11px; font-weight: 600; color: #666; background: #f5f5f5; border: 1px solid #eee; text-align: left; }
+  .api-table td { padding: 6px 10px; font-size: 11px; border: 1px solid #eee; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 36px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+
+  /* ── 갱신 바 ── */
+  .refresh-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #666; margin-bottom: 16px; }
+  .refresh-dot { width: 8px; height: 8px; border-radius: 50%; background: #43a047; display: inline-block; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .refresh-time { font-weight: 600; color: #212529; }
+  .refresh-sep { color: #dee2e6; }
+
+  /* ── 대시보드 그리드 ── */
+  .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  /* ── 라인 카드 ── */
+  .line-card { background: #fff; border-radius: 8px; border: 2px solid #e0e0e0; overflow: hidden; }
+  .line-card.active   { border-color: #0288d1; }
+  .line-card.alert    { border-color: #e53935; background: #fff8f8; }
+  .line-card.inactive { border-color: #bdbdbd; background: #fafafa; }
+
+  /* 카드 헤더 */
+  .card-header { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e0e0e0; }
+  .card-header.h-active   { background: #e1f5fe; }
+  .card-header.h-alert    { background: #ffebee; border-bottom-color: #ffcdd2; }
+  .card-header.h-inactive { background: #f5f5f5; }
+  .card-line-name { font-size: 16px; font-weight: 700; }
+  .h-active   .card-line-name { color: #01579b; }
+  .h-alert    .card-line-name { color: #b71c1c; }
+  .h-inactive .card-line-name { color: #9e9e9e; }
+
+  /* 상태 배지 */
+  .status-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+  .s-active   { background: #e8f5e9; color: #2e7d32; }
+  .s-alert    { background: #ffcdd2; color: #c62828; }
+  .s-inactive { background: #eeeeee; color: #757575; }
+
+  /* 알람 배너 */
+  .alert-banner { background: #e53935; color: #fff; padding: 7px 16px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+
+  /* WO 행 */
+  .wo-row { padding: 8px 16px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; background: #fafafa; }
+  .wo-label { font-size: 11px; color: #9e9e9e; }
+  .wo-chip { font-family: 'SF Mono', Consolas, monospace; font-size: 11px; background: #e3f2fd; color: #0277bd; padding: 2px 8px; border-radius: 4px; font-weight: 700; }
+
+  /* 카드 본문 */
+  .card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* 지표 섹션 */
+  .metric-section-title { font-size: 10px; font-weight: 700; color: #9e9e9e; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 7px; }
+  .metric-row { display: flex; gap: 10px; }
+  .metric-item { flex: 1; }
+  .metric-item-label { font-size: 11px; color: #757575; margin-bottom: 2px; }
+  .metric-value { font-size: 20px; font-weight: 700; color: #212529; line-height: 1.1; }
+  .metric-value.blue { color: #0288d1; }
+  .metric-value.red  { color: #e53935; }
+  .metric-unit { font-size: 11px; color: #9e9e9e; font-weight: 400; }
+
+  /* 사이클 타임 태그 */
+  .cycle-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 4px; }
+  .cycle-ok   { background: #e8f5e9; color: #2e7d32; }
+  .cycle-slow { background: #fff3e0; color: #e65100; }
+  .cycle-fast { background: #e3f2fd; color: #0277bd; }
+
+  /* 판정 태그 */
+  .judge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 18px; }
+  .judge-ok { background: #e8f5e9; color: #2e7d32; }
+  .judge-ng { background: #ffebee; color: #c62828; }
+  .judge-re { background: #fff8e1; color: #f57f17; }
+
+  /* 중량 보조 텍스트 */
+  .weight-sub { font-size: 11px; color: #9e9e9e; margin-top: 3px; }
+  .weight-sub .ng { color: #e53935; font-weight: 700; }
+
+  /* 구분선 */
+  .card-divider { height: 1px; background: #f0f0f0; }
+
+  /* 비가동 */
+  .inactive-wo-row { padding: 8px 16px; border-bottom: 1px solid #f0f0f0; background: #fafafa; font-size: 12px; color: #bdbdbd; text-align: center; }
+  .inactive-body { padding: 36px 16px; text-align: center; color: #bdbdbd; }
+  .inactive-icon { font-size: 36px; margin-bottom: 10px; }
+  .inactive-text { font-size: 14px; font-weight: 700; }
+  .inactive-sub  { font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / IoT 모니터링</div>
+    <h1>실시간 설비 IoT 대시보드</h1>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       프론트엔드 개발 가이드
+  ═══════════════════════════════════════════ -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 실시간 설비 IoT 대시보드
+    </div>
+    <div class="dev-note-body">
+
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>라인별 IoT 센서 데이터를 실시간으로 집약하여 카드 형태로 표시하는 대시보드. 현재 진행 중인 작업지시 기준으로 각 라인의 생산수량(개별·박스) / 사이클 타임 / 중량선별 판정 / 자재 사용량을 한눈에 파악 가능. 이상 감지 시 해당 라인 카드 전체를 빨간색으로 강조하여 즉시 인지. 1분 자동 갱신.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/mes/iot/line-dashboard</code><br>
+          각 라인 카드는 아래 6개 센서 데이터를 집계하여 표시.<br>
+          &bull; 생산수량: 개별 수량 카운팅 + 박스 수량 카운트 (현재 WO 누적)<br>
+          &bull; 사이클 타임: 개별·박스 최근 1건 (<code>cycle_time_sec</code>)<br>
+          &bull; 중량선별: 가장 최근 측정 1건 + 판정 (<code>judge</code>)<br>
+          &bull; 자재: IPS 필름 누적(m) + 캡 사용량 누적(EA) (현재 WO)
+        </p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#0288d1;"></span><span><strong>가동중(파랑)</strong>: 현재 WO 진행 중이며 센서 정상 수신 상태.</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span><span><strong>이상(빨강)</strong>: ① 중량선별 판정 NG 발생, ② 사이클 타임 WO 평균 대비 +30% 초과, ③ 3분 이상 센서 데이터 미수신. 카드 테두리·배경 빨간 강조 + 상단 경고 배너(이상 종류 + 발생 시각).</span></div>
+        <div class="rule"><span class="dot" style="background:#9e9e9e;"></span><span><strong>비가동(회색)</strong>: 진행 중인 작업지시 없음. 마지막 가동 시각 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span><span>이상 복구(NG 해소·사이클 타임 정상화) 시 카드 상태는 자동으로 가동중으로 복귀.</span></div>
+        <div class="rule"><span class="dot" style="background:#9c27b0;"></span><span>생산수량·자재 사용량은 현재 작업지시(<code>work_order_id</code>) 범위 내 누적. WO 완료 후 다음 WO 시작 시 0에서 재시작.</span></div>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#0288d1;"></span><span>1분마다 <code>/api/iot/lines/realtime</code> polling. 응답의 <code>status</code> 필드(<code>active</code> / <code>alert</code> / <code>inactive</code>)로 카드 CSS 클래스 결정.</span></div>
+        <div class="rule"><span class="dot" style="background:#0288d1;"></span><span>이상 내용은 응답의 <code>alert_message</code> + <code>alert_time</code> 필드로 경고 배너 렌더링.</span></div>
+        <div class="rule"><span class="dot" style="background:#0288d1;"></span><span>마지막 갱신 시각은 API 응답 수신 시각 기준으로 상단에 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span><span>비가동 라인은 생산수량·사이클 타임·중량선별·자재 섹션 대신 "라인 비가동 + 마지막 가동 시각" 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span><span>중량선별 데이터 없는 라인(중량 설비 미설치)은 해당 섹션 <code>—</code>으로 표시.</span></div>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트 <span class="api-dummy-note">API DUMMY</span></h5>
+        <table class="api-table">
+          <thead><tr><th>Method</th><th>Endpoint</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/iot/lines/realtime</code></td>
+              <td>전체 라인 실시간 현황 조회 — 응답: line_id, status(active|alert|inactive), work_order_id, item_count, box_count, item_cycle_sec, box_cycle_sec, weight_last_g, weight_judge, film_usage_m, cap_usage_ea, alert_message, alert_time, last_active_at</td>
+            </tr>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/iot/lines/{line_id}/realtime</code></td>
+              <td>특정 라인 단건 조회 (동일 응답 구조)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       갱신 바
+  ═══════════════════════════════════════════ -->
+  <div class="refresh-bar">
+    <span class="refresh-dot"></span>
+    마지막 갱신:
+    <span class="refresh-time">14:03:12</span>
+    <span class="refresh-sep">|</span>
+    1분 자동 갱신
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       대시보드 그리드
+  ═══════════════════════════════════════════ -->
+  <div class="dashboard-grid">
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         라인1: 정상 가동
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="line-card active">
+      <div class="card-header h-active">
+        <span class="card-line-name">라인 1</span>
+        <span class="status-badge s-active">● 가동중</span>
+      </div>
+      <div class="wo-row">
+        <span class="wo-label">작업지시</span>
+        <span class="wo-chip">WO-20260422-011</span>
+      </div>
+      <div class="card-body">
+
+        <div class="metric-section">
+          <div class="metric-section-title">생산수량</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">개별 카운팅</div>
+              <div class="metric-value blue">148 <span class="metric-unit">EA</span></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">박스 카운트</div>
+              <div class="metric-value blue">54 <span class="metric-unit">EA</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">사이클 타임</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">최근 (개별)</div>
+              <div class="metric-value">18 <span class="metric-unit">초</span></div>
+              <span class="cycle-tag cycle-ok">정상</span>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">최근 (박스)</div>
+              <div class="metric-value">91 <span class="metric-unit">초</span></div>
+              <span class="cycle-tag cycle-ok">정상</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">중량선별</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">최근 측정</div>
+              <div class="metric-value">251.2 <span class="metric-unit">g</span></div>
+              <div class="weight-sub">기준 250.0g &nbsp;편차 +1.2g</div>
+            </div>
+            <div class="metric-item">
+              <span class="judge judge-ok">정상</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">자재 사용량 (현 WO)</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">IPS 필름</div>
+              <div class="metric-value">3.4 <span class="metric-unit">m</span></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">캡</div>
+              <div class="metric-value">938 <span class="metric-unit">EA</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         라인2: 이상 감지 (중량 불량)
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="line-card alert">
+      <div class="card-header h-alert">
+        <span class="card-line-name">라인 2</span>
+        <span class="status-badge s-alert">⚠ 이상</span>
+      </div>
+      <div class="alert-banner">
+        <span>⚠</span>
+        중량선별 불량 감지 — 14:02:15
+      </div>
+      <div class="wo-row">
+        <span class="wo-label">작업지시</span>
+        <span class="wo-chip">WO-20260422-032</span>
+      </div>
+      <div class="card-body">
+
+        <div class="metric-section">
+          <div class="metric-section-title">생산수량</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">개별 카운팅</div>
+              <div class="metric-value blue">87 <span class="metric-unit">EA</span></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">박스 카운트</div>
+              <div class="metric-value blue">42 <span class="metric-unit">EA</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">사이클 타임</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">최근 (개별)</div>
+              <div class="metric-value">21 <span class="metric-unit">초</span></div>
+              <span class="cycle-tag cycle-ok">정상</span>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">최근 (박스)</div>
+              <div class="metric-value">95 <span class="metric-unit">초</span></div>
+              <span class="cycle-tag cycle-ok">정상</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">중량선별</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">최근 측정</div>
+              <div class="metric-value red">247.3 <span class="metric-unit">g</span></div>
+              <div class="weight-sub">기준 250.0g &nbsp;편차 <span class="ng">-2.7g</span></div>
+            </div>
+            <div class="metric-item">
+              <span class="judge judge-ng">불량</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+
+        <div class="metric-section">
+          <div class="metric-section-title">자재 사용량 (현 WO)</div>
+          <div class="metric-row">
+            <div class="metric-item">
+              <div class="metric-item-label">IPS 필름</div>
+              <div class="metric-value">2.1 <span class="metric-unit">m</span></div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-item-label">캡</div>
+              <div class="metric-value">595 <span class="metric-unit">EA</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         라인3: 비가동
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="line-card inactive">
+      <div class="card-header h-inactive">
+        <span class="card-line-name">라인 3</span>
+        <span class="status-badge s-inactive">● 비가동</span>
+      </div>
+      <div class="inactive-wo-row">작업지시 없음</div>
+      <div class="inactive-body">
+        <div class="inactive-icon">⏸</div>
+        <div class="inactive-text">라인 비가동</div>
+        <div class="inactive-sub">마지막 가동: 2026-04-22 11:32</div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard-grid -->
+
+</div><!-- /page -->
+</body>
+</html>

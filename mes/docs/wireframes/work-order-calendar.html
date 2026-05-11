@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작업지시 캘린더 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  /* ── Layout ── */
+  .page { max-width: 1500px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* ── Buttons ── */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+  .btn-success:hover { background: #1b5e20; }
+  .btn-outline { background: #fff; border-color: #bbb; color: #555; }
+  .btn-outline:hover { border-color: #555; color: #333; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; background: #f5f5f5; }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* ── Wireframe / Dev Note ── */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-header .toggle-arrow { margin-left: auto; font-size: 11px; opacity: .7; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-body.collapsed { display: none; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; color: #c62828; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .api-dummy-note { background: #f3e5f5; border: 1px solid #e1bee7; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #6a1b9a; }
+  .api-dummy-note strong { font-weight: 600; }
+
+  /* ── Summary Cards ── */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px 16px; }
+  .summary-card .s-label { font-size: 11px; color: #888; margin-bottom: 6px; }
+  .summary-card .s-value { font-size: 22px; font-weight: 700; }
+  .summary-card .s-sub { font-size: 11px; color: #bbb; margin-top: 2px; }
+  .summary-card.total { border-top: 3px solid #607d8b; }
+  .summary-card.planned { border-top: 3px solid #1565c0; }
+  .summary-card.waiting { border-top: 3px solid #e65100; }
+  .summary-card.in-progress { border-top: 3px solid #7b1fa2; }
+  .summary-card.completed { border-top: 3px solid #2e7d32; }
+
+  /* ── Main Layout (단일 컬럼: 캘린더가 페이지 가득) ── */
+  .main-layout { display: block; }
+
+  /* ── Calendar Section ── */
+  .calendar-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+
+  .calendar-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #eee; gap: 12px; flex-wrap: wrap; }
+  .cal-nav { display: flex; align-items: center; gap: 12px; }
+  .cal-nav .month-title { font-size: 18px; font-weight: 700; min-width: 120px; }
+  .cal-nav button { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; color: #555; }
+  .cal-nav button:hover { background: #f5f5f5; }
+  .cal-nav .today-btn { font-size: 12px; padding: 5px 12px; }
+
+  .cal-filters { display: flex; gap: 8px; align-items: center; }
+  .cal-process-select { padding: 5px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; cursor: pointer; font-family: inherit; min-width: 110px; }
+  .cal-process-select:focus { outline: none; border-color: #555; box-shadow: 0 0 0 2px rgba(0,0,0,.05); }
+  .filter-chip { padding: 4px 12px; border-radius: 14px; font-size: 11px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .12s; }
+  .filter-chip:hover { border-color: #999; }
+  .filter-chip.active { border-color: transparent; font-weight: 600; }
+  .filter-chip.all.active { background: #333; color: #fff; }
+  .filter-chip.planned.active { background: #e3f2fd; color: #1565c0; border-color: #bbdefb; }
+  .filter-chip.waiting.active { background: #fff3e0; color: #e65100; border-color: #ffe0b2; }
+  .filter-chip.in-progress.active { background: #f3e5f5; color: #7b1fa2; border-color: #e1bee7; }
+  .filter-chip.completed.active { background: #e8f5e9; color: #2e7d32; border-color: #c8e6c9; }
+
+  /* ── 월/주 뷰 토글 (세그먼트 버튼) ── */
+  .cal-view-toggle { display: inline-flex; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; }
+  .cal-view-toggle button { background: #fff; border: none; padding: 5px 14px; font-size: 12px; cursor: pointer; color: #555; transition: all .12s; font-family: inherit; }
+  .cal-view-toggle button.active { background: #333; color: #fff; }
+  .cal-view-toggle button:not(.active):hover { background: #f5f5f5; }
+
+  /* ── Calendar Grid (월간) ── */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-grid.hidden { display: none; }
+
+  /* ── Calendar Grid (주간) ── */
+  .week-grid { display: none; padding: 16px; gap: 10px; grid-template-columns: repeat(7, 1fr); }
+  .week-grid.active { display: grid; }
+  .week-day-col { background: #fafafa; border: 1px solid #e8eaf0; border-radius: 6px; padding: 10px 8px; min-height: 320px; transition: all .12s; cursor: pointer; }
+  .week-day-col:hover { background: #f5f8ff; border-color: #c5cae9; }
+  .week-day-col.saturday { background: #f5f9ff; }
+  .week-day-col.sunday { background: #fff7f7; }
+  .week-day-col.today { border-color: #333; box-shadow: 0 0 0 1px #333; background: #fff; }
+  .week-day-header { font-size: 12px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: baseline; }
+  .week-day-header .wd-day { font-size: 11px; color: #888; font-weight: 600; }
+  .week-day-header .wd-num { font-size: 16px; font-weight: 700; color: #333; }
+  .week-day-header.saturday .wd-day, .week-day-header.saturday .wd-num { color: #1976d2; }
+  .week-day-header.sunday .wd-day, .week-day-header.sunday .wd-num { color: #e53935; }
+  .week-day-header.today .wd-num { background: #333; color: #fff; padding: 2px 8px; border-radius: 12px; font-size: 13px; }
+  .week-wo-list { display: flex; flex-direction: column; gap: 6px; }
+  /* 주간 카드 — 1줄 형식 ([공정] [설비] 품목명 (수량), 약 22px) */
+  .week-wo-card { background: #fff; border: 1px solid #eee; border-left: 3px solid; border-radius: 3px; padding: 2px 6px; font-size: 10px; line-height: 1.5; cursor: pointer; transition: all .1s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .week-wo-card:hover { filter: brightness(.97); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .week-wo-card.selected { box-shadow: 0 0 0 2px #333; }
+  .week-wo-card.status-planned { border-left-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .week-wo-card.status-waiting { border-left-color: #e65100; background: #fff3e0; color: #e65100; }
+  .week-wo-card.status-in-progress { border-left-color: #7b1fa2; background: #f3e5f5; color: #7b1fa2; }
+  .week-wo-card.status-completed { border-left-color: #2e7d32; background: #e8f5e9; color: #2e7d32; }
+  .week-wo-card .c-tag { background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 2px; font-weight: 700; font-size: 9px; color: inherit; margin-right: 2px; }
+  .week-wo-card .c-item { color: #333; font-weight: 500; }
+  .week-wo-card .c-qty { color: #555; font-weight: 700; font-size: 10px; margin-left: 3px; }
+  .week-day-empty { font-size: 11px; color: #bbb; text-align: center; padding: 28px 0; }
+  /* 컬럼은 자동 확장 — 한 날짜 15건도 모두 노출 */
+  .week-day-col { min-height: 240px; }
+  .week-wo-list { gap: 3px; }
+
+  /* 월간 칩에 공정명 헤더 추가 */
+  .wo-chip .chip-process { font-weight: 700; font-size: 11px; line-height: 1.3; }
+  .wo-chip .chip-name { font-weight: 500; font-size: 10px; opacity: .9; line-height: 1.3; }
+  .day-header { padding: 10px 8px; text-align: center; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; border-right: 1px solid #f0f0f0; }
+  .day-header:last-child { border-right: none; }
+  .day-header.saturday { color: #1976d2; }
+  .day-header.sunday { color: #e53935; }
+
+  .day-cell { min-height: 110px; padding: 6px 8px; border-right: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background .1s; vertical-align: top; position: relative; }
+  .day-cell:nth-child(7n) { border-right: none; }
+  .day-cell:hover { background: #f8f9ff; }
+  .day-cell.other-month { background: #fafafa; }
+  .day-cell.other-month .day-num { color: #ccc; }
+  .day-cell.today { background: #fafafa; }
+  .day-cell.today .day-num-wrap { background: #333; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+  .day-cell.today .day-num { color: #fff; font-size: 12px; }
+  .day-num { font-size: 13px; font-weight: 500; margin-bottom: 5px; display: inline-block; }
+  .day-num.saturday { color: #1976d2; }
+  .day-num.sunday { color: #e53935; }
+  .day-add-btn { position: absolute; top: 5px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: #eee; border: none; cursor: pointer; font-size: 14px; line-height: 1; display: none; align-items: center; justify-content: center; color: #666; }
+  .day-cell:hover .day-add-btn { display: flex; }
+
+  /* ── Work Order Chips on Calendar (1줄 형식) ── */
+  .wo-chips { display: flex; flex-direction: column; gap: 2px; }
+  .wo-chip { border-radius: 3px; padding: 2px 6px; font-size: 10px; line-height: 1.5; cursor: pointer; border-left: 3px solid; transition: all .1s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wo-chip:hover { filter: brightness(.95); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .wo-chip.selected { box-shadow: 0 0 0 2px #333; }
+  .wo-chip.status-planned { background: #e3f2fd; border-color: #1565c0; color: #1565c0; }
+  .wo-chip.status-waiting { background: #fff3e0; border-color: #e65100; color: #e65100; }
+  .wo-chip.status-in-progress { background: #f3e5f5; border-color: #7b1fa2; color: #7b1fa2; }
+  .wo-chip.status-completed { background: #e8f5e9; border-color: #2e7d32; color: #2e7d32; }
+  /* 1줄 칩 내부 요소 */
+  .wo-chip .c-tag { background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 2px; font-weight: 700; font-size: 9px; color: inherit; margin-right: 2px; }
+  .wo-chip .c-item { color: #333; font-weight: 500; }
+  .wo-chip .c-qty { color: #555; font-weight: 700; font-size: 10px; margin-left: 3px; }
+  /* 레거시 chip-process / chip-name (이전 마크업 호환용 — 사용 안 함) */
+  .wo-chip .chip-process, .wo-chip .chip-name { font-weight: 500; }
+  /* +N건 더보기 링크 (월간 셀당 3건 한도 초과 시) */
+  .wo-more { font-size: 10px; color: #1565c0; padding: 3px 6px; cursor: pointer; font-weight: 600; border-radius: 3px; background: rgba(21,101,192,.08); text-align: center; margin-top: 2px; line-height: 1.4; }
+  .wo-more:hover { background: rgba(21,101,192,.18); }
+
+  /* ── Calendar Legend ── */
+  .cal-legend { display: flex; gap: 16px; padding: 10px 20px; border-top: 1px solid #eee; background: #fafafa; font-size: 11px; color: #666; flex-wrap: wrap; }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-bar { width: 10px; height: 10px; border-radius: 2px; border-left: 3px solid; }
+  .leg-bar.planned { background: #e3f2fd; border-color: #1565c0; }
+  .leg-bar.waiting { background: #fff3e0; border-color: #e65100; }
+  .leg-bar.in-progress { background: #f3e5f5; border-color: #7b1fa2; }
+  .leg-bar.completed { background: #e8f5e9; border-color: #2e7d32; }
+  .leg-divider { width: 1px; background: #ddd; align-self: stretch; margin: 0 4px; }
+
+  /* ── WO 그룹 색상 (생산지시 그룹 단위 — 완제품+반제품 동일 색) ── 월간/주간 모두 적용 */
+  .wo-chip.group-a, .week-wo-card.group-a { --gc: #1565c0; }
+  .wo-chip.group-b, .week-wo-card.group-b { --gc: #7b1fa2; }
+  .wo-chip.group-c, .week-wo-card.group-c { --gc: #e65100; }
+  .wo-chip.group-d, .week-wo-card.group-d { --gc: #2e7d32; }
+  .wo-chip.group-e, .week-wo-card.group-e { --gc: #c62828; }
+  .wo-chip.group-f, .week-wo-card.group-f { --gc: #00695c; }
+  .wo-chip[class*="group-"], .week-wo-card[class*="group-"] { border-left-color: var(--gc) !important; border-left-width: 4px; }
+  /* 반제품 칩 구분 */
+  .chip-semi-tag { font-size: 9px; background: rgba(0,0,0,.1); padding: 0 4px; border-radius: 2px; margin-left: 3px; font-weight: 600; vertical-align: middle; }
+  /* 그룹 범례 색 점 */
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── 라우팅 순서 표시 ── */
+  .routing-seq { display: flex; flex-direction: column; }
+  .routing-step { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; font-size: 12px; border: 1px solid #eee; border-radius: 5px; background: #fff; position: relative; }
+  .routing-step.current { border-color: #1976d2; background: #e3f2fd; }
+  .routing-step.prev-step { border-left: 3px solid #4caf50; }
+  .routing-step.next-step { border-left: 3px solid #1976d2; }
+  .routing-step .r-num { width: 18px; height: 18px; border-radius: 50%; background: #e0e0e0; color: #555; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .routing-step.current .r-num { background: #1976d2; color: #fff; }
+  .routing-step .r-info { flex: 1; min-width: 0; }
+  .routing-step .r-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .routing-step .r-dates { font-size: 11px; color: #888; margin-top: 2px; }
+  .routing-step .r-badge { font-size: 9px; padding: 1px 4px; border-radius: 2px; font-weight: 600; margin-left: 4px; }
+  .routing-step .r-badge.semi { background: #e8f5e9; color: #2e7d32; }
+  .routing-step .r-badge.main { background: #e3f2fd; color: #1565c0; }
+  .routing-arrow { text-align: center; font-size: 11px; color: #bbb; padding: 2px 0; }
+  .routing-arrow.warn { color: #e65100; font-weight: 600; }
+
+  /* ── 라우팅 경고 박스 ── */
+  .routing-warn { background: #fff3e0; border: 1px solid #ffb74d; border-left: 4px solid #e65100; border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: #bf360c; display: none; }
+  .routing-warn.show { display: block; }
+  .routing-warn .warn-title { font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+  .routing-warn .warn-detail { font-size: 11px; color: #e65100; line-height: 1.6; }
+  .routing-warn .warn-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .routing-warn .btn-force { padding: 5px 12px; border-radius: 4px; font-size: 11px; background: #e65100; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+  .routing-warn .btn-force:hover { background: #bf360c; }
+  .routing-warn .btn-cancel-warn { padding: 5px 12px; border-radius: 4px; font-size: 11px; background: #fff; color: #555; border: 1px solid #ddd; cursor: pointer; }
+  .routing-warn .btn-cancel-warn:hover { background: #f5f5f5; }
+
+  /* ── Detail Panel (모달 형식) ── */
+  .modal.modal-detail { width: 440px; max-width: 95vw; max-height: 90vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .modal.modal-detail #panelContent { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .detail-panel-header { padding: 16px 20px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: flex-start; justify-content: space-between; flex-shrink: 0; }
+  .detail-panel-header h3 { font-size: 14px; font-weight: 600; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .panel-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #bbb; padding: 0; line-height: 1; }
+  .panel-close:hover { color: #555; }
+
+  .panel-empty { padding: 40px 20px; text-align: center; color: #bbb; }
+  .panel-empty .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .panel-empty p { font-size: 12px; line-height: 1.6; }
+
+  .panel-body { padding: 0; overflow-y: auto; flex: 1; }
+
+  .panel-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .panel-section:last-child { border-bottom: none; }
+  .panel-section h4 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+
+  .info-grid { display: grid; grid-template-columns: 80px 1fr; gap: 6px 8px; font-size: 12px; }
+  .info-grid .lbl { color: #888; }
+  .info-grid .val { font-weight: 500; color: #333; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.planned { background: #e3f2fd; color: #1565c0; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.in-progress { background: #f3e5f5; color: #7b1fa2; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.confirmed { background: #263238; color: #fff; }
+
+  /* Date Edit in Panel */
+  .date-edit-row { display: flex; flex-direction: column; gap: 8px; }
+  .date-edit-field { display: flex; flex-direction: column; gap: 4px; }
+  .date-edit-field label { font-size: 11px; color: #888; font-weight: 500; }
+  .date-edit-field input[type="date"] { padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; width: 100%; cursor: pointer; }
+  .date-edit-field input[type="date"]:focus { outline: none; border-color: #1976d2; box-shadow: 0 0 0 2px rgba(25,118,210,.15); }
+  .date-edit-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+  /* Confirm section */
+  .confirm-section { background: #f9fbe7; border: 1px solid #f0f4c3; border-radius: 6px; padding: 12px 14px; }
+  .confirm-section p { font-size: 12px; color: #558b2f; margin-bottom: 10px; line-height: 1.5; }
+  .confirm-section .btn-confirm { width: 100%; padding: 9px; font-size: 13px; font-weight: 600; background: #2e7d32; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+  .confirm-section .btn-confirm:hover { background: #1b5e20; }
+  .confirm-section .btn-confirm:disabled { background: #ccc; cursor: not-allowed; }
+  .confirmed-state { background: #263238; border-radius: 6px; padding: 12px 14px; text-align: center; color: #fff; }
+  .confirmed-state .icon { font-size: 20px; margin-bottom: 4px; }
+  .confirmed-state p { font-size: 12px; opacity: .8; }
+
+  /* Process steps in panel */
+  .process-list { display: flex; flex-direction: column; gap: 6px; }
+  .process-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; font-size: 12px; }
+  .process-num { width: 20px; height: 20px; border-radius: 50%; background: #e0e0e0; color: #666; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .process-num.done { background: #e8f5e9; color: #2e7d32; }
+  .process-name { flex: 1; font-weight: 500; }
+  .process-status { font-size: 10px; color: #999; }
+
+  /* ── Modal ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 10px; width: 560px; max-width: 95vw; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,.15); }
+  .modal-header { padding: 18px 20px 14px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h2 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #bbb; }
+  .modal-close:hover { color: #555; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; background: #fafafa; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-control { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; background: #fff; }
+  .form-control:focus { outline: none; border-color: #1976d2; box-shadow: 0 0 0 2px rgba(25,118,210,.12); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-hint { font-size: 11px; color: #999; margin-top: 4px; }
+
+  /* production order item selector */
+  .po-item-select { border: 1px solid #ddd; border-radius: 6px; overflow: hidden; max-height: 180px; overflow-y: auto; }
+  .po-item-row { display: grid; grid-template-columns: 24px 1fr 80px 80px; gap: 8px; padding: 8px 12px; align-items: center; font-size: 12px; border-bottom: 1px solid #f5f5f5; cursor: pointer; transition: background .1s; }
+  .po-item-row:last-child { border-bottom: none; }
+  .po-item-row:hover { background: #f8f9ff; }
+  .po-item-row.selected { background: #e8eaf6; }
+  .po-item-row .poi-code { color: #888; }
+  .po-item-row .poi-name { font-weight: 500; }
+  .po-item-row .poi-remain { color: #2e7d32; text-align: right; }
+  .po-item-header { display: grid; grid-template-columns: 24px 1fr 80px 80px; gap: 8px; padding: 7px 12px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+
+  /* Date range display */
+  .date-range-info { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 8px 12px; background: #f5f5f5; border-radius: 6px; }
+  .date-range-info .arrow { color: #999; }
+  .date-range-info input[type="date"] { border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; font-size: 12px; flex: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>작업지시 캘린더</h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-outline" onclick="window.location='work-order.html'">목록 보기</button>
+      <button class="btn btn-primary" onclick="showModal('createModal')">+ 작업지시 등록</button>
+    </div>
+  </div>
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.<br>
+    <strong>칩/카드 형식</strong>: 월간·주간 모두 <code>[공정] [설비] 품목명 (수량)</code> 1줄 표시 — 한 페이지에 캘린더 전체가 보이도록 압축.<br>
+    <strong>상세는 모달로</strong>: 칩 클릭 시 중앙 모달로 작업지시 상세(기본 정보·날짜 변경·확정·공정 목록) 표시. 우측 고정 패널은 제거.<br>
+    <strong>등록 진입</strong>: 페이지 헤더 [+ 작업지시 등록] 버튼만 사용 (날짜 셀 클릭 등록은 제거).<br>
+    <strong style="color:#1565c0;">시연 데이터</strong> &mdash; 3/27(금)에 의도적으로 <strong>15건</strong>의 작업지시가 들어있습니다. 월간 뷰는 셀당 <strong>3건만 표시 + "+12건 더보기" 링크</strong>로 정렬 유지, 주간 뷰는 컬럼 자동 확장으로 모두 노출 — 두 방식의 차이를 비교 확인할 수 있습니다.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header" onclick="toggleDevNote()">
+      <span class="icon">&#128736;</span>
+      프론트엔드 개발 가이드 &mdash; 작업지시 캘린더
+      <span class="toggle-arrow" id="devNoteArrow">▲ 접기</span>
+    </div>
+    <div class="dev-note-body" id="devNoteBody">
+
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>작업지시를 월별/주별 캘린더로 시각화하는 화면.<br>
+          신규 작업지시 등록은 페이지 헤더의 <strong>[+ 작업지시 등록]</strong> 버튼으로 진입(날짜 클릭 등록은 사용 안 함).<br>
+          캘린더에 표시된 작업지시 칩을 클릭하면 우측 패널에서 <strong>날짜 변경</strong>과 <strong>확정</strong>을 바로 처리할 수 있음.<br>
+          기존 <code>work-order.html</code> (목록형)과 함께 토글 가능한 뷰로 설계.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/production/work-orders/calendar</code><br>
+          작업지시는 <code>planned_start_date</code>(시작 예정일)을 기준으로 달력에 배치.<br>
+          기간 표시: <code>planned_start_date</code> ~ <code>due_date</code> 사이의 셀에 연속 표시 권장.<br>
+          상태: PLANNED(계획) → IN_PROGRESS(진행중) → COMPLETED(완료)<br>
+          WAITING(하위작업대기) → PLANNED → IN_PROGRESS → COMPLETED<br>
+          확정 상태(CONFIRMED)는 별도 필드 <code>is_confirmed: boolean</code>으로 관리.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>날짜 변경</strong>: PLANNED/WAITING 상태에서만 가능. IN_PROGRESS 이상이면 비활성화.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span><span><strong>확정(CONFIRM)</strong>: PLANNED 상태 + <code>is_confirmed: false</code> 조건. 확정 후 취소 불가.</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span><span><strong>날짜 제약</strong>: 시작일은 오늘 이후여야 하며, 완료예정일은 시작일 이후이어야 함.</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span><span><strong>생산지시 연동</strong>: 달력 상단에 같은 날짜의 생산지시 납기일 표시 (별도 배지).</span></div>
+        <div class="rule"><span class="dot" style="background:#607d8b;"></span><span>작업지시 칩 클릭 시 같은 행(생산지시)의 다른 작업지시들도 우측 패널 하단에 연관 목록으로 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span><span><strong>WO 그룹 색상</strong>: 동일 <code>wo_group_id</code>를 가진 완제품 WO + 반제품 WO는 칩의 왼쪽 굵은 테두리 색을 공유. 그룹 색은 생산지시 생성 순서에 따라 group-a ~ group-f 순환 배정. 반제품 WO 칩 우측에 <span style="background:#eee;padding:0 3px;border-radius:2px;font-size:10px;">반</span> 배지 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#9c27b0;"></span><span><strong>반제품 WO 상태</strong>: 완제품 WO가 등록될 때 반제품 WO는 <code>WAITING</code>(하위작업대기) 상태로 생성. 반제품 WO가 <code>COMPLETED</code>되면 완제품 WO가 <code>PLANNED</code>로 자동 전환.</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span><span><strong>라우팅 순서 날짜 제약</strong>: 그룹 내 WO 날짜 변경 시 반드시 <code>prevWo.endDate &lt; thisWo.startDate</code> 및 <code>thisWo.endDate &lt; nextWo.startDate</code> 조건을 검증. 위반 시 저장 차단 + 경고 박스 표시. "강제 저장" 선택 시에만 예외 처리 가능 (운영 경고 유지).</span></div>
+        <div class="rule"><span class="dot" style="background:#607d8b;"></span><span><strong>날짜 변경 실시간 검증</strong>: 날짜 입력값 변경(<code>onchange</code>) 시 즉시 라우팅 순서 검사 → 위반이면 "저장" 버튼 클릭 전에 경고 박스 미리 표시. "취소(날짜 되돌리기)" 선택 시 원래 날짜로 복원.</span></div>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>월간/주간 뷰 토글</strong> (툴바 우측): 동일한 작업지시 데이터를 두 가지로 렌더 — 월간(7×N 그리드) / 주간(7일 카드 컬럼). 데이터 모델·필터·요약 카드·상세 모달은 <strong>공유</strong>. 기본값은 매번 <strong>월간</strong>(저장 안 함). <strong>주간 시작 = 오늘</strong> — 가장 왼쪽 컬럼이 오늘 날짜, 이후 6일 펼침(예: 오늘이 금요일이면 금/토/일/월/화/수/목 순서). 다음 달이 포함되면 셀 헤더에 <code>4/1</code> 같이 월/일 병기.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>표시 항목 4종 (공정명·설비·품목·수량)</strong>: 월간 칩 / 주간 카드 모두 <strong>1줄 형식</strong> — <code>[공정] [설비] 품목명 (수량)</code> (약 22px). 한 페이지에 캘린더 전체 확인 가능. <code>title</code>로 작업지시번호 툴팁. 상태는 카드 배경색·왼쪽 테두리 색으로 구분.</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span><span><strong>상세는 모달로</strong>: 칩 클릭 시 우측 고정 패널이 아닌 <strong>중앙 모달</strong>(<code>#detailModal</code>, 440px)로 표시. 캘린더가 페이지 전체를 차지하도록 <code>.main-layout</code>은 단일 컬럼화. 모달 내부에 기본 정보·라우팅 그룹 순서·날짜 변경·작업지시 확정·공정 목록 섹션 포함.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>공정 콤보박스 필터</strong>: 툴바의 [공정] 콤보박스에서 하나 선택 시 월간 칩·주간 카드를 <code>display:none</code>으로 토글하여 해당 공정만 노출(<code>filterByProcess</code>). 옵션 = 전체 + 10개 공정(포장·혼합·교반·충진·분쇄·발효·살균·양념·베이스배합·발효준비). 매칭 키는 칩의 첫 번째 <code>.c-tag</code> 텍스트. 실제 구현 시 백엔드 필터 파라미터(<code>?process=</code>)로 교체 권장.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>신규 등록 진입점</strong>: 페이지 헤더 <strong>[+ 작업지시 등록]</strong> 버튼만 사용(<code>showModal('createModal')</code>). 날짜 셀 클릭으로 PO 선택 → 등록 트리거는 <strong>제거</strong>. day-cell의 <code>onclick</code>·<code>day-add-btn</code> 모두 제거됨. 칩 클릭은 우측 상세 패널에 작업지시 정보 노출(편집 진입).</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span><strong>주간 뷰 다건 처리</strong>: 한 날짜에 작업지시가 몰려도(현장 최대 약 15건/일) <strong>컬럼 자동 확장</strong>으로 모두 노출. 셀 내부 스크롤 없음, 페이지 자체 스크롤로 확인. 7개 컬럼 정렬은 grid stretch로 동일 높이 유지(빈 컬럼은 — 표시).</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span><span><strong>월간 뷰 다건 처리</strong>: 셀당 <strong>3건 한도</strong>(<code>MONTH_CELL_LIMIT</code>) + 초과 시 <strong>"+N건 더보기"</strong> 링크 자동 추가. 클릭 시 해당 날짜의 전체 작업지시 목록 모달(<code>#moreModal</code>) 노출. 모달 내 항목 클릭 → 더보기 모달 닫고 상세 모달(<code>#detailModal</code>) 오픈. 공정 필터 적용 시에는 한도 무시(매칭 칩 모두 노출), 전체로 돌아오면 한도 재적용. 페이지 로드 시 <code>applyMonthCellLimit()</code> 1회 실행.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>드래그&amp;드롭으로 날짜 이동: <code>planned_start_date</code> / <code>due_date</code> PATCH. 드래그 중 셀 하이라이트 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>날짜가 여러 날에 걸치는 경우 첫 날 셀에만 칩 표시 + 기간 표시 (예: "3/25 ~ 3/27").</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>달력 칩이 3개 초과 시 "+N개 더보기" 표시, 클릭 시 해당 날짜 필터 목록 펼침.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>목록형(<code>work-order.html</code>) ↔ 캘린더형 뷰 전환 시 URL 쿼리 파라미터로 상태 유지: <code>?view=calendar</code>.</span></div>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <div class="api-dummy-note">
+          <strong>&#128204; 더미 (새로 설계 필요)</strong> — 백엔드 API 미확정. 아래는 권장 설계안이며, 개발팀과 협의 후 확정.
+          <br><br>
+          <strong>GET</strong> <code>/api/production/work-orders/?view=calendar&amp;year=2026&amp;month=3&amp;status=</code>
+          — 월별 작업지시 목록 (planned_start_date 기준). 응답에 <code>wo_group_id</code>, <code>wo_type</code>(MAIN/SEMI), <code>group_color</code> 포함.<br>
+          <strong>PATCH</strong> <code>/api/production/work-orders/{id}/dates</code>
+          — 날짜 변경 { planned_start_date, due_date }<br>
+          <strong>POST</strong> <code>/api/production/work-orders/{id}/confirm</code>
+          — 작업지시 확정 (is_confirmed: true 처리)<br>
+          <strong>GET</strong> <code>/api/production/work-orders/?wo_group_id={group_id}</code>
+          — 동일 그룹(완제품+반제품) WO 목록 조회. 응답에 <code>routing_order</code>, <code>prev_wo_id</code>, <code>next_wo_id</code> 포함.<br>
+          <strong>PATCH</strong> <code>/api/production/work-orders/{id}/dates</code> (라우팅 검증 포함)
+          — 요청 시 서버도 그룹 내 라우팅 순서 검증. 위반 시 <code>400 ROUTING_ORDER_VIOLATION</code> 응답.
+          <code>{ planned_start_date, due_date, force: true }</code> — <code>force: true</code> 시 경고 무시하고 저장.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-row">
+    <div class="summary-card total">
+      <div class="s-label">이번 달 전체</div>
+      <div class="s-value" style="color:#607d8b;">12</div>
+      <div class="s-sub">건</div>
+    </div>
+    <div class="summary-card planned">
+      <div class="s-label">계획</div>
+      <div class="s-value" style="color:#1565c0;">5</div>
+      <div class="s-sub">확정 대기</div>
+    </div>
+    <div class="summary-card waiting">
+      <div class="s-label">하위작업대기</div>
+      <div class="s-value" style="color:#e65100;">2</div>
+      <div class="s-sub">선행 완료 필요</div>
+    </div>
+    <div class="summary-card in-progress">
+      <div class="s-label">진행중</div>
+      <div class="s-value" style="color:#7b1fa2;">3</div>
+      <div class="s-sub">POP 작업 중</div>
+    </div>
+    <div class="summary-card completed">
+      <div class="s-label">완료</div>
+      <div class="s-value" style="color:#2e7d32;">2</div>
+      <div class="s-sub">이번 달</div>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="main-layout">
+
+    <!-- Calendar -->
+    <div class="calendar-section">
+      <div class="calendar-toolbar">
+        <div class="cal-nav">
+          <button onclick="alert('이전 달')">&#8249;</button>
+          <span class="month-title">2026년 3월</span>
+          <button onclick="alert('다음 달')">&#8250;</button>
+          <button class="today-btn btn" onclick="alert('오늘로 이동')">오늘</button>
+        </div>
+        <div class="cal-filters">
+          <span style="font-size:11px;color:#888;">공정:</span>
+          <select class="cal-process-select" onchange="filterByProcess(this)" aria-label="공정 필터">
+            <option value="all">전체</option>
+            <option value="포장">포장</option>
+            <option value="혼합">혼합</option>
+            <option value="교반">교반</option>
+            <option value="충진">충진</option>
+            <option value="분쇄">분쇄</option>
+            <option value="발효">발효</option>
+            <option value="살균">살균</option>
+            <option value="양념">양념</option>
+            <option value="베이스배합">베이스배합</option>
+            <option value="발효준비">발효준비</option>
+          </select>
+          <span style="width:1px;background:#ddd;align-self:stretch;margin:0 4px;"></span>
+          <div class="cal-view-toggle" role="tablist" aria-label="캘린더 뷰 전환">
+            <button type="button" class="active" onclick="switchCalView('month', this)" aria-pressed="true">월간</button>
+            <button type="button" onclick="switchCalView('week', this)" aria-pressed="false">주간</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div class="cal-grid">
+        <!-- Day Headers -->
+        <div class="day-header">월</div>
+        <div class="day-header">화</div>
+        <div class="day-header">수</div>
+        <div class="day-header">목</div>
+        <div class="day-header">금</div>
+        <div class="day-header saturday">토</div>
+        <div class="day-header sunday">일</div>
+
+        <!-- Row 1: Feb 23 ~ Mar 1 -->
+        <div class="day-cell other-month">
+          <span class="day-num">23</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">24</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">25</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">26</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">27</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num saturday">28</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num sunday">1</span>
+        </div>
+
+        <!-- Row 2: Mar 2 ~ Mar 8 -->
+        <div class="day-cell">
+          <span class="day-num">2</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">3</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">4</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-completed" onclick="selectWo(event,'WO-2603-001')" title="WO-2603-001"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-01]</span><span class="c-item">WPI 분리유청단백</span><span class="c-qty">(500kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">5</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">6</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-completed" onclick="selectWo(event,'WO-2603-002')" title="WO-2603-002"><span class="c-tag">[혼합]</span><span class="c-tag">[MIX-02]</span><span class="c-item">카제인 프로틴</span><span class="c-qty">(300kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num saturday">7</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num sunday">8</span>
+        </div>
+
+        <!-- Row 3: Mar 9 ~ Mar 15 -->
+        <div class="day-cell">
+          <span class="day-num">9</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">10</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-003')" title="WO-2603-003"><span class="c-tag">[교반]</span><span class="c-tag">[STR-01]</span><span class="c-item">WPC 농축유청단백</span><span class="c-qty">(400kg)</span></div>
+            <div class="wo-chip status-waiting" onclick="selectWo(event,'WO-2603-004')" title="WO-2603-004"><span class="c-tag">[충진]</span><span class="c-tag">[FIL-01]</span><span class="c-item">가이너베이스</span><span class="c-qty">(200L)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">11</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">12</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-005')" title="WO-2603-005"><span class="c-tag">[분쇄]</span><span class="c-tag">[CRH-01]</span><span class="c-item">식물성 프로틴</span><span class="c-qty">(1,000kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">13</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num saturday">14</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num sunday">15</span>
+        </div>
+
+        <!-- Row 4: Mar 16 ~ Mar 22 -->
+        <div class="day-cell">
+          <span class="day-num">16</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">17</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-006')" title="WO-2603-006"><span class="c-tag">[발효]</span><span class="c-tag">[FRM-01]</span><span class="c-item">볶음식물성 프로틴</span><span class="c-qty">(250kg)</span></div>
+            <div class="wo-chip status-waiting" onclick="selectWo(event,'WO-2603-007')" title="WO-2603-007"><span class="c-tag">[살균]</span><span class="c-tag">[STR-02]</span><span class="c-item">다이어트 프로틴</span><span class="c-qty">(150kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">18</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">19</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">20</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num saturday">21</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num sunday">22</span>
+        </div>
+
+        <!-- Row 5: Mar 23 ~ Mar 29 (TODAY = Mar 27) -->
+        <div class="day-cell">
+          <span class="day-num">23</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">24</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-008')" title="WO-2603-008"><span class="c-tag">[양념]</span><span class="c-tag">[SCN-01]</span><span class="c-item">향료장아찌</span><span class="c-qty">(600kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">25</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-planned group-d" onclick="selectWo(event,'WO-2603-009')" title="WO-2603-009"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-02]</span><span class="c-item">WPC 농축유청단백</span><span class="c-qty">(500kg)</span></div>
+            <div class="wo-chip status-waiting group-d" onclick="selectWo(event,'WO-2603-009S')" title="WO-2603-009S"><span class="c-tag">[베이스배합]</span><span class="c-tag">[MIX-03]</span><span class="c-item">카제인 프로틴베이스<span class="chip-semi-tag">반</span></span><span class="c-qty">(500kg)</span></div>
+            <div class="wo-chip status-planned group-e" onclick="selectWo(event,'WO-2603-010')" title="WO-2603-010"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-03]</span><span class="c-item">식물성 프로틴</span><span class="c-qty">(800kg)</span></div>
+            <div class="wo-chip status-waiting group-e" onclick="selectWo(event,'WO-2603-010S')" title="WO-2603-010S"><span class="c-tag">[베이스배합]</span><span class="c-tag">[MIX-04]</span><span class="c-item">식물성 프로틴 베이스<span class="chip-semi-tag">반</span></span><span class="c-qty">(800kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">26</span>
+        </div>
+        <div class="day-cell today">
+          <span class="day-num-wrap"><span class="day-num">27</span></span>
+          <span style="position:absolute;top:5px;right:28px;font-size:10px;color:#1565c0;font-weight:700;background:#e3f2fd;padding:1px 6px;border-radius:8px;">15건</span>
+          <div class="wo-chips" style="margin-top:4px;">
+            <!-- 진행중 4건 -->
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-101')" title="WO-2603-101"><span class="c-tag">[분쇄]</span><span class="c-tag">[CRH-02]</span><span class="c-item">식이섬유 분말</span><span class="c-qty">(100kg)</span></div>
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-102')" title="WO-2603-102"><span class="c-tag">[혼합]</span><span class="c-tag">[MIX-05]</span><span class="c-item">콜라겐 펩타이드</span><span class="c-qty">(300kg)</span></div>
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-103')" title="WO-2603-103"><span class="c-tag">[살균]</span><span class="c-tag">[STR-03]</span><span class="c-item">액상 단백음료</span><span class="c-qty">(800L)</span></div>
+            <div class="wo-chip status-in-progress" onclick="selectWo(event,'WO-2603-104')" title="WO-2603-104"><span class="c-tag">[충진]</span><span class="c-tag">[FIL-02]</span><span class="c-item">WPI 파우치 1kg</span><span class="c-qty">(500ea)</span></div>
+            <!-- 대기 4건 -->
+            <div class="wo-chip status-waiting group-a" onclick="selectWo(event,'WO-2603-011S')" title="WO-2603-011S"><span class="c-tag">[발효준비]</span><span class="c-tag">[PRE-01]</span><span class="c-item">카제인 프로틴 기초발효<span class="chip-semi-tag">반</span></span><span class="c-qty">(200kg)</span></div>
+            <div class="wo-chip status-waiting" onclick="selectWo(event,'WO-2603-105')" title="WO-2603-105"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-04]</span><span class="c-item">다이어트 프로틴</span><span class="c-qty">(250kg)</span></div>
+            <div class="wo-chip status-waiting" onclick="selectWo(event,'WO-2603-106')" title="WO-2603-106"><span class="c-tag">[양념]</span><span class="c-tag">[SCN-03]</span><span class="c-item">향신료 블렌드</span><span class="c-qty">(50kg)</span></div>
+            <div class="wo-chip status-waiting" onclick="selectWo(event,'WO-2603-107')" title="WO-2603-107"><span class="c-tag">[교반]</span><span class="c-tag">[STR-04]</span><span class="c-item">비건 프로틴 베이스</span><span class="c-qty">(600kg)</span></div>
+            <!-- 계획 5건 -->
+            <div class="wo-chip status-planned group-a" onclick="selectWo(event,'WO-2603-011')" id="chip-WO-2603-011" title="WO-2603-011"><span class="c-tag">[발효]</span><span class="c-tag">[FRM-02]</span><span class="c-item">카제인 프로틴</span><span class="c-qty">(200kg)</span></div>
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-108')" title="WO-2603-108"><span class="c-tag">[발효]</span><span class="c-tag">[FRM-03]</span><span class="c-item">유산균 프로틴</span><span class="c-qty">(150kg)</span></div>
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-109')" title="WO-2603-109"><span class="c-tag">[베이스배합]</span><span class="c-tag">[MIX-06]</span><span class="c-item">식물성 단백질 베이스<span class="chip-semi-tag">반</span></span><span class="c-qty">(700kg)</span></div>
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-110')" title="WO-2603-110"><span class="c-tag">[분쇄]</span><span class="c-tag">[CRH-03]</span><span class="c-item">곡물 단백 분말</span><span class="c-qty">(200kg)</span></div>
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-111')" title="WO-2603-111"><span class="c-tag">[충진]</span><span class="c-tag">[FIL-03]</span><span class="c-item">말토덱스트린 백</span><span class="c-qty">(1,000kg)</span></div>
+            <!-- 완료 2건 -->
+            <div class="wo-chip status-completed" onclick="selectWo(event,'WO-2603-112')" title="WO-2603-112"><span class="c-tag">[살균]</span><span class="c-tag">[STR-05]</span><span class="c-item">RTD 프로틴 500ml</span><span class="c-qty">(1,200ea)</span></div>
+            <div class="wo-chip status-completed" onclick="selectWo(event,'WO-2603-113')" title="WO-2603-113"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-05]</span><span class="c-item">단백질바 24개입</span><span class="c-qty">(300box)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num saturday">28</span>
+        </div>
+        <div class="day-cell">
+          <span class="day-num sunday">29</span>
+        </div>
+
+        <!-- Row 6: Mar 30 ~ Apr 5 -->
+        <div class="day-cell">
+          <span class="day-num">30</span>
+          <div class="wo-chips">
+            <div class="wo-chip status-planned" onclick="selectWo(event,'WO-2603-012')" title="WO-2603-012"><span class="c-tag">[양념]</span><span class="c-tag">[SCN-02]</span><span class="c-item">양념장</span><span class="c-qty">(350kg)</span></div>
+          </div>
+        </div>
+        <div class="day-cell">
+          <span class="day-num">31</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">1</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">2</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num">3</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num saturday">4</span>
+        </div>
+        <div class="day-cell other-month">
+          <span class="day-num sunday">5</span>
+        </div>
+      </div><!-- /cal-grid -->
+
+      <!-- 주간 뷰 (오늘부터 7일: 2026-03-27(금) ~ 2026-04-02(목)) -->
+      <div class="week-grid" id="weekGrid">
+        <!-- 오늘: 3/27 금 (15건) -->
+        <div class="week-day-col today">
+          <div class="week-day-header today"><span class="wd-day">금</span><span class="wd-num">27</span><span style="font-size:10px;color:#1565c0;font-weight:600;">15건</span></div>
+          <div class="week-wo-list">
+            <!-- 진행중 -->
+            <div class="week-wo-card status-in-progress" onclick="selectWo(event,'WO-2603-101')" title="WO-2603-101"><span class="c-tag">[분쇄]</span><span class="c-tag">[CRH-02]</span><span class="c-item">식이섬유 분말</span><span class="c-qty">(100kg)</span></div>
+            <div class="week-wo-card status-in-progress" onclick="selectWo(event,'WO-2603-102')" title="WO-2603-102"><span class="c-tag">[혼합]</span><span class="c-tag">[MIX-05]</span><span class="c-item">콜라겐 펩타이드</span><span class="c-qty">(300kg)</span></div>
+            <div class="week-wo-card status-in-progress" onclick="selectWo(event,'WO-2603-103')" title="WO-2603-103"><span class="c-tag">[살균]</span><span class="c-tag">[STR-03]</span><span class="c-item">액상 단백음료</span><span class="c-qty">(800L)</span></div>
+            <div class="week-wo-card status-in-progress" onclick="selectWo(event,'WO-2603-104')" title="WO-2603-104"><span class="c-tag">[충진]</span><span class="c-tag">[FIL-02]</span><span class="c-item">WPI 파우치 1kg</span><span class="c-qty">(500ea)</span></div>
+            <!-- 대기 -->
+            <div class="week-wo-card status-waiting group-a" onclick="selectWo(event,'WO-2603-011S')" title="WO-2603-011S"><span class="c-tag">[발효준비]</span><span class="c-tag">[PRE-01]</span><span class="c-item">카제인 프로틴 기초발효<span class="chip-semi-tag">반</span></span><span class="c-qty">(200kg)</span></div>
+            <div class="week-wo-card status-waiting" onclick="selectWo(event,'WO-2603-105')" title="WO-2603-105"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-04]</span><span class="c-item">다이어트 프로틴</span><span class="c-qty">(250kg)</span></div>
+            <div class="week-wo-card status-waiting" onclick="selectWo(event,'WO-2603-106')" title="WO-2603-106"><span class="c-tag">[양념]</span><span class="c-tag">[SCN-03]</span><span class="c-item">향신료 블렌드</span><span class="c-qty">(50kg)</span></div>
+            <div class="week-wo-card status-waiting" onclick="selectWo(event,'WO-2603-107')" title="WO-2603-107"><span class="c-tag">[교반]</span><span class="c-tag">[STR-04]</span><span class="c-item">비건 프로틴 베이스</span><span class="c-qty">(600kg)</span></div>
+            <!-- 계획 -->
+            <div class="week-wo-card status-planned group-a" onclick="selectWo(event,'WO-2603-011')" id="weekChip-WO-2603-011" title="WO-2603-011"><span class="c-tag">[발효]</span><span class="c-tag">[FRM-02]</span><span class="c-item">카제인 프로틴</span><span class="c-qty">(200kg)</span></div>
+            <div class="week-wo-card status-planned" onclick="selectWo(event,'WO-2603-108')" title="WO-2603-108"><span class="c-tag">[발효]</span><span class="c-tag">[FRM-03]</span><span class="c-item">유산균 프로틴</span><span class="c-qty">(150kg)</span></div>
+            <div class="week-wo-card status-planned" onclick="selectWo(event,'WO-2603-109')" title="WO-2603-109"><span class="c-tag">[베이스배합]</span><span class="c-tag">[MIX-06]</span><span class="c-item">식물성 단백질 베이스<span class="chip-semi-tag">반</span></span><span class="c-qty">(700kg)</span></div>
+            <div class="week-wo-card status-planned" onclick="selectWo(event,'WO-2603-110')" title="WO-2603-110"><span class="c-tag">[분쇄]</span><span class="c-tag">[CRH-03]</span><span class="c-item">곡물 단백 분말</span><span class="c-qty">(200kg)</span></div>
+            <div class="week-wo-card status-planned" onclick="selectWo(event,'WO-2603-111')" title="WO-2603-111"><span class="c-tag">[충진]</span><span class="c-tag">[FIL-03]</span><span class="c-item">말토덱스트린 백</span><span class="c-qty">(1,000kg)</span></div>
+            <!-- 완료 -->
+            <div class="week-wo-card status-completed" onclick="selectWo(event,'WO-2603-112')" title="WO-2603-112"><span class="c-tag">[살균]</span><span class="c-tag">[STR-05]</span><span class="c-item">RTD 프로틴 500ml</span><span class="c-qty">(1,200ea)</span></div>
+            <div class="week-wo-card status-completed" onclick="selectWo(event,'WO-2603-113')" title="WO-2603-113"><span class="c-tag">[포장]</span><span class="c-tag">[PKG-05]</span><span class="c-item">단백질바 24개입</span><span class="c-qty">(300box)</span></div>
+          </div>
+        </div>
+        <!-- 3/28 토 -->
+        <div class="week-day-col saturday">
+          <div class="week-day-header saturday"><span class="wd-day">토</span><span class="wd-num">28</span></div>
+          <div class="week-day-empty">—</div>
+        </div>
+        <!-- 3/29 일 -->
+        <div class="week-day-col sunday">
+          <div class="week-day-header sunday"><span class="wd-day">일</span><span class="wd-num">29</span></div>
+          <div class="week-day-empty">—</div>
+        </div>
+        <!-- 3/30 월 -->
+        <div class="week-day-col">
+          <div class="week-day-header"><span class="wd-day">월</span><span class="wd-num">30</span></div>
+          <div class="week-wo-list">
+            <div class="week-wo-card status-planned" onclick="selectWo(event,'WO-2603-012')" title="WO-2603-012"><span class="c-tag">[양념]</span><span class="c-tag">[SCN-02]</span><span class="c-item">양념장</span><span class="c-qty">(350kg)</span></div>
+          </div>
+        </div>
+        <!-- 3/31 화 -->
+        <div class="week-day-col">
+          <div class="week-day-header"><span class="wd-day">화</span><span class="wd-num">31</span></div>
+          <div class="week-day-empty">—</div>
+        </div>
+        <!-- 4/1 수 (4월) -->
+        <div class="week-day-col">
+          <div class="week-day-header"><span class="wd-day">수</span><span class="wd-num" style="color:#bbb;">4/1</span></div>
+          <div class="week-day-empty">—</div>
+        </div>
+        <!-- 4/2 목 (4월) -->
+        <div class="week-day-col">
+          <div class="week-day-header"><span class="wd-day">목</span><span class="wd-num" style="color:#bbb;">4/2</span></div>
+          <div class="week-day-empty">—</div>
+        </div>
+      </div><!-- /week-grid -->
+
+      <!-- Legend -->
+      <div class="cal-legend">
+        <div class="leg-item"><div class="leg-bar planned"></div> 계획</div>
+        <div class="leg-item"><div class="leg-bar waiting"></div> 하위작업대기</div>
+        <div class="leg-item"><div class="leg-bar in-progress"></div> 진행중</div>
+        <div class="leg-item"><div class="leg-bar completed"></div> 완료</div>
+        <div class="leg-divider"></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#1565c0;"></div> <strong style="font-size:10px;">굵은 왼쪽 테두리</strong> = 그룹 색상 (동일 생산지시 그룹)</div>
+        <div class="leg-item" style="background:#f5f5f5;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:600;">반</div>
+        <span>= 반제품 WO</span>
+        <div style="margin-left:auto;font-size:11px;color:#aaa;">칩 클릭 → 상세 모달 (날짜 변경·확정·공정 확인) · 신규 등록은 헤더 [+ 작업지시 등록]</div>
+      </div>
+    </div><!-- /calendar-section -->
+
+  </div><!-- /main-layout -->
+
+</div><!-- /page -->
+
+<!-- ── 작업지시 상세 Modal (칩 클릭 시 노출) ── -->
+<div class="modal-overlay hidden" id="detailModal">
+  <div class="modal modal-detail">
+    <div id="panelContent">
+        <div class="detail-panel-header">
+          <div>
+            <h3 id="panelTitle">WO-2603-011</h3>
+            <div class="sub" id="panelSub">카제인 프로틴 · 200 kg</div>
+          </div>
+          <button class="panel-close" onclick="closePanel()">&#10005;</button>
+        </div>
+
+        <div class="panel-body">
+
+          <!-- 기본 정보 -->
+          <div class="panel-section">
+            <h4>기본 정보</h4>
+            <div class="info-grid">
+              <span class="lbl">상태</span>
+              <span class="val"><span class="status-badge planned" id="panelStatus">계획</span></span>
+              <span class="lbl">생산지시</span>
+              <span class="val" id="panelProdOrder">PO-2603-018</span>
+              <span class="lbl">품목코드</span>
+              <span class="val" id="panelItemCode">ITM-0042</span>
+              <span class="lbl">수량</span>
+              <span class="val" id="panelQty">200 kg</span>
+              <span class="lbl">생산라인</span>
+              <span class="val" id="panelLine">A라인 (발효1)</span>
+            </div>
+          </div>
+
+          <!-- 라우팅 그룹 순서 (그룹 WO인 경우만 표시) -->
+          <div class="panel-section" id="routingSection" style="display:none;">
+            <h4>라우팅 그룹 순서</h4>
+            <div class="routing-seq" id="routingSeqList"></div>
+            <p style="font-size:11px;color:#888;margin-top:8px;">&#8251; 이전 공정 완료 후 다음 공정을 시작해야 합니다. 날짜 변경 시 라우팅 순서가 자동으로 검증됩니다.</p>
+          </div>
+
+          <!-- 날짜 변경 -->
+          <div class="panel-section" id="dateEditSection">
+            <h4>날짜 변경</h4>
+            <div class="date-edit-row">
+              <div class="date-edit-field">
+                <label>시작 예정일</label>
+                <input type="date" id="panelStartDate" value="2026-03-27" onchange="previewRoutingCheck()">
+              </div>
+              <div class="date-edit-field">
+                <label>완료 예정일</label>
+                <input type="date" id="panelEndDate" value="2026-03-29" onchange="previewRoutingCheck()">
+              </div>
+              <div class="date-edit-actions">
+                <button class="btn btn-outline btn-sm" style="flex:1;" onclick="saveDates()">날짜 저장</button>
+              </div>
+            </div>
+            <p style="font-size:11px;color:#aaa;margin-top:8px;">&#8251; 진행중/완료 상태에서는 날짜 변경 불가</p>
+            <!-- 라우팅 순서 위반 경고 -->
+            <div class="routing-warn" id="routingWarn">
+              <div class="warn-title">&#9888; 라우팅 순서 위반</div>
+              <div class="warn-detail" id="routingWarnMsg"></div>
+              <div class="warn-actions">
+                <button class="btn-force" onclick="forceSaveDates()">강제 저장</button>
+                <button class="btn-cancel-warn" onclick="cancelRoutingWarn()">취소 (날짜 되돌리기)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 확정 -->
+          <div class="panel-section" id="confirmSection">
+            <h4>작업지시 확정</h4>
+            <div class="confirm-section" id="confirmBox">
+              <p>확정 후에는 취소할 수 없습니다.<br>날짜와 수량을 최종 검토 후 확정하세요.</p>
+              <button class="btn-confirm" onclick="confirmWo()">&#10003; 작업지시 확정</button>
+            </div>
+            <div class="confirmed-state hidden" id="confirmedBox">
+              <div class="icon">&#10003;</div>
+              <div style="font-size:14px;font-weight:600;margin-bottom:4px;">확정 완료</div>
+              <p>2026-03-27 · 담당자: 김생산</p>
+            </div>
+          </div>
+
+          <!-- 공정 목록 -->
+          <div class="panel-section">
+            <h4>공정 목록</h4>
+            <div class="process-list" id="panelProcessList">
+              <div class="process-item">
+                <div class="process-num">1</div>
+                <div class="process-name">원료 계량</div>
+                <div class="process-status">대기</div>
+              </div>
+              <div class="process-item">
+                <div class="process-num">2</div>
+                <div class="process-name">혼합 · 발효</div>
+                <div class="process-status">대기</div>
+              </div>
+              <div class="process-item">
+                <div class="process-num">3</div>
+                <div class="process-name">숙성</div>
+                <div class="process-status">대기</div>
+              </div>
+              <div class="process-item">
+                <div class="process-num">4</div>
+                <div class="process-name">검사 · 포장</div>
+                <div class="process-status">대기</div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /panel-body -->
+      </div><!-- /panelContent -->
+    </div><!-- /modal modal-detail -->
+  </div><!-- /modal-overlay detailModal -->
+
+<!-- ── 일별 작업지시 더보기 Modal (월간 셀당 한도 초과 시) ── -->
+<div class="modal-overlay hidden" id="moreModal">
+  <div class="modal" style="width:400px;max-height:80vh;display:flex;flex-direction:column;padding:0;">
+    <div class="modal-header" style="padding:14px 18px;">
+      <div>
+        <h2 style="font-size:15px;">해당 날짜 작업지시</h2>
+        <div style="font-size:12px;color:#888;margin-top:3px;"><span id="moreModalDay">2026-03-27</span> · <span id="moreModalCount">0건</span></div>
+      </div>
+      <button class="modal-close" onclick="hideModal('moreModal')">&times;</button>
+    </div>
+    <div class="modal-body" style="padding:14px 18px;overflow-y:auto;flex:1;">
+      <div id="moreModalList" style="display:flex;flex-direction:column;gap:4px;"></div>
+      <p style="font-size:11px;color:#aaa;margin-top:14px;">&#9432; 항목을 클릭하면 상세 모달로 전환됩니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 작업지시 등록 Modal ── -->
+<div class="modal-overlay hidden" id="createModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>작업지시 등록</h2>
+      <button class="modal-close" onclick="hideModal('createModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 생산지시 항목 선택 -->
+      <div class="form-group">
+        <label>생산지시 항목 선택 <span class="required">*</span></label>
+        <p class="form-hint" style="margin-bottom:8px;">잔여수량이 있는 항목만 표시됩니다.</p>
+        <div class="po-item-select">
+          <div class="po-item-header">
+            <span></span>
+            <span>품목명 / 생산지시</span>
+            <span>수량</span>
+            <span>잔여</span>
+          </div>
+          <div class="po-item-row selected" onclick="selectPoItem(this)">
+            <input type="radio" name="poItem" checked>
+            <div>
+              <div class="poi-name">카제인 프로틴</div>
+              <div class="poi-code">PO-2603-018 · ITM-0042</div>
+            </div>
+            <div style="text-align:right;">500 kg</div>
+            <div class="poi-remain">200 kg</div>
+          </div>
+          <div class="po-item-row" onclick="selectPoItem(this)">
+            <input type="radio" name="poItem">
+            <div>
+              <div class="poi-name">식물성 프로틴</div>
+              <div class="poi-code">PO-2603-019 · ITM-0015</div>
+            </div>
+            <div style="text-align:right;">1,200 kg</div>
+            <div class="poi-remain">400 kg</div>
+          </div>
+          <div class="po-item-row" onclick="selectPoItem(this)">
+            <input type="radio" name="poItem">
+            <div>
+              <div class="poi-name">WPC 농축유청단백</div>
+              <div class="poi-code">PO-2603-020 · ITM-0031</div>
+            </div>
+            <div style="text-align:right;">800 kg</div>
+            <div class="poi-remain">800 kg</div>
+          </div>
+          <div class="po-item-row" onclick="selectPoItem(this)">
+            <input type="radio" name="poItem">
+            <div>
+              <div class="poi-name">WPI 분리유청단백</div>
+              <div class="poi-code">PO-2603-021 · ITM-0008</div>
+            </div>
+            <div style="text-align:right;">600 kg</div>
+            <div class="poi-remain">600 kg</div>
+          </div>
+          <div class="po-item-row" onclick="selectPoItem(this)">
+            <input type="radio" name="poItem">
+            <div>
+              <div class="poi-name">향료장아찌</div>
+              <div class="poi-code">PO-2603-022 · ITM-0055</div>
+            </div>
+            <div style="text-align:right;">300 kg</div>
+            <div class="poi-remain">300 kg</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 수량 -->
+      <div class="form-group">
+        <label>작업 수량 <span class="required">*</span></label>
+        <input type="number" class="form-control" value="200" min="1" placeholder="수량 입력">
+        <p class="form-hint">잔여수량(200 kg) 이하로 입력. 단위: kg</p>
+      </div>
+
+      <!-- 날짜 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>시작 예정일 <span class="required">*</span></label>
+          <input type="date" class="form-control" id="modalStartDate" value="2026-03-27">
+        </div>
+        <div class="form-group">
+          <label>완료 예정일 <span class="required">*</span></label>
+          <input type="date" class="form-control" id="modalEndDate" value="2026-03-29">
+        </div>
+      </div>
+
+      <!-- 생산라인 -->
+      <div class="form-group">
+        <label>생산라인</label>
+        <select class="form-control">
+          <option>A라인 (발효1)</option>
+          <option>B라인 (발효2)</option>
+          <option>C라인 (포장)</option>
+          <option>D라인 (혼합)</option>
+        </select>
+      </div>
+
+      <!-- 비고 -->
+      <div class="form-group">
+        <label>비고</label>
+        <textarea class="form-control" rows="2" placeholder="특이사항을 입력하세요"></textarea>
+      </div>
+
+    </div><!-- /modal-body -->
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('createModal')">취소</button>
+      <button class="btn btn-primary" onclick="submitCreate()">등록</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Modal ──
+function showModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function hideModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+// ── 월간 셀당 칩 한도 (초과 시 "+N건 더보기"로 묶기) ──
+var MONTH_CELL_LIMIT = 3;
+
+function applyMonthCellLimit() {
+  document.querySelectorAll('.cal-grid .day-cell').forEach(function(cell) {
+    var chipsWrap = cell.querySelector('.wo-chips');
+    if (!chipsWrap) return;
+    var chips = chipsWrap.querySelectorAll('.wo-chip');
+    if (chips.length <= MONTH_CELL_LIMIT) return;
+
+    chips.forEach(function(chip, idx) {
+      chip.style.display = idx < MONTH_CELL_LIMIT ? '' : 'none';
+    });
+
+    var hiddenCount = chips.length - MONTH_CELL_LIMIT;
+    var existing = chipsWrap.querySelector('.wo-more');
+    if (existing) {
+      existing.textContent = '+ ' + hiddenCount + '건 더보기';
+      return;
+    }
+    var more = document.createElement('div');
+    more.className = 'wo-more';
+    more.textContent = '+ ' + hiddenCount + '건 더보기';
+    more.onclick = function(e) {
+      e.stopPropagation();
+      openMoreModal(cell);
+    };
+    chipsWrap.appendChild(more);
+  });
+}
+
+function openMoreModal(cell) {
+  var dayNumEl = cell.querySelector('.day-num');
+  var dayNum = dayNumEl ? dayNumEl.textContent.trim() : '';
+  var chips = cell.querySelectorAll('.wo-chip');
+
+  document.getElementById('moreModalDay').textContent = '2026-03-' + (dayNum.length === 1 ? '0' + dayNum : dayNum);
+  document.getElementById('moreModalCount').textContent = chips.length + '건';
+
+  var listEl = document.getElementById('moreModalList');
+  listEl.innerHTML = '';
+  chips.forEach(function(chip) {
+    var clone = chip.cloneNode(true);
+    clone.style.display = '';
+    clone.removeAttribute('id');
+    // 칩 클릭 시: 더보기 모달 닫고 상세 모달 오픈
+    var match = chip.getAttribute('onclick').match(/selectWo\(event,'([^']+)'\)/);
+    var woId = match ? match[1] : '';
+    clone.onclick = function(e) {
+      e.stopPropagation();
+      hideModal('moreModal');
+      selectWo(e, woId);
+    };
+    listEl.appendChild(clone);
+  });
+
+  showModal('moreModal');
+}
+
+// 페이지 로드 후 한도 적용
+document.addEventListener('DOMContentLoaded', applyMonthCellLimit);
+
+// ── 공정 필터 (월간 칩 + 주간 카드 공통) ──
+function filterByProcess(select) {
+  var process = select.value;
+  document.querySelectorAll('.wo-chip, .week-wo-card').forEach(function(el) {
+    var firstTag = el.querySelector('.c-tag');
+    if (!firstTag) { el.style.display = ''; return; }
+    var elProcess = firstTag.textContent.replace(/[\[\]]/g, '').trim();
+    if (process === 'all' || elProcess === process) {
+      el.style.display = '';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+  // 공정 필터 시 +더보기 링크 처리
+  if (process === 'all') {
+    // 전체 → 한도 재적용
+    document.querySelectorAll('.wo-more').forEach(function(m) { m.style.display = ''; });
+    applyMonthCellLimit();
+  } else {
+    // 특정 공정 → 한도 무시(매칭 칩 모두 표시), 더보기 링크 숨김
+    document.querySelectorAll('.wo-more').forEach(function(m) { m.style.display = 'none'; });
+  }
+}
+
+// ── 캘린더 뷰 전환 (월간 / 주간) ──
+// 매번 진입 시 월간이 기본값(저장 안 함). 같은 데이터에 렌더만 다르게 함.
+function switchCalView(view, btn) {
+  var monthGrid = document.querySelector('.cal-grid');
+  var weekGrid = document.getElementById('weekGrid');
+  var monthTitle = document.querySelector('.month-title');
+
+  // 토글 버튼 active 상태
+  document.querySelectorAll('.cal-view-toggle button').forEach(function(b) {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  if (btn) {
+    btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
+  }
+
+  if (view === 'week') {
+    monthGrid.classList.add('hidden');
+    weekGrid.classList.add('active');
+    if (monthTitle) monthTitle.textContent = '2026년 3월 27일(오늘) ~ 4월 2일';
+  } else {
+    monthGrid.classList.remove('hidden');
+    weekGrid.classList.remove('active');
+    if (monthTitle) monthTitle.textContent = '2026년 3월';
+  }
+}
+function openCreateModal(date) {
+  if (event && event.target.classList.contains('wo-chip')) return;
+  if (event && event.target.closest('.wo-chip')) return;
+  document.getElementById('modalStartDate').value = date;
+  // set end date 2 days later
+  var d = new Date(date);
+  d.setDate(d.getDate() + 2);
+  document.getElementById('modalEndDate').value = d.toISOString().slice(0,10);
+  showModal('createModal');
+}
+function submitCreate() {
+  alert('작업지시가 등록되었습니다.\n(목업: 실제 저장되지 않음)');
+  hideModal('createModal');
+}
+
+// ── Dev Note Toggle ──
+function toggleDevNote() {
+  var body = document.getElementById('devNoteBody');
+  var arrow = document.getElementById('devNoteArrow');
+  body.classList.toggle('collapsed');
+  arrow.textContent = body.classList.contains('collapsed') ? '▼ 펼치기' : '▲ 접기';
+}
+
+// ── Work Order Data (mock) ──
+// woGroupId: 같은 생산지시 그룹 ID / routingOrder: 공정 순서 (낮을수록 선행)
+// prevWoId: 이전 공정 WO ID / nextWoId: 다음 공정 WO ID / woType: 'main'|'semi'
+var woData = {
+  'WO-2603-001': { code:'WO-2603-001', item:'WPI 분리유청단백', qty:'500 kg', status:'completed', statusLabel:'완료', prodOrder:'PO-2603-010', itemCode:'ITM-0008', line:'A라인 (발효1)', startDate:'2026-03-04', endDate:'2026-03-06', confirmed:true, woGroupId:null },
+  'WO-2603-002': { code:'WO-2603-002', item:'카제인 프로틴', qty:'300 kg', status:'completed', statusLabel:'완료', prodOrder:'PO-2603-011', itemCode:'ITM-0042', line:'B라인 (발효2)', startDate:'2026-03-06', endDate:'2026-03-08', confirmed:true, woGroupId:null },
+  'WO-2603-003': { code:'WO-2603-003', item:'WPC 농축유청단백', qty:'400 kg', status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-012', itemCode:'ITM-0031', line:'C라인 (포장)', startDate:'2026-03-10', endDate:'2026-03-14', confirmed:true, woGroupId:null },
+  'WO-2603-004': { code:'WO-2603-004', item:'가이너베이스', qty:'200 L', status:'waiting', statusLabel:'하위작업대기', prodOrder:'PO-2603-013', itemCode:'ITM-0077', line:'D라인 (혼합)', startDate:'2026-03-10', endDate:'2026-03-12', confirmed:false, woGroupId:null },
+  'WO-2603-005': { code:'WO-2603-005', item:'식물성 프로틴', qty:'1,000 kg', status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-014', itemCode:'ITM-0015', line:'A라인 (발효1)', startDate:'2026-03-12', endDate:'2026-03-18', confirmed:true, woGroupId:null },
+  'WO-2603-006': { code:'WO-2603-006', item:'볶음식물성 프로틴', qty:'250 kg', status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-015', itemCode:'ITM-0022', line:'B라인 (발효2)', startDate:'2026-03-17', endDate:'2026-03-21', confirmed:true, woGroupId:null },
+  'WO-2603-007': { code:'WO-2603-007', item:'다이어트 프로틴', qty:'150 kg', status:'waiting', statusLabel:'하위작업대기', prodOrder:'PO-2603-015', itemCode:'ITM-0091', line:'B라인 (발효2)', startDate:'2026-03-17', endDate:'2026-03-19', confirmed:false, woGroupId:null },
+  'WO-2603-008': { code:'WO-2603-008', item:'향료장아찌', qty:'600 kg', status:'planned', statusLabel:'계획', prodOrder:'PO-2603-016', itemCode:'ITM-0055', line:'C라인 (포장)', startDate:'2026-03-24', endDate:'2026-03-27', confirmed:false, woGroupId:null },
+  // 그룹 G-017: WPC 농축유청단백 (완제품) + 카제인 프로틴베이스 배합 (반제품)
+  'WO-2603-009':  { code:'WO-2603-009',  item:'WPC 농축유청단백',           qty:'500 kg', status:'planned', statusLabel:'계획',        prodOrder:'PO-2603-017', itemCode:'ITM-0031', line:'A라인 (발효1)', startDate:'2026-03-26', endDate:'2026-03-28', confirmed:false, woGroupId:'G-017', routingOrder:2, woType:'main', prevWoId:'WO-2603-009S', nextWoId:null },
+  'WO-2603-009S': { code:'WO-2603-009S', item:'카제인 프로틴베이스 배합', qty:'200 kg', status:'waiting', statusLabel:'하위작업대기', prodOrder:'PO-2603-017', itemCode:'SEMI-031', line:'D라인 (혼합)', startDate:'2026-03-25', endDate:'2026-03-25', confirmed:false, woGroupId:'G-017', routingOrder:1, woType:'semi', prevWoId:null,             nextWoId:'WO-2603-009' },
+  // 그룹 G-017B: 식물성 프로틴 (완제품) + 식물성 프로틴 베이스 (반제품)
+  'WO-2603-010':  { code:'WO-2603-010',  item:'식물성 프로틴',         qty:'800 kg', status:'planned', statusLabel:'계획',        prodOrder:'PO-2603-017', itemCode:'ITM-0015', line:'B라인 (발효2)', startDate:'2026-03-27', endDate:'2026-03-30', confirmed:false, woGroupId:'G-017B', routingOrder:2, woType:'main', prevWoId:'WO-2603-010S', nextWoId:null },
+  'WO-2603-010S': { code:'WO-2603-010S', item:'식물성 프로틴 베이스',  qty:'300 kg', status:'waiting', statusLabel:'하위작업대기', prodOrder:'PO-2603-017', itemCode:'SEMI-015', line:'D라인 (혼합)', startDate:'2026-03-25', endDate:'2026-03-26', confirmed:false, woGroupId:'G-017B', routingOrder:1, woType:'semi', prevWoId:null,              nextWoId:'WO-2603-010' },
+  // 그룹 G-018: 카제인 프로틴 (완제품) + 카제인 프로틴 기초발효 (반제품)
+  'WO-2603-011':  { code:'WO-2603-011',  item:'카제인 프로틴',           qty:'200 kg', status:'planned', statusLabel:'계획',        prodOrder:'PO-2603-018', itemCode:'ITM-0042', line:'A라인 (발효1)', startDate:'2026-03-28', endDate:'2026-03-29', confirmed:false, woGroupId:'G-018', routingOrder:2, woType:'main', prevWoId:'WO-2603-011S', nextWoId:null },
+  'WO-2603-011S': { code:'WO-2603-011S', item:'카제인 프로틴 기초발효',  qty:'200 kg', status:'waiting', statusLabel:'하위작업대기', prodOrder:'PO-2603-018', itemCode:'SEMI-042', line:'D라인 (혼합)', startDate:'2026-03-27', endDate:'2026-03-27', confirmed:false, woGroupId:'G-018', routingOrder:1, woType:'semi', prevWoId:null,              nextWoId:'WO-2603-011' },
+  'WO-2603-012': { code:'WO-2603-012', item:'양념장', qty:'350 kg', status:'planned', statusLabel:'계획', prodOrder:'PO-2603-019', itemCode:'ITM-0033', line:'D라인 (혼합)', startDate:'2026-03-30', endDate:'2026-04-02', confirmed:false, woGroupId:null },
+  // 3/27 다건 시연용 13건 (모두 같은 날짜에 몰린 케이스)
+  'WO-2603-101': { code:'WO-2603-101', item:'식이섬유 분말',           qty:'100 kg',  status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-101', itemCode:'ITM-0101', line:'D라인 (혼합)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+  'WO-2603-102': { code:'WO-2603-102', item:'콜라겐 펩타이드',         qty:'300 kg',  status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-102', itemCode:'ITM-0102', line:'D라인 (혼합)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+  'WO-2603-103': { code:'WO-2603-103', item:'액상 단백음료',           qty:'800 L',   status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-103', itemCode:'ITM-0103', line:'B라인 (발효2)',  startDate:'2026-03-27', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+  'WO-2603-104': { code:'WO-2603-104', item:'WPI 파우치 1kg',          qty:'500 ea',  status:'in-progress', statusLabel:'진행중', prodOrder:'PO-2603-104', itemCode:'ITM-0104', line:'C라인 (포장)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+  'WO-2603-105': { code:'WO-2603-105', item:'다이어트 프로틴',         qty:'250 kg',  status:'waiting',     statusLabel:'하위작업대기', prodOrder:'PO-2603-105', itemCode:'ITM-0105', line:'C라인 (포장)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:false, woGroupId:null },
+  'WO-2603-106': { code:'WO-2603-106', item:'향신료 블렌드',           qty:'50 kg',   status:'waiting',     statusLabel:'하위작업대기', prodOrder:'PO-2603-106', itemCode:'ITM-0106', line:'C라인 (포장)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:false, woGroupId:null },
+  'WO-2603-107': { code:'WO-2603-107', item:'비건 프로틴 베이스',      qty:'600 kg',  status:'waiting',     statusLabel:'하위작업대기', prodOrder:'PO-2603-107', itemCode:'ITM-0107', line:'D라인 (혼합)',   startDate:'2026-03-27', endDate:'2026-03-27', confirmed:false, woGroupId:null },
+  'WO-2603-108': { code:'WO-2603-108', item:'유산균 프로틴',           qty:'150 kg',  status:'planned',     statusLabel:'계획',        prodOrder:'PO-2603-108', itemCode:'ITM-0108', line:'A라인 (발효1)',  startDate:'2026-03-27', endDate:'2026-03-29', confirmed:false, woGroupId:null },
+  'WO-2603-109': { code:'WO-2603-109', item:'식물성 단백질 베이스',    qty:'700 kg',  status:'planned',     statusLabel:'계획',        prodOrder:'PO-2603-109', itemCode:'SEMI-109', line:'D라인 (혼합)',   startDate:'2026-03-27', endDate:'2026-03-28', confirmed:false, woGroupId:null },
+  'WO-2603-110': { code:'WO-2603-110', item:'곡물 단백 분말',          qty:'200 kg',  status:'planned',     statusLabel:'계획',        prodOrder:'PO-2603-110', itemCode:'ITM-0110', line:'D라인 (혼합)',   startDate:'2026-03-27', endDate:'2026-03-28', confirmed:false, woGroupId:null },
+  'WO-2603-111': { code:'WO-2603-111', item:'말토덱스트린 백',         qty:'1,000 kg',status:'planned',     statusLabel:'계획',        prodOrder:'PO-2603-111', itemCode:'ITM-0111', line:'C라인 (포장)',   startDate:'2026-03-27', endDate:'2026-03-29', confirmed:false, woGroupId:null },
+  'WO-2603-112': { code:'WO-2603-112', item:'RTD 프로틴 500ml',        qty:'1,200 ea',status:'completed',   statusLabel:'완료',        prodOrder:'PO-2603-112', itemCode:'ITM-0112', line:'B라인 (발효2)',  startDate:'2026-03-25', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+  'WO-2603-113': { code:'WO-2603-113', item:'단백질바 24개입',         qty:'300 box', status:'completed',   statusLabel:'완료',        prodOrder:'PO-2603-113', itemCode:'ITM-0113', line:'C라인 (포장)',   startDate:'2026-03-25', endDate:'2026-03-27', confirmed:true,  woGroupId:null },
+};
+
+var selectedWoId = null;
+
+function selectWo(event, woId) {
+  event.stopPropagation();
+  selectedWoId = woId;
+
+  // Remove selected class from all chips/cards (월간 칩 + 주간 카드)
+  document.querySelectorAll('.wo-chip, .week-wo-card').forEach(function(c){ c.classList.remove('selected'); });
+  // Mark selected (현재 클릭한 칩 or 카드)
+  var chip = event.target.closest('.wo-chip, .week-wo-card');
+  if (chip) chip.classList.add('selected');
+
+  var wo = woData[woId];
+  if (!wo) return;
+
+  // 작업지시 상세 모달 오픈
+  showModal('detailModal');
+
+  // Fill data
+  document.getElementById('panelTitle').textContent = wo.code;
+  document.getElementById('panelSub').textContent = wo.item + ' · ' + wo.qty;
+  document.getElementById('panelStatus').textContent = wo.statusLabel;
+  document.getElementById('panelStatus').className = 'status-badge ' + wo.status;
+  document.getElementById('panelProdOrder').textContent = wo.prodOrder;
+  document.getElementById('panelItemCode').textContent = wo.itemCode;
+  document.getElementById('panelQty').textContent = wo.qty;
+  document.getElementById('panelLine').textContent = wo.line;
+  document.getElementById('panelStartDate').value = wo.startDate;
+  document.getElementById('panelEndDate').value = wo.endDate;
+
+  // 라우팅 경고 초기화
+  document.getElementById('routingWarn').classList.remove('show');
+
+  // 라우팅 그룹 순서 섹션 렌더링
+  renderRoutingSection(woId);
+
+  // Date edit: only for planned/waiting
+  var canEdit = (wo.status === 'planned' || wo.status === 'waiting');
+  document.getElementById('panelStartDate').disabled = !canEdit;
+  document.getElementById('panelEndDate').disabled = !canEdit;
+  document.querySelector('#dateEditSection .btn').disabled = !canEdit;
+
+  // Confirm section
+  var confirmBox = document.getElementById('confirmBox');
+  var confirmedBox = document.getElementById('confirmedBox');
+  var canConfirm = (wo.status === 'planned' && !wo.confirmed);
+  if (wo.confirmed || wo.status === 'completed' || wo.status === 'in-progress') {
+    confirmBox.style.display = 'none';
+    confirmedBox.classList.remove('hidden');
+  } else if (!canConfirm) {
+    confirmBox.style.display = 'none';
+    confirmedBox.classList.add('hidden');
+    document.getElementById('confirmSection').style.display = 'none';
+  } else {
+    confirmBox.style.display = 'block';
+    confirmedBox.classList.add('hidden');
+    document.getElementById('confirmSection').style.display = 'block';
+  }
+
+  if (wo.status === 'planned' || wo.status === 'waiting') {
+    document.getElementById('confirmSection').style.display = 'block';
+  }
+}
+
+function closePanel() {
+  hideModal('detailModal');
+  document.querySelectorAll('.wo-chip, .week-wo-card').forEach(function(c){ c.classList.remove('selected'); });
+  selectedWoId = null;
+}
+
+// ── 라우팅 순서 섹션 렌더링 ──
+function renderRoutingSection(woId) {
+  var wo = woData[woId];
+  var section = document.getElementById('routingSection');
+  var list = document.getElementById('routingSeqList');
+  if (!wo || !wo.woGroupId) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+
+  // 같은 그룹의 모든 WO를 routingOrder 순으로 수집
+  var groupWos = Object.values(woData)
+    .filter(function(w){ return w.woGroupId === wo.woGroupId; })
+    .sort(function(a,b){ return (a.routingOrder||0) - (b.routingOrder||0); });
+
+  list.innerHTML = '';
+  groupWos.forEach(function(w, idx) {
+    var isCurrent = (w.code === woId);
+    // 화살표 (첫 번째 아닌 경우 위에 표시)
+    if (idx > 0) {
+      var arrow = document.createElement('div');
+      arrow.className = 'routing-arrow';
+      arrow.textContent = '↓';
+      list.appendChild(arrow);
+    }
+    var step = document.createElement('div');
+    step.className = 'routing-step' +
+      (isCurrent ? ' current' : (w.routingOrder < (wo.routingOrder||99) ? ' prev-step' : ' next-step'));
+    var badgeHtml = w.woType === 'semi'
+      ? '<span class="r-badge semi">반제품</span>'
+      : '<span class="r-badge main">완제품</span>';
+    step.innerHTML =
+      '<div class="r-num">' + (idx+1) + '</div>' +
+      '<div class="r-info">' +
+        '<div class="r-name">' + w.item + badgeHtml + (isCurrent ? ' <span style="font-size:10px;color:#1976d2;">◀ 현재</span>' : '') + '</div>' +
+        '<div class="r-dates">시작 ' + w.startDate + ' &nbsp;~&nbsp; 완료 ' + w.endDate + '</div>' +
+      '</div>';
+    list.appendChild(step);
+  });
+}
+
+// ── 라우팅 순서 검증 ──
+function checkRoutingViolation(woId, newStart, newEnd) {
+  var wo = woData[woId];
+  if (!wo || !wo.woGroupId) return null;
+
+  // 이전 공정 검증: 이전 공정 endDate >= 내 newStart → 위반
+  if (wo.prevWoId && woData[wo.prevWoId]) {
+    var prev = woData[wo.prevWoId];
+    if (prev.endDate >= newStart) {
+      return {
+        type: 'PREV_OVERLAP',
+        msg: '이전 공정 <strong>"' + prev.item + '"</strong> 의 완료예정일(' + prev.endDate + ')이<br>' +
+             '변경하려는 시작일(' + newStart + ')보다 같거나 늦습니다.<br>' +
+             '이전 공정이 완료되기 전에 다음 공정을 시작할 수 없습니다.'
+      };
+    }
+  }
+
+  // 다음 공정 검증: 내 newEnd >= 다음 공정 startDate → 위반
+  if (wo.nextWoId && woData[wo.nextWoId]) {
+    var next = woData[wo.nextWoId];
+    if (newEnd >= next.startDate) {
+      return {
+        type: 'NEXT_OVERLAP',
+        msg: '변경하려는 완료예정일(' + newEnd + ')이<br>' +
+             '다음 공정 <strong>"' + next.item + '"</strong> 의 시작일(' + next.startDate + ')보다 같거나 늦습니다.<br>' +
+             '현재 공정이 완료되기 전에 다음 공정이 시작되어 라우팅 순서가 깨집니다.'
+      };
+    }
+  }
+  return null;
+}
+
+// 날짜 입력 변경 시 실시간 프리뷰 경고
+function previewRoutingCheck() {
+  if (!selectedWoId) return;
+  var start = document.getElementById('panelStartDate').value;
+  var end = document.getElementById('panelEndDate').value;
+  if (!start || !end) return;
+  var warnEl = document.getElementById('routingWarn');
+  var violation = checkRoutingViolation(selectedWoId, start, end);
+  if (violation) {
+    document.getElementById('routingWarnMsg').innerHTML = violation.msg;
+    warnEl.classList.add('show');
+    // 라우팅 화살표를 경고 색으로
+    document.querySelectorAll('.routing-arrow').forEach(function(a){ a.classList.add('warn'); });
+  } else {
+    warnEl.classList.remove('show');
+    document.querySelectorAll('.routing-arrow').forEach(function(a){ a.classList.remove('warn'); });
+  }
+}
+
+function saveDates() {
+  var start = document.getElementById('panelStartDate').value;
+  var end = document.getElementById('panelEndDate').value;
+  if (!start || !end) { alert('날짜를 입력하세요.'); return; }
+  if (end < start) { alert('완료예정일은 시작일 이후여야 합니다.'); return; }
+
+  // 라우팅 순서 검증
+  var violation = checkRoutingViolation(selectedWoId, start, end);
+  if (violation) {
+    document.getElementById('routingWarnMsg').innerHTML = violation.msg;
+    document.getElementById('routingWarn').classList.add('show');
+    return; // 경고 표시 후 저장 중단 (강제 저장 버튼으로만 진행 가능)
+  }
+
+  applyDateSave(start, end);
+}
+
+function forceSaveDates() {
+  var start = document.getElementById('panelStartDate').value;
+  var end = document.getElementById('panelEndDate').value;
+  if (!confirm('라우팅 순서 위반 상태로 강제 저장하시겠습니까?\n실제 운영 시 생산 흐름에 문제가 발생할 수 있습니다.')) return;
+  applyDateSave(start, end);
+}
+
+function cancelRoutingWarn() {
+  // 날짜 되돌리기
+  if (selectedWoId && woData[selectedWoId]) {
+    document.getElementById('panelStartDate').value = woData[selectedWoId].startDate;
+    document.getElementById('panelEndDate').value = woData[selectedWoId].endDate;
+  }
+  document.getElementById('routingWarn').classList.remove('show');
+  document.querySelectorAll('.routing-arrow').forEach(function(a){ a.classList.remove('warn'); });
+}
+
+function applyDateSave(start, end) {
+  document.getElementById('routingWarn').classList.remove('show');
+  if (selectedWoId && woData[selectedWoId]) {
+    woData[selectedWoId].startDate = start;
+    woData[selectedWoId].endDate = end;
+    renderRoutingSection(selectedWoId); // 순서 표시 갱신
+  }
+  alert('날짜가 저장되었습니다.\n시작: ' + start + '\n완료예정: ' + end + '\n(목업: 실제 저장되지 않음)');
+}
+
+function confirmWo() {
+  if (!selectedWoId) return;
+  var wo = woData[selectedWoId];
+  if (!wo) return;
+  if (!confirm(wo.code + ' 작업지시를 확정하시겠습니까?\n확정 후에는 취소할 수 없습니다.')) return;
+
+  wo.confirmed = true;
+  document.getElementById('confirmBox').style.display = 'none';
+  document.getElementById('confirmedBox').classList.remove('hidden');
+
+  // Update chip style: add confirmed indicator
+  var chip = document.querySelector('.wo-chip.selected');
+  if (chip) {
+    var codeEl = chip.querySelector('.chip-code');
+    if (codeEl && !codeEl.textContent.includes('✓')) {
+      codeEl.textContent = codeEl.textContent + ' ✓';
+    }
+  }
+  alert(wo.code + ' 작업지시가 확정되었습니다.\n(목업: 실제 저장되지 않음)');
+}
+
+// ── Filter Chips ──
+function filterChip(el, status) {
+  document.querySelectorAll('.filter-chip').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  document.querySelectorAll('.wo-chip').forEach(function(chip) {
+    if (status === 'all') {
+      chip.style.display = '';
+    } else {
+      chip.style.display = chip.classList.contains('status-' + status) ? '' : 'none';
+    }
+  });
+}
+
+// ── PO Item Select in Modal ──
+function selectPoItem(row) {
+  document.querySelectorAll('.po-item-row').forEach(function(r){ r.classList.remove('selected'); });
+  row.classList.add('selected');
+  var radio = row.querySelector('input[type=radio]');
+  if (radio) radio.checked = true;
+}
+</script>
+</body>
+</html>

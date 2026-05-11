@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출하현황 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 대시보드 카드 */
+  .dashboard-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .dash-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px; text-align: center; cursor: pointer; transition: all .15s; }
+  .dash-card:hover { border-color: #999; }
+  .dash-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .dash-card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .dash-card .value { font-size: 26px; font-weight: 700; }
+  .dash-card .sub { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+  /* 필터 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+
+  /* 상태 배지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.instructed { background: #f5f5f5; color: #666; }
+  .status-badge.confirmed { background: #e3f2fd; color: #1565c0; }
+  .status-badge.outgoing { background: #f3e5f5; color: #7b1fa2; }
+  .status-badge.delivered { background: #e8f5e9; color: #2e7d32; }
+
+  /* 날짜 그룹 헤더 */
+  .date-group { font-size: 12px; color: #888; padding: 8px 0 4px; font-weight: 600; border-bottom: 1px solid #eee; margin-bottom: 8px; }
+  .date-group.today-label { color: #1565c0; }
+
+  /* 타임라인 카드 */
+  .timeline { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .timeline-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px 18px; display: grid; grid-template-columns: 100px 1fr auto; gap: 16px; align-items: center; transition: all .15s; }
+  .timeline-card:hover { border-color: #bbb; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .timeline-card.outgoing-done { border-left: 3px solid #7b1fa2; }
+  .timeline-card.all-done { border-left: 3px solid #4caf50; opacity: .85; }
+
+  .timeline-date { text-align: center; }
+  .timeline-date .day { font-size: 22px; font-weight: 700; }
+  .timeline-date .month { font-size: 11px; color: #888; }
+  .timeline-date .weekday { font-size: 10px; color: #bbb; }
+
+  .timeline-content .tc-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .timeline-content .tc-code { font-size: 14px; font-weight: 600; }
+  .timeline-content .tc-items { font-size: 12px; color: #555; margin-bottom: 4px; line-height: 1.5; }
+  .timeline-content .tc-meta { font-size: 11px; color: #999; }
+  .timeline-content .tc-meta .highlight { color: #7b1fa2; font-weight: 600; }
+
+  /* 4단계 스텝 플로우 + 출력 버튼 */
+  .timeline-right { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 180px; }
+
+  .step-flow { display: flex; align-items: center; gap: 0; }
+  .step-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .step-circle { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; border: 2px solid; }
+  .step-circle.done { border-color: #4caf50; background: #4caf50; color: #fff; }
+  .step-circle.current-instructed { border-color: #9e9e9e; background: #f5f5f5; color: #666; }
+  .step-circle.current-confirmed { border-color: #1565c0; background: #e3f2fd; color: #1565c0; }
+  .step-circle.current-outgoing { border-color: #7b1fa2; background: #f3e5f5; color: #7b1fa2; }
+  .step-circle.current-delivered { border-color: #2e7d32; background: #e8f5e9; color: #2e7d32; }
+  .step-circle.waiting { border-color: #e0e0e0; background: #fff; color: #ccc; }
+  .step-label { font-size: 9px; color: #888; white-space: nowrap; }
+  .step-label.done { color: #4caf50; }
+  .step-label.active { color: #333; font-weight: 600; }
+  .step-label.waiting { color: #ccc; }
+
+  .step-arrow { color: #ddd; font-size: 10px; margin: 0 2px; padding-bottom: 12px; }
+  .step-arrow.done { color: #4caf50; }
+
+  /* 거래명세표 출력 버튼 */
+  .print-btn { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 11px; cursor: pointer; border: 1px solid #9c27b0; background: #fff; color: #7b1fa2; font-weight: 600; transition: all .15s; white-space: nowrap; }
+  .print-btn:hover { background: #f3e5f5; }
+  .print-btn-delivered { border-color: #4caf50; color: #2e7d32; }
+  .print-btn-delivered:hover { background: #e8f5e9; }
+
+  /* 액션 버튼 그룹 (거래명세표 + 메일 발송) */
+  .action-btn-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .mail-btn { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 11px; cursor: pointer; border: 1px solid #1976d2; background: #fff; color: #1565c0; font-weight: 600; transition: all .15s; white-space: nowrap; }
+  .mail-btn:hover { background: #e3f2fd; }
+  .mail-btn-sent { border-color: #4caf50; color: #2e7d32; background: #f1f8e9; }
+  .mail-btn-sent:hover { background: #e8f5e9; }
+
+  /* 메일 발송 모달 */
+  .mail-modal { background: #fff; border-radius: 10px; width: 620px; max-width: 95vw; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,.25); overflow: hidden; }
+  .mail-form { padding: 20px 24px; overflow-y: auto; flex: 1; }
+  .mail-field { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+  .mail-field-label { font-size: 12px; color: #888; font-weight: 600; }
+  .mail-field-input { font-size: 13px; padding: 6px 10px; border: 1px solid #ddd; border-radius: 5px; width: 100%; font-family: inherit; }
+  .mail-field-input.readonly { background: #fafafa; color: #555; }
+  .mail-body-preview { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 16px; margin-top: 14px; font-size: 12px; line-height: 1.7; color: #333; max-height: 320px; overflow-y: auto; }
+  .mail-body-preview h4 { font-size: 13px; margin-bottom: 8px; color: #1565c0; }
+  .mail-body-preview .mp-greet { margin-bottom: 10px; }
+  .mail-body-preview .mp-info-table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 8px 0 12px; }
+  .mail-body-preview .mp-info-table th { text-align: left; padding: 5px 8px; background: #fff; border: 1px solid #e0e0e0; color: #666; font-weight: 600; width: 90px; }
+  .mail-body-preview .mp-info-table td { padding: 5px 8px; border: 1px solid #e0e0e0; background: #fff; }
+  .mail-body-preview .mp-item-table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 8px 0 12px; }
+  .mail-body-preview .mp-item-table th { text-align: center; padding: 5px 6px; background: #1976d2; color: #fff; border: 1px solid #1976d2; font-weight: 600; font-size: 10px; }
+  .mail-body-preview .mp-item-table td { padding: 5px 6px; border: 1px solid #ddd; text-align: center; background: #fff; }
+  .mail-body-preview .mp-item-table td.left { text-align: left; }
+  .mail-body-preview .mp-item-table td.right { text-align: right; font-variant-numeric: tabular-nums; }
+  .mail-body-preview .mp-item-table tfoot td { background: #f5f5f5; font-weight: 700; }
+  .mail-body-preview .mp-pl-cell { color: #ef6c00; font-weight: 700; }
+  .mail-body-preview .mp-foot { margin-top: 14px; font-size: 11px; color: #666; line-height: 1.6; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* ============================================================
+     거래명세표 모달
+     ============================================================ */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+  .modal-overlay.hidden { display: none; }
+  .modal-doc { background: #fff; border-radius: 8px; width: 720px; max-width: 95vw; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,.25); overflow: hidden; }
+  .modal-doc-header { padding: 14px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; background: #fafafa; flex-shrink: 0; }
+  .modal-doc-header h3 { font-size: 14px; font-weight: 600; }
+  .modal-doc-header-actions { display: flex; align-items: center; gap: 8px; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; line-height: 1; }
+  .modal-doc-body { padding: 24px; overflow-y: auto; flex: 1; }
+  .modal-doc-footer { padding: 12px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; background: #fafafa; flex-shrink: 0; }
+
+  /* 거래명세표 문서 스타일 */
+  .trade-doc { font-family: 'Pretendard', '맑은 고딕', sans-serif; font-size: 12px; color: #111; }
+  .trade-doc-title { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: 8px; margin-bottom: 6px; padding-bottom: 8px; border-bottom: 2px solid #111; }
+  .trade-doc-subtitle { display: flex; justify-content: space-between; font-size: 11px; color: #555; margin-bottom: 16px; }
+
+  .trade-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .trade-party { border: 1px solid #ccc; border-radius: 4px; overflow: hidden; }
+  .trade-party-title { background: #f5f5f5; padding: 5px 10px; font-size: 11px; font-weight: 700; border-bottom: 1px solid #ccc; }
+  .trade-party-body { padding: 8px 10px; }
+  .trade-party-row { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; font-size: 11px; margin-bottom: 3px; }
+  .trade-party-row .tpl { color: #888; }
+  .trade-party-row .tpv { font-weight: 500; }
+
+  .trade-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .trade-info-item { border: 1px solid #e0e0e0; border-radius: 4px; padding: 6px 10px; font-size: 11px; }
+  .trade-info-item .ti-label { color: #888; margin-bottom: 2px; }
+  .trade-info-item .ti-value { font-weight: 600; color: #111; }
+
+  .trade-items { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11px; }
+  .trade-items thead th { background: #263238; color: #fff; padding: 7px 8px; text-align: center; border: 1px solid #263238; font-size: 11px; font-weight: 600; }
+  .trade-items thead th.left { text-align: left; }
+  .trade-items tbody td { padding: 7px 8px; border: 1px solid #ddd; text-align: center; }
+  .trade-items tbody td.left { text-align: left; }
+  .trade-items tbody td.right { text-align: right; font-variant-numeric: tabular-nums; }
+  .trade-items tfoot td { padding: 7px 8px; border: 1px solid #ccc; font-weight: 700; background: #fafafa; }
+  .trade-items tfoot td.right { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .trade-totals { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin-bottom: 16px; align-items: start; }
+  .trade-total-box { border: 2px solid #333; border-radius: 4px; overflow: hidden; min-width: 260px; }
+  .trade-total-row { display: grid; grid-template-columns: 100px 1fr; border-bottom: 1px solid #eee; }
+  .trade-total-row:last-child { border-bottom: none; background: #f5f5f5; }
+  .trade-total-row .ttl { padding: 7px 12px; font-size: 12px; color: #555; border-right: 1px solid #eee; }
+  .trade-total-row .ttv { padding: 7px 12px; font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .trade-total-row.grand .ttv { font-size: 15px; color: #1565c0; }
+
+  .trade-sign { border: 1px solid #ccc; border-radius: 4px; padding: 12px 16px; min-width: 200px; font-size: 11px; }
+  .trade-sign .ts-label { color: #888; margin-bottom: 10px; }
+  .trade-sign .ts-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .trade-sign .ts-name { font-weight: 600; }
+  .trade-sign .ts-box { border: 1px solid #ccc; width: 50px; height: 40px; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #bbb; }
+
+  .trade-pda-note { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 4px; padding: 8px 12px; font-size: 11px; color: #6a1b9a; margin-bottom: 14px; }
+  .trade-pda-note strong { color: #4a148c; }
+
+  /* ============================================================
+     인쇄 전용 CSS — @media print
+     ============================================================ */
+  @media print {
+    body > * { display: none !important; }
+    #printTarget { display: block !important; position: fixed; top: 0; left: 0; width: 100%; background: #fff; padding: 20mm 15mm; }
+    #printTarget .trade-doc { font-size: 11pt; }
+    #printTarget .trade-doc-title { font-size: 18pt; }
+    .modal-overlay, .modal-doc-header, .modal-doc-footer { display: none !important; }
+    /* 인쇄 시 색상 보정 */
+    .trade-items thead th { background: #333 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .trade-total-row.grand .ttv { color: #1565c0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 출하관리</div>
+      <h1>출하현황</h1>
+    </div>
+    <span style="font-size:12px;color:#888;">마지막 갱신: 2026-04-17 14:30 &nbsp;<button class="btn" style="font-size:11px;padding:4px 10px;" onclick="alert('[목업] 새로고침')">&#8635; 새로고침</button></span>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 목업 데이터입니다. 출하 4단계: <strong>지시 → 확정 → 출고 → 배송</strong>.
+    <strong>출고</strong> 단계는 PDA 바코드 스캔 + 팔레트/낱개 수량 입력으로 실물 출고 처리 후 완료됩니다.
+    출고 완료 이상 항목에서 <strong>[거래명세표 출력]</strong> · <strong>[메일 발송]</strong> 버튼이 활성화되며, 메일 본문에 PDA에서 입력한 팔레트/낱개 수량이 자동 포함됩니다.
+  </div>
+
+  <!-- 개발자 주석 -->
+  <!-- 대시보드 카드 -->
+  <div class="dashboard-row">
+    <div class="dash-card" style="border-top:3px solid #9e9e9e;" onclick="filterStatus('instructed', this)">
+      <div class="label">출하지시</div>
+      <div class="value" style="color:#666;">3</div>
+      <div class="sub">확정 대기 중</div>
+    </div>
+    <div class="dash-card" style="border-top:3px solid #1565c0;" onclick="filterStatus('confirmed', this)">
+      <div class="label">출하확정</div>
+      <div class="value" style="color:#1565c0;">2</div>
+      <div class="sub">PDA 출고 대기</div>
+    </div>
+    <div class="dash-card active" style="border-top:3px solid #7b1fa2;" onclick="filterStatus('outgoing', this)">
+      <div class="label">출고완료</div>
+      <div class="value" style="color:#7b1fa2;">4</div>
+      <div class="sub">배송 전 · 거래명세표 출력 가능</div>
+    </div>
+    <div class="dash-card" style="border-top:3px solid #4caf50;" onclick="filterStatus('delivered', this)">
+      <div class="label">배송완료 (이번달)</div>
+      <div class="value" style="color:#2e7d32;">14</div>
+      <div class="sub">총 6,240만원</div>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">거래처</span>
+    <select>
+      <option>전체</option>
+      <option>OO식품</option>
+      <option>XX유통</option>
+      <option>BB마트</option>
+      <option>CC식품</option>
+    </select>
+    <span class="filter-label">단계</span>
+    <select id="statusFilter">
+      <option value="">전체</option>
+      <option value="instructed">출하지시</option>
+      <option value="confirmed">출하확정</option>
+      <option value="outgoing">출고완료</option>
+      <option value="delivered">배송완료</option>
+    </select>
+    <span class="filter-label">기간</span>
+    <input type="date" value="2026-04-01">
+    <span>~</span>
+    <input type="date" value="2026-04-17">
+    <div class="spacer"></div>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- ===== 타임라인 ===== -->
+
+  <!-- 2026-04-17 (오늘) -->
+  <div class="date-group today-label">2026년 4월 17일 (목) — 오늘</div>
+  <div class="timeline">
+
+    <!-- 카드 1: 출하지시 단계 (step 1 진행중) -->
+    <div class="timeline-card">
+      <div class="timeline-date">
+        <div class="day">17</div>
+        <div class="month">4월</div>
+        <div class="weekday">목요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260417-001</span>
+          <span class="status-badge instructed">출하지시</span>
+          <span style="font-size:10px;background:#fff3e0;color:#e65100;padding:1px 5px;border-radius:3px;">DIRECT</span>
+        </div>
+        <div class="tc-items">프로틴 음료 1L × 200박스, 베리 프로틴 셰이크 500ml × 150박스</div>
+        <div class="tc-meta">OO식품 &middot; 완제품 창고 &middot; 직출하 &middot; 출하예정: 2026-04-18</div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle current-instructed">지시</div>
+            <div class="step-label active">지시</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">확정</div>
+            <div class="step-label waiting">확정</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">출고</div>
+            <div class="step-label waiting">출고</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">배송</div>
+            <div class="step-label waiting">배송</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 카드 2: 출하확정 단계 (step 2 진행중) -->
+    <div class="timeline-card">
+      <div class="timeline-date">
+        <div class="day">17</div>
+        <div class="month">4월</div>
+        <div class="weekday">목요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260417-002</span>
+          <span class="status-badge confirmed">출하확정</span>
+        </div>
+        <div class="tc-items">딸기주스 1L × 120박스</div>
+        <div class="tc-meta">XX유통 &middot; 완제품 창고 &middot; 일반출하 &middot; 확정일시: 14:05</div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">지시</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle current-confirmed">확정</div>
+            <div class="step-label active">확정</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">출고</div>
+            <div class="step-label waiting">출고</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">배송</div>
+            <div class="step-label waiting">배송</div>
+          </div>
+        </div>
+        <div style="font-size:10px;color:#888;text-align:center;">PDA 출고 대기 중</div>
+      </div>
+    </div>
+
+    <!-- 카드 3: 출고완료 단계 (step 3 완료 → 거래명세표 출력 가능) -->
+    <div class="timeline-card outgoing-done">
+      <div class="timeline-date">
+        <div class="day">17</div>
+        <div class="month">4월</div>
+        <div class="weekday">목요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260417-003</span>
+          <span class="status-badge outgoing">출고완료</span>
+        </div>
+        <div class="tc-items">믹스주스 1L × 300박스, 감귤주스 500ml × 200박스</div>
+        <div class="tc-meta">BB마트 &middot; 완제품 창고 &middot; 일반출하 &middot; <span class="highlight">PDA 출고 완료 13:47</span></div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">지시</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">확정</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle current-outgoing">출고</div>
+            <div class="step-label active">출고</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">배송</div>
+            <div class="step-label waiting">배송</div>
+          </div>
+        </div>
+        <div class="action-btn-group">
+          <button class="print-btn" onclick="showTradeDoc('SH-20260417-003','BB마트')">
+            &#128196; 거래명세표 출력
+          </button>
+          <button class="mail-btn" onclick="showMailModal('SH-20260417-003','BB마트','BB마트@example.com')">
+            &#128231; 메일 발송
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /timeline today -->
+
+  <!-- 2026-04-16 -->
+  <div class="date-group" style="margin-top:4px;">2026년 4월 16일 (수)</div>
+  <div class="timeline">
+
+    <!-- 카드 4: 출고완료 -->
+    <div class="timeline-card outgoing-done">
+      <div class="timeline-date">
+        <div class="day">16</div>
+        <div class="month">4월</div>
+        <div class="weekday">수요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260416-001</span>
+          <span class="status-badge outgoing">출고완료</span>
+        </div>
+        <div class="tc-items">프로틴 음료 1L × 500박스</div>
+        <div class="tc-meta">CC식품 &middot; 완제품 창고 &middot; 일반출하 &middot; <span class="highlight">PDA 출고 완료 16:22</span></div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">지시</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">확정</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle current-outgoing">출고</div>
+            <div class="step-label active">출고</div>
+          </div>
+          <div class="step-arrow">›</div>
+          <div class="step-item">
+            <div class="step-circle waiting">배송</div>
+            <div class="step-label waiting">배송</div>
+          </div>
+        </div>
+        <div class="action-btn-group">
+          <button class="print-btn" onclick="showTradeDoc('SH-20260416-001','CC식품')">
+            &#128196; 거래명세표 출력
+          </button>
+          <button class="mail-btn" onclick="showMailModal('SH-20260416-001','CC식품','CC식품@example.com')">
+            &#128231; 메일 발송
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 카드 5: 배송완료 (전 단계 모두 완료 → 거래명세표도 출력 가능) -->
+    <div class="timeline-card all-done">
+      <div class="timeline-date">
+        <div class="day">16</div>
+        <div class="month">4월</div>
+        <div class="weekday">수요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260416-002</span>
+          <span class="status-badge delivered">배송완료</span>
+        </div>
+        <div class="tc-items">베리 프로틴 셰이크 500ml × 400박스, 배주스 500ml × 200박스</div>
+        <div class="tc-meta">OO식품 &middot; 완제품 창고 &middot; 일반출하 &middot; 배송완료 11:40</div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">지시</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">확정</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">출고</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">배송</div>
+          </div>
+        </div>
+        <div class="action-btn-group">
+          <button class="print-btn print-btn-delivered" onclick="showTradeDoc('SH-20260416-002','OO식품')">
+            &#128196; 거래명세표 출력
+          </button>
+          <button class="mail-btn mail-btn-sent" onclick="showMailModal('SH-20260416-002','OO식품','OO식품@example.com')">
+            &#10003; 메일 발송 완료
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 카드 6: 배송완료 -->
+    <div class="timeline-card all-done">
+      <div class="timeline-date">
+        <div class="day">16</div>
+        <div class="month">4월</div>
+        <div class="weekday">수요일</div>
+      </div>
+      <div class="timeline-content">
+        <div class="tc-header">
+          <span class="tc-code">SH-20260416-003</span>
+          <span class="status-badge delivered">배송완료</span>
+          <span style="font-size:10px;background:#fff3e0;color:#e65100;padding:1px 5px;border-radius:3px;">DIRECT</span>
+        </div>
+        <div class="tc-items">망고주스 1L × 100박스</div>
+        <div class="tc-meta">XX유통 &middot; 완제품 창고 &middot; 직출하 &middot; 배송완료 09:15</div>
+      </div>
+      <div class="timeline-right">
+        <div class="step-flow">
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">지시</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">확정</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">출고</div>
+          </div>
+          <div class="step-arrow done">›</div>
+          <div class="step-item">
+            <div class="step-circle done">✓</div>
+            <div class="step-label done">배송</div>
+          </div>
+        </div>
+        <div class="action-btn-group">
+          <button class="print-btn print-btn-delivered" onclick="showTradeDoc('SH-20260416-003','XX유통')">
+            &#128196; 거래명세표 출력
+          </button>
+          <button class="mail-btn mail-btn-sent" onclick="showMailModal('SH-20260416-003','XX유통','XX유통@example.com')">
+            &#10003; 메일 발송 완료
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /timeline 04-16 -->
+</div><!-- /page -->
+
+<!-- ============================================================
+     거래명세표 모달
+     ============================================================ -->
+<div class="modal-overlay hidden" id="tradeDocModal">
+  <div class="modal-doc">
+    <div class="modal-doc-header">
+      <h3>&#128196; 거래명세표 — <span id="modalShipCode"></span></h3>
+      <div class="modal-doc-header-actions">
+        <button class="btn" style="font-size:12px;color:#7b1fa2;border-color:#ce93d8;" onclick="printTradeDoc()">&#128438; 인쇄 (일반 프린터)</button>
+        <button class="modal-close" onclick="hideModal('tradeDocModal')">&times;</button>
+      </div>
+    </div>
+    <div class="modal-doc-body">
+
+      <!-- PDA 스캔 안내 -->
+      <div class="trade-pda-note">
+        <strong>PDA 출고 확인 기준</strong> — 이 거래명세표는 PDA 바코드 스캔으로 실물 출고 확인된 품목·LOT·수량 기준으로 작성됩니다.
+        출하 확정 수량과 실제 출고 수량이 다를 경우 PDA 스캔 수량이 우선 적용됩니다.
+      </div>
+
+      <!-- 거래명세표 본문 (인쇄 대상) -->
+      <div id="printTarget">
+        <div class="trade-doc">
+          <div class="trade-doc-title">거 래 명 세 표</div>
+          <div class="trade-doc-subtitle">
+            <span>No: <strong id="tradeDocNo">2026-0417-003</strong></span>
+            <span>출하번호: <strong id="tradeShipCode">SH-20260417-003</strong></span>
+          </div>
+
+          <!-- 공급자 / 공급받는자 -->
+          <div class="trade-parties">
+            <div class="trade-party">
+              <div class="trade-party-title">공 급 자</div>
+              <div class="trade-party-body">
+                <div class="trade-party-row"><span class="tpl">업체명</span><span class="tpv">(주) 리빙라이프</span></div>
+                <div class="trade-party-row"><span class="tpl">대표자</span><span class="tpv">홍길동 (인)</span></div>
+                <div class="trade-party-row"><span class="tpl">사업자번호</span><span class="tpv">123-45-67890</span></div>
+                <div class="trade-party-row"><span class="tpl">주소</span><span class="tpv">경기도 OO시 OO구 OO로 123</span></div>
+                <div class="trade-party-row"><span class="tpl">전화</span><span class="tpv">031-000-0000</span></div>
+                <div class="trade-party-row"><span class="tpl">업태/종목</span><span class="tpv">제조업 / 식품제조</span></div>
+              </div>
+            </div>
+            <div class="trade-party">
+              <div class="trade-party-title">공급받는자</div>
+              <div class="trade-party-body">
+                <div class="trade-party-row"><span class="tpl">업체명</span><span class="tpv" id="buyerName">BB마트</span></div>
+                <div class="trade-party-row"><span class="tpl">대표자</span><span class="tpv">이대표 (인)</span></div>
+                <div class="trade-party-row"><span class="tpl">사업자번호</span><span class="tpv">987-65-43210</span></div>
+                <div class="trade-party-row"><span class="tpl">주소</span><span class="tpv">서울시 OO구 OO로 456 OO물류센터</span></div>
+                <div class="trade-party-row"><span class="tpl">전화</span><span class="tpv">02-000-0000</span></div>
+                <div class="trade-party-row"><span class="tpl">납품장소</span><span class="tpv">서울 OO구 물류센터 (기본)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 거래 정보 -->
+          <div class="trade-info">
+            <div class="trade-info-item">
+              <div class="ti-label">출하일자</div>
+              <div class="ti-value" id="tradeDate">2026-04-17</div>
+            </div>
+            <div class="trade-info-item">
+              <div class="ti-label">작성일자</div>
+              <div class="ti-value">2026-04-17</div>
+            </div>
+            <div class="trade-info-item">
+              <div class="ti-label">출하담당자</div>
+              <div class="ti-value">김출하</div>
+            </div>
+            <div class="trade-info-item">
+              <div class="ti-label">거래구분</div>
+              <div class="ti-value">일반출하</div>
+            </div>
+          </div>
+
+          <!-- 품목 테이블 (PDA 스캔 확인 기준) -->
+          <table class="trade-items">
+            <thead>
+              <tr>
+                <th class="left" style="width:60px;">품목코드</th>
+                <th class="left">품목명</th>
+                <th style="width:80px;">규격</th>
+                <th style="width:50px;">단위</th>
+                <th style="width:55px;">LOT번호</th>
+                <th style="width:55px;">출고수량</th>
+                <th style="width:70px;">단가</th>
+                <th style="width:80px;">공급가액</th>
+                <th style="width:65px;">세액(10%)</th>
+              </tr>
+            </thead>
+            <tbody id="tradeItemsBody">
+              <tr>
+                <td class="left">FIN-005</td>
+                <td class="left">믹스주스 1L (사과+포도)</td>
+                <td>1L×12병/박스</td>
+                <td>박스</td>
+                <td>LOT-240417-01</td>
+                <td>300</td>
+                <td class="right">40,000</td>
+                <td class="right">12,000,000</td>
+                <td class="right">1,200,000</td>
+              </tr>
+              <tr>
+                <td class="left">FIN-006</td>
+                <td class="left">감귤주스 500ml</td>
+                <td>500ml×24병/박스</td>
+                <td>박스</td>
+                <td>LOT-240417-02</td>
+                <td>200</td>
+                <td class="right">40,000</td>
+                <td class="right">8,000,000</td>
+                <td class="right">800,000</td>
+              </tr>
+              <tr>
+                <td colspan="9" style="text-align:center;color:#bbb;font-size:11px;padding:12px;">
+                  — 이하 여백 —
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td class="left" colspan="7" style="font-weight:700;">합 계</td>
+                <td class="right" style="font-weight:700;">20,000,000</td>
+                <td class="right" style="font-weight:700;">2,000,000</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <!-- 합계 + 서명 -->
+          <div class="trade-totals">
+            <div style="font-size:11px;color:#888;line-height:1.8;">
+              ※ 이 거래명세표는 PDA 출고 스캔으로 확인된 실물 기준입니다.<br>
+              ※ 세금계산서는 별도 발행됩니다.<br>
+              ※ 문의: 리빙라이프 영업팀 031-000-0000
+            </div>
+            <div>
+              <div class="trade-total-box">
+                <div class="trade-total-row">
+                  <span class="ttl">공급가액 합계</span>
+                  <span class="ttv">20,000,000</span>
+                </div>
+                <div class="trade-total-row">
+                  <span class="ttl">세 액</span>
+                  <span class="ttv">2,000,000</span>
+                </div>
+                <div class="trade-total-row grand">
+                  <span class="ttl" style="font-weight:700;">청구금액 합계</span>
+                  <span class="ttv">22,000,000</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 인수자 서명 -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px;">
+            <div class="trade-sign">
+              <div class="ts-label">출하 확인 (공급자)</div>
+              <div class="ts-row">
+                <span class="ts-name">담당: 김출하</span>
+                <div class="ts-box">인</div>
+              </div>
+            </div>
+            <div class="trade-sign">
+              <div class="ts-label">수령 확인 (공급받는자)</div>
+              <div class="ts-row">
+                <span class="ts-name">수령인:</span>
+                <div class="ts-box" style="width:80px;"></div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /trade-doc -->
+      </div><!-- /printTarget -->
+
+    </div><!-- /modal-doc-body -->
+    <div class="modal-doc-footer">
+      <span style="font-size:11px;color:#888;">일반 프린터(A4)로 출력됩니다.</span>
+      <button class="btn" onclick="hideModal('tradeDocModal')">닫기</button>
+      <button class="btn btn-primary" onclick="printTradeDoc()">&#128438; 인쇄</button>
+    </div>
+  </div><!-- /modal-doc -->
+</div><!-- /modal-overlay -->
+
+<!-- ============================================================
+     메일 발송 모달 — 출고 완료 알림 메일 미리보기
+     ============================================================ -->
+<div class="modal-overlay hidden" id="mailModal">
+  <div class="mail-modal">
+    <div class="modal-doc-header">
+      <h3>&#128231; 출고 완료 알림 메일 — <span id="mailShipCode"></span></h3>
+      <button class="modal-close" onclick="hideModal('mailModal')">&times;</button>
+    </div>
+    <div class="mail-form">
+      <div class="mail-field">
+        <span class="mail-field-label">받는 사람</span>
+        <input type="text" class="mail-field-input" id="mailTo" value="">
+      </div>
+      <div class="mail-field">
+        <span class="mail-field-label">참조 (CC)</span>
+        <input type="text" class="mail-field-input" placeholder="(선택) 사내 영업담당자 등">
+      </div>
+      <div class="mail-field">
+        <span class="mail-field-label">제목</span>
+        <input type="text" class="mail-field-input" id="mailSubject" value="">
+      </div>
+
+      <!-- 본문 미리보기 -->
+      <div class="mail-body-preview">
+        <div class="mp-greet">
+          안녕하세요, <strong id="mailBuyerName"></strong> 담당자님.<br>
+          ㈜ 리빙라이프입니다. 아래 내역으로 출고 완료되어 안내드립니다.
+        </div>
+
+        <h4>&#128205; 출하 정보</h4>
+        <table class="mp-info-table">
+          <tr><th>출하번호</th><td id="mailShipCode2"></td></tr>
+          <tr><th>출하일자</th><td id="mailShipDate"></td></tr>
+          <tr><th>거래처</th><td id="mailBuyerName2"></td></tr>
+          <tr><th>배송지</th><td>본사 창고 (서울시 OO구 OO로)</td></tr>
+        </table>
+
+        <h4>&#128230; 출고 품목 및 수량</h4>
+        <table class="mp-item-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">No</th>
+              <th>품목명</th>
+              <th style="width:90px;">규격</th>
+              <th style="width:70px;">수량(박스)</th>
+            </tr>
+          </thead>
+          <tbody id="mailItemsBody">
+            <tr>
+              <td>1</td>
+              <td class="left">프로틴 음료 1L</td>
+              <td>1L×12병/박스</td>
+              <td class="right">48</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td class="left">프로틴 스프레드 250g</td>
+              <td>250g×12개/박스</td>
+              <td class="right">12</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td class="left">단백질 소스 500g</td>
+              <td>500g×24개/박스</td>
+              <td class="right">24</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">합 계</td>
+              <td class="right">84</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <h4>&#128666; 적재 정보 (PDA 일괄 입력)</h4>
+        <table class="mp-info-table">
+          <tr><th>팔레트 수</th><td><span class="mp-pl-cell">3 PL</span></td></tr>
+          <tr><th>낱개 수</th><td><span class="mp-pl-cell">12 박스</span></td></tr>
+        </table>
+
+        <div class="mp-foot">
+          ※ <strong>팔레트 / 낱개 수량</strong>은 PDA(출고 처리 모바일) 화면에서 출하 전체에 대해 일괄 입력된 실측 적재 정보입니다.<br>
+          ※ 거래명세표는 별도 첨부 또는 본 시스템에서 출력 가능합니다.<br>
+          ※ 문의: 리빙라이프 영업팀 031-000-0000
+        </div>
+      </div>
+    </div>
+    <div class="modal-doc-footer">
+      <span style="font-size:11px;color:#888;">메일은 SMTP를 통해 발송되며 발송 이력이 기록됩니다.</span>
+      <button class="btn" onclick="hideModal('mailModal')">취소</button>
+      <button class="btn btn-primary" onclick="sendShipmentMail()">&#128231; 메일 발송</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function showTradeDoc(shipCode, buyer) {
+  document.getElementById('modalShipCode').textContent = shipCode;
+  document.getElementById('tradeShipCode').textContent = shipCode;
+  document.getElementById('tradeDocNo').textContent = shipCode.replace('SH-', '').replace(/-/g, '-');
+  document.getElementById('buyerName').textContent = buyer;
+
+  /* 출하 날짜 추출 (SH-YYYYMMDD-NNN 형식) */
+  const parts = shipCode.split('-');
+  if (parts.length >= 3) {
+    const d = parts[1];
+    document.getElementById('tradeDate').textContent =
+      d.substring(0,4) + '-' + d.substring(4,6) + '-' + d.substring(6,8);
+  }
+  showModal('tradeDocModal');
+}
+
+function printTradeDoc() {
+  /* 와이어프레임 목업: 실제로는 window.print() 호출
+     @media print CSS가 #printTarget만 출력함 */
+  alert('[목업] 인쇄 다이얼로그가 열립니다.\n\n실제 구현: window.print() 호출\n@media print CSS → #printTarget 영역만 A4 출력\n\n인쇄 설정: A4 세로, 여백 15mm 권장');
+  /* window.print(); */  /* 목업에서는 주석 처리 */
+}
+
+function filterStatus(status, card) {
+  document.querySelectorAll('.dash-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  document.getElementById('statusFilter').value = status;
+}
+
+/* 메일 발송 모달 — 출고 완료 알림 (목업) */
+function showMailModal(shipCode, buyer, email) {
+  document.getElementById('mailShipCode').textContent  = shipCode;
+  document.getElementById('mailShipCode2').textContent = shipCode;
+  document.getElementById('mailBuyerName').textContent  = buyer;
+  document.getElementById('mailBuyerName2').textContent = buyer;
+  document.getElementById('mailTo').value = email;
+  document.getElementById('mailSubject').value = '[출고 완료 알림] ' + shipCode + ' / ' + buyer;
+
+  /* 출하 날짜 추출 (SH-YYYYMMDD-NNN 형식) */
+  const parts = shipCode.split('-');
+  if (parts.length >= 3) {
+    const d = parts[1];
+    document.getElementById('mailShipDate').textContent =
+      d.substring(0,4) + '-' + d.substring(4,6) + '-' + d.substring(6,8);
+  }
+  showModal('mailModal');
+}
+
+function sendShipmentMail() {
+  alert('[목업] 메일 발송 처리\n\n실제 구현:\n  POST /api/shipment/shipments/{id}/send-mail/\n  body: { to, cc, subject, body_html }\n\n발송 후 발송 이력이 기록되며 버튼이 "메일 발송 완료" 상태로 전환됩니다.');
+  hideModal('mailModal');
+}
+</script>
+</body>
+</html>

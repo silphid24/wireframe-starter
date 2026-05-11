@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>생산실적현황 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 와이어프레임 안내 */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; background: #1976d2; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #795548; }
+  .api-dummy-note code { background: #fff3cd; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+
+  /* 버튼 */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+
+  /* 요약 카드 */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card .sub { font-size: 10px; color: #aaa; margin-top: 3px; }
+  .summary-card.total   { border-top: 3px solid #333; }
+  .summary-card.done    { border-top: 3px solid #4caf50; }
+  .summary-card.running { border-top: 3px solid #2196f3; }
+  .summary-card.waiting { border-top: 3px solid #ff9800; }
+  .summary-card.defect  { border-top: 3px solid #e53935; }
+
+  /* 필터 바 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 130px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .filter-bar .sep { width: 1px; height: 20px; background: #e0e0e0; }
+
+  /* ================================================
+     공정별 실적 흐름 패널 (핵심 섹션)
+     ================================================ */
+  .process-flow-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .section-header h3 { font-size: 14px; font-weight: 600; }
+  .section-header .section-meta { font-size: 12px; color: #888; }
+
+  .process-flow { display: flex; align-items: stretch; padding: 20px; gap: 0; overflow-x: auto; }
+
+  /* 공정 노드 카드 */
+  .proc-node { flex: 1; min-width: 140px; max-width: 180px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px 14px; position: relative; transition: box-shadow .15s; }
+  .proc-node:hover { box-shadow: 0 2px 8px rgba(0,0,0,.1); border-color: #bbb; }
+  .proc-node.status-done    { border-top: 3px solid #4caf50; }
+  .proc-node.status-running { border-top: 3px solid #2196f3; }
+  .proc-node.status-waiting { border-top: 3px solid #e0e0e0; }
+  .proc-node.status-bio     { border-top: 3px solid #9c27b0; }
+
+  .proc-num { font-size: 10px; color: #bbb; font-weight: 600; margin-bottom: 4px; }
+  .proc-name { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: #333; }
+  .proc-name .bio-tag { font-size: 9px; background: #f3e5f5; color: #7b1fa2; padding: 1px 4px; border-radius: 2px; font-weight: 600; margin-left: 3px; }
+
+  /* 수량 표시 */
+  .proc-qty-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .proc-actual { font-size: 20px; font-weight: 700; line-height: 1; }
+  .proc-actual.done    { color: #2e7d32; }
+  .proc-actual.running { color: #1565c0; }
+  .proc-actual.waiting { color: #bbb; }
+  .proc-actual.bio     { color: #7b1fa2; }
+  .proc-ordered { font-size: 11px; color: #aaa; }
+
+  /* 진행률 바 */
+  .proc-bar-bg { height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .proc-bar-fill { height: 100%; border-radius: 3px; transition: width .3s; }
+  .proc-bar-fill.done    { background: #4caf50; }
+  .proc-bar-fill.running { background: #2196f3; }
+  .proc-bar-fill.waiting { background: #e0e0e0; }
+  .proc-bar-fill.bio     { background: #9c27b0; }
+
+  /* 공정 하단 메타 */
+  .proc-meta { display: flex; justify-content: space-between; font-size: 10px; color: #888; }
+  .proc-rate { font-weight: 700; }
+  .proc-rate.done    { color: #2e7d32; }
+  .proc-rate.running { color: #1565c0; }
+  .proc-rate.waiting { color: #bbb; }
+  .proc-rate.bio     { color: #7b1fa2; }
+
+  /* WO 진행 건수 미니 배지 */
+  .proc-wo-count { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .wo-chip { font-size: 9px; padding: 2px 5px; border-radius: 10px; font-weight: 600; }
+  .wo-chip.done    { background: #e8f5e9; color: #2e7d32; }
+  .wo-chip.running { background: #e3f2fd; color: #1565c0; }
+  .wo-chip.waiting { background: #f5f5f5; color: #999; }
+  .wo-chip.bio     { background: #f3e5f5; color: #7b1fa2; }
+
+  /* 화살표 */
+  .proc-arrow { display: flex; align-items: center; padding: 0 6px; color: #ccc; font-size: 18px; flex-shrink: 0; align-self: center; margin-top: -10px; }
+
+  /* 불량 표시 행 */
+  .proc-defect { font-size: 10px; color: #e53935; margin-top: 6px; padding-top: 6px; border-top: 1px solid #fce4ec; }
+
+  /* ================================================
+     작업지시별 공정 매트릭스 테이블
+     ================================================ */
+  .matrix-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .matrix-scroll { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+  th { padding: 10px 12px; text-align: center; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; border-right: 1px solid #f0f0f0; }
+  th.col-info { text-align: left; min-width: 180px; position: sticky; left: 0; background: #fafafa; z-index: 1; }
+  th.col-rate { min-width: 110px; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f5f5f5; border-right: 1px solid #f0f0f0; vertical-align: middle; text-align: center; }
+  td.col-info { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+  tr:hover td { background: #f8f9ff; }
+  tr:hover td.col-info { background: #f8f9ff; }
+
+  /* 공정 셀 */
+  .cell-done { }
+  .cell-done .cell-icon { font-size: 14px; }
+  .cell-done .cell-qty { font-size: 11px; color: #2e7d32; font-weight: 600; }
+
+  .cell-running { }
+  .cell-running .cell-icon { font-size: 11px; color: #1565c0; font-weight: 600; }
+  .cell-running .cell-qty { font-size: 11px; color: #1565c0; }
+  .cell-running .cell-bar { height: 4px; background: #e3f2fd; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .cell-running .cell-bar-fill { height: 100%; background: #2196f3; border-radius: 2px; }
+
+  .cell-waiting .cell-icon { font-size: 14px; color: #ddd; }
+
+  .cell-bio { }
+  .cell-bio .cell-icon { font-size: 11px; color: #7b1fa2; font-weight: 600; }
+  .cell-bio .cell-qty { font-size: 11px; color: #7b1fa2; }
+  .cell-bio .cell-bar { height: 4px; background: #f3e5f5; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .cell-bio .cell-bar-fill { height: 100%; background: #9c27b0; border-radius: 2px; }
+
+  .cell-na { color: #ddd; font-size: 12px; }
+
+  /* WO 정보 컬럼 */
+  .wo-info { display: flex; flex-direction: column; gap: 2px; }
+  .wo-no { font-size: 11px; color: #1976d2; font-family: monospace; }
+  .wo-item { font-size: 13px; font-weight: 600; }
+  .wo-qty { font-size: 11px; color: #888; }
+
+  /* 이행률 컬럼 */
+  .rate-cell { min-width: 110px; }
+  .rate-wrap { display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .rate-bar-bg { width: 60px; height: 7px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .rate-bar-fill { height: 100%; border-radius: 4px; }
+  .rate-bar-fill.hi  { background: #4caf50; }
+  .rate-bar-fill.mid { background: #2196f3; }
+  .rate-bar-fill.lo  { background: #ff9800; }
+  .rate-bar-fill.zero { background: #e0e0e0; }
+  .rate-pct { font-size: 12px; font-weight: 700; min-width: 38px; text-align: left; }
+  .rate-pct.hi  { color: #2e7d32; }
+  .rate-pct.mid { color: #1565c0; }
+  .rate-pct.lo  { color: #e65100; }
+  .rate-pct.zero { color: #bbb; }
+
+  /* 상태 배지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.bio-hold { background: #f3e5f5; color: #7b1fa2; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>생산실적현황</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn">📊 엑셀 다운로드</button>
+      <button class="btn btn-primary">🔄 새로고침</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 생산실적현황
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          당일(또는 조회기간) 진행 중인 작업지시의 <strong>공정별 실적 처리 현황</strong>을 한눈에 파악하는 모니터링 화면.<br><br>
+          상단 <strong>공정 흐름 패널</strong>: 각 공정별 총 지시수량 대비 실적수량·이행률을 흐름도로 시각화.<br>
+          하단 <strong>작업지시 매트릭스</strong>: WO별로 각 공정 단계에서 얼마나 실적이 입력됐는지 셀 단위로 표시.
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 / 데이터 구조</h5>
+        <p>
+          생산관리 &gt; 생산실적현황<br><br>
+          &bull; <code>work_order</code> — 기준 (작업지시번호, 품목, 지시수량)<br>
+          &bull; <code>work_order_process</code> — 라우팅 공정 단계 (순서, 공정명, 설비)<br>
+          &bull; <code>production_result</code> — 실적 레코드 (공정, 실적수량, 양품, 불량, 시작시각, 완료시각)<br>
+          &bull; <code>fulfillment_rate = 양품수량 / 지시수량 × 100</code><br>
+          &bull; 품질검사 공정은 <code>process_type = "BIO_TEST"</code> 별도 상태 표기
+        </p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <div class="api-dummy-note">
+          ⚠ 더미 (새로 설계 필요) — 백엔드 미연동 상태<br><br>
+          <code>GET /api/production/performance/summary/</code> — 공정별 집계 (상단 흐름 패널용)<br>
+          Parameters: <code>date</code>, <code>item_id</code>, <code>line_id</code><br>
+          Response: process_seq, process_name, process_type, ordered_qty, actual_qty, good_qty, defect_qty, fulfillment_rate, wo_count_total, wo_count_done, wo_count_running, wo_count_waiting<br><br>
+          <code>GET /api/production/performance/matrix/</code> — WO별 공정 매트릭스 (하단 테이블용)<br>
+          Response: work_order_no, item_name, ordered_qty, processes[{seq, name, type, actual_qty, good_qty, defect_qty, status, rate}], overall_rate
+        </div>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><div class="dot"></div><span>실적은 POP 화면에서 공정 완료 시 입력. 공정 완료 전까지는 <strong>진행중</strong> 상태.</span></div>
+        <div class="rule"><div class="dot"></div><span>공정 셀 상태: ✅ 완료 / 진행중(%) / ⬜ 대기 / 🔬 품질검사중(48h) / — 해당없음.</span></div>
+        <div class="rule"><div class="dot"></div><span>이행률 = 양품수량 / 지시수량. 불량은 별도 표시.</span></div>
+        <div class="rule"><div class="dot"></div><span>품질검사 공정은 48h 대기 — 검사 완료 전까지 후속 공정(충진) 진입 불가.</span></div>
+        <div class="rule"><div class="dot"></div><span>공정 집계 패널은 <strong>조회 기간 내 전체 WO를 합산</strong>. 품목/라인 필터 적용 시 해당 WO만 집계.</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><div class="dot"></div><span>공정 흐름 패널: 가로 스크롤 지원 (<code>overflow-x: auto</code>). 공정 수가 라우팅에 따라 달라짐.</span></div>
+        <div class="rule"><div class="dot"></div><span>게이지 바 색상: 100%=초록, 70%이상=파랑, 30~70%=주황, 30% 미만=빨강.</span></div>
+        <div class="rule"><div class="dot"></div><span>매트릭스 컬럼은 <strong>해당 조회 기간에 존재하는 공정 종류</strong>만 동적으로 렌더링.</span></div>
+        <div class="rule"><div class="dot"></div><span>매트릭스 행 클릭 → 해당 WO의 POP 화면 또는 작업지시 상세로 이동.</span></div>
+        <div class="rule"><div class="dot"></div><span>자동 새로고침 주기 설정 권장 (30초~1분). 생산 현장 모니터링 용도.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card total">
+      <div class="label">전체 작업지시</div>
+      <div class="value">5건</div>
+      <div class="sub">오늘 기준 (2026-03-30)</div>
+    </div>
+    <div class="summary-card done">
+      <div class="label">실적완료</div>
+      <div class="value" style="color:#2e7d32;">1건</div>
+      <div class="sub">전 공정 완료</div>
+    </div>
+    <div class="summary-card running">
+      <div class="label">진행중</div>
+      <div class="value" style="color:#1565c0;">3건</div>
+      <div class="sub">공정 실적 입력중</div>
+    </div>
+    <div class="summary-card waiting">
+      <div class="label">검사대기</div>
+      <div class="value" style="color:#e65100;">1건</div>
+      <div class="sub">품질검사 48h 진행중</div>
+    </div>
+    <div class="summary-card defect">
+      <div class="label">오늘 총 불량</div>
+      <div class="value" style="color:#e53935;">340</div>
+      <div class="sub">전체 실적의 2.8%</div>
+    </div>
+  </div>
+
+  <!-- 필터 바 -->
+  <div class="filter-bar">
+    <span class="filter-label">조회일자</span>
+    <input type="date" value="2026-03-30">
+    <div class="sep"></div>
+    <span class="filter-label">품목</span>
+    <select>
+      <option>전체</option>
+      <option>벌크업 가이너 2kg</option>
+      <option>프로틴 음료 250ml</option>
+      <option>베리 프로틴 셰이크 500ml</option>
+      <option>카제인 프로틴 200g</option>
+      <option>프로틴 스프레드 400g</option>
+    </select>
+    <span class="filter-label">생산라인</span>
+    <select>
+      <option>전체</option>
+      <option>라인 A (가이너류)</option>
+      <option>라인 B (음료류)</option>
+      <option>라인 C (잼류)</option>
+    </select>
+    <span class="filter-label">실적상태</span>
+    <select>
+      <option>전체</option>
+      <option>완료</option>
+      <option>진행중</option>
+      <option>대기</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn btn-primary">조회</button>
+    <button class="btn">초기화</button>
+  </div>
+
+  <!-- ================================================
+       공정별 실적 흐름 패널 (핵심)
+       ================================================ -->
+  <div class="process-flow-section">
+    <div class="section-header">
+      <div>
+        <h3>공정별 실적 집계 흐름</h3>
+        <span class="section-meta" style="font-size:11px;color:#888;">각 공정 노드 = 해당 공정을 통과한 총 수량 / 지시 총수량 &nbsp;|&nbsp; 조회기간: 2026-03-30</span>
+      </div>
+    </div>
+    <div class="process-flow">
+
+      <!-- 1. 원료투입 -->
+      <div class="proc-node status-done">
+        <div class="proc-num">공정 01</div>
+        <div class="proc-name">원료투입</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual done">12,300</span>
+          <span class="proc-ordered">/ 12,300</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill done" style="width:100%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate done">100%</span>
+          <span>5 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 5</span>
+        </div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 2. 세척·전처리 -->
+      <div class="proc-node status-done">
+        <div class="proc-num">공정 02</div>
+        <div class="proc-name">세척·전처리</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual done">11,900</span>
+          <span class="proc-ordered">/ 12,300</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill done" style="width:96.7%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate done">96.7%</span>
+          <span>5 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 4</span>
+          <span class="wo-chip running">진행 1</span>
+        </div>
+        <div class="proc-defect">불량 40 (0.3%)</div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 3. 배합·혼합 -->
+      <div class="proc-node status-running">
+        <div class="proc-num">공정 03</div>
+        <div class="proc-name">배합·혼합</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual running">10,900</span>
+          <span class="proc-ordered">/ 11,500</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill running" style="width:88.6%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate running">88.6%</span>
+          <span>4 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 3</span>
+          <span class="wo-chip running">진행 1</span>
+          <span class="wo-chip waiting">대기 1</span>
+        </div>
+        <div class="proc-defect">불량 120 (1.0%)</div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 4. 살균·열처리 -->
+      <div class="proc-node status-running">
+        <div class="proc-num">공정 04</div>
+        <div class="proc-name">살균·열처리</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual running">9,300</span>
+          <span class="proc-ordered">/ 10,800</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill running" style="width:86.1%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate running">86.1%</span>
+          <span>4 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 2</span>
+          <span class="wo-chip running">진행 2</span>
+          <span class="wo-chip waiting">대기 1</span>
+        </div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 5. 품질검사 (특수 공정) -->
+      <div class="proc-node status-bio">
+        <div class="proc-num">공정 05</div>
+        <div class="proc-name">품질검사 <span class="bio-tag">48h</span></div>
+        <div class="proc-qty-row">
+          <span class="proc-actual bio">1,500</span>
+          <span class="proc-ordered">/ 1,500</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill bio" style="width:60%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate bio">60% 경과</span>
+          <span>1 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip bio">검사중 1</span>
+        </div>
+        <div style="font-size:9px;color:#7b1fa2;margin-top:6px;">잔여 19h 12m</div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 6. 충진 -->
+      <div class="proc-node status-running">
+        <div class="proc-num">공정 06</div>
+        <div class="proc-name">충진</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual running">6,400</span>
+          <span class="proc-ordered">/ 9,300</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill running" style="width:68.8%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate running">68.8%</span>
+          <span>3 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 1</span>
+          <span class="wo-chip running">진행 2</span>
+          <span class="wo-chip waiting">대기 1</span>
+        </div>
+        <div class="proc-defect">불량 90 (1.4%)</div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 7. 포장 -->
+      <div class="proc-node status-running">
+        <div class="proc-num">공정 07</div>
+        <div class="proc-name">포장</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual running">4,400</span>
+          <span class="proc-ordered">/ 9,300</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill running" style="width:47.3%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate running">47.3%</span>
+          <span>3 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip done">완료 1</span>
+          <span class="wo-chip running">진행 1</span>
+          <span class="wo-chip waiting">대기 2</span>
+        </div>
+        <div class="proc-defect">불량 90 (2.0%)</div>
+      </div>
+      <div class="proc-arrow">&#8594;</div>
+
+      <!-- 8. 검수 -->
+      <div class="proc-node status-waiting">
+        <div class="proc-num">공정 08</div>
+        <div class="proc-name">검수</div>
+        <div class="proc-qty-row">
+          <span class="proc-actual waiting">0</span>
+          <span class="proc-ordered">/ 9,300</span>
+        </div>
+        <div class="proc-bar-bg"><div class="proc-bar-fill waiting" style="width:0%;"></div></div>
+        <div class="proc-meta">
+          <span class="proc-rate waiting">0%</span>
+          <span>4 WO</span>
+        </div>
+        <div class="proc-wo-count">
+          <span class="wo-chip waiting">대기 4</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================================================
+       작업지시별 공정 실적 매트릭스
+       ================================================ -->
+  <div class="matrix-section">
+    <div class="section-header">
+      <div>
+        <h3>작업지시별 공정 실적 매트릭스</h3>
+        <span class="section-meta" style="font-size:11px;color:#888;">✅ 완료 &nbsp;|&nbsp; % 진행중 &nbsp;|&nbsp; ⬜ 대기 &nbsp;|&nbsp; 🔬 검사중 &nbsp;|&nbsp; — 해당없음</span>
+      </div>
+    </div>
+    <div class="matrix-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-info">작업지시 / 품목</th>
+            <th>① 원료투입</th>
+            <th>② 세척·전처리</th>
+            <th>③ 배합·혼합</th>
+            <th>④ 살균·열처리</th>
+            <th>⑤ 품질검사</th>
+            <th>⑥ 충진</th>
+            <th>⑦ 포장</th>
+            <th>⑧ 검수</th>
+            <th class="col-rate">전체 이행률</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- WO-001: 프로틴 음료 (완료) -->
+          <tr>
+            <td class="col-info">
+              <div class="wo-info">
+                <span class="wo-no">WO-20260330-002</span>
+                <span class="wo-item">프로틴 음료 250ml</span>
+                <span class="wo-qty">지시 5,000 ea</span>
+              </div>
+            </td>
+            <!-- 원료투입 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">5,000</div></td>
+            <!-- 세척 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">4,980</div></td>
+            <!-- 배합 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">4,960</div></td>
+            <!-- 살균 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">4,900</div></td>
+            <!-- 품질검사 해당없음 -->
+            <td class="cell-na">—</td>
+            <!-- 충진 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">4,870</div></td>
+            <!-- 포장 완료 -->
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">4,840</div></td>
+            <!-- 검수 대기 -->
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <!-- 이행률 -->
+            <td class="rate-cell">
+              <div class="rate-wrap">
+                <div class="rate-bar-bg"><div class="rate-bar-fill hi" style="width:97%;"></div></div>
+                <span class="rate-pct hi">97%</span>
+              </div>
+            </td>
+            <td><span class="status-badge in-progress">포장완료</span></td>
+          </tr>
+
+          <!-- WO-002: 베리 프로틴 셰이크 (진행중) -->
+          <tr>
+            <td class="col-info">
+              <div class="wo-info">
+                <span class="wo-no">WO-20260330-003</span>
+                <span class="wo-item">베리 프로틴 셰이크 500ml</span>
+                <span class="wo-qty">지시 2,000 ea</span>
+              </div>
+            </td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">2,000</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,990</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,985</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,980</div></td>
+            <!-- 품질검사 해당없음 -->
+            <td class="cell-na">—</td>
+            <!-- 충진 진행중 -->
+            <td class="cell-running">
+              <div class="cell-icon">91%</div>
+              <div class="cell-qty">1,800 / 1,980</div>
+              <div class="cell-bar"><div class="cell-bar-fill" style="width:91%;"></div></div>
+            </td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="rate-cell">
+              <div class="rate-wrap">
+                <div class="rate-bar-bg"><div class="rate-bar-fill mid" style="width:82%;"></div></div>
+                <span class="rate-pct mid">82%</span>
+              </div>
+            </td>
+            <td><span class="status-badge in-progress">충진중</span></td>
+          </tr>
+
+          <!-- WO-003: 가이너 (진행중) -->
+          <tr>
+            <td class="col-info">
+              <div class="wo-info">
+                <span class="wo-no">WO-20260330-001</span>
+                <span class="wo-item">벌크업 가이너 2kg</span>
+                <span class="wo-qty">지시 3,000 box</span>
+              </div>
+            </td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">3,000</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">2,970</div></td>
+            <!-- 배합 진행중 -->
+            <td class="cell-running">
+              <div class="cell-icon">81%</div>
+              <div class="cell-qty">2,400 / 2,970</div>
+              <div class="cell-bar"><div class="cell-bar-fill" style="width:81%;"></div></div>
+            </td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <!-- 품질검사 해당없음 -->
+            <td class="cell-na">—</td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="rate-cell">
+              <div class="rate-wrap">
+                <div class="rate-bar-bg"><div class="rate-bar-fill lo" style="width:38%;"></div></div>
+                <span class="rate-pct lo">38%</span>
+              </div>
+            </td>
+            <td><span class="status-badge in-progress">배합중</span></td>
+          </tr>
+
+          <!-- WO-004: 카제인 프로틴 (품질검사 대기) -->
+          <tr style="background:#fdf6ff;">
+            <td class="col-info" style="background:#fdf6ff;">
+              <div class="wo-info">
+                <span class="wo-no">WO-20260329-004</span>
+                <span class="wo-item">카제인 프로틴 200g</span>
+                <span class="wo-qty">지시 1,500 box</span>
+              </div>
+            </td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,500</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,490</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,480</div></td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">1,475</div></td>
+            <!-- 품질검사 진행중 -->
+            <td class="cell-bio">
+              <div class="cell-icon">🔬 60%</div>
+              <div class="cell-qty" style="color:#7b1fa2;">1,475 검사중</div>
+              <div class="cell-bar"><div class="cell-bar-fill" style="width:60%;background:#9c27b0;"></div></div>
+            </td>
+            <!-- 충진 품질검사 완료 후 진입 가능 -->
+            <td style="color:#9c27b0;font-size:11px;text-align:center;">🔒 대기<br><span style="font-size:10px;color:#bbb;">검사완료 후</span></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="rate-cell">
+              <div class="rate-wrap">
+                <div class="rate-bar-bg"><div class="rate-bar-fill lo" style="width:28%;background:#9c27b0;"></div></div>
+                <span class="rate-pct" style="color:#7b1fa2;">28%</span>
+              </div>
+            </td>
+            <td><span class="status-badge bio-hold">🔬 검사중</span></td>
+          </tr>
+
+          <!-- WO-005: 프로틴 스프레드 (초기) -->
+          <tr>
+            <td class="col-info">
+              <div class="wo-info">
+                <span class="wo-no">WO-20260330-005</span>
+                <span class="wo-item">프로틴 스프레드 400g</span>
+                <span class="wo-qty">지시 800 ea</span>
+              </div>
+            </td>
+            <td class="cell-done"><div class="cell-icon">✅</div><div class="cell-qty">800</div></td>
+            <!-- 세척 진행중 -->
+            <td class="cell-running">
+              <div class="cell-icon">50%</div>
+              <div class="cell-qty">400 / 800</div>
+              <div class="cell-bar"><div class="cell-bar-fill" style="width:50%;"></div></div>
+            </td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-na">—</td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="cell-waiting"><div class="cell-icon">⬜</div></td>
+            <td class="rate-cell">
+              <div class="rate-wrap">
+                <div class="rate-bar-bg"><div class="rate-bar-fill lo" style="width:12%;"></div></div>
+                <span class="rate-pct lo">12%</span>
+              </div>
+            </td>
+            <td><span class="status-badge in-progress">세척중</span></td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// 향후 확장: 행 클릭 시 작업지시 상세로 이동
+document.querySelectorAll('tbody tr').forEach(function(row) {
+  row.style.cursor = 'pointer';
+  row.addEventListener('click', function() {
+    // navigate to work-order detail
+    // e.g., window.location.href = 'work-order.html?id=...'
+  });
+});
+</script>
+</body>
+</html>

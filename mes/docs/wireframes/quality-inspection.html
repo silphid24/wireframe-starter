@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>품질검사 — 품질검사 | 리빙라이프 MES</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', -apple-system, sans-serif; background: #f5f6fa; color: #333; font-size: 13px; }
+    a { text-decoration: none; color: inherit; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 20px 24px; }
+
+    /* Breadcrumb */
+    .breadcrumb { font-size: 12px; color: #999; margin-bottom: 8px; }
+    .breadcrumb a { color: #1976d2; }
+    .breadcrumb span { margin: 0 4px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+    .page-header h1 { font-size: 20px; font-weight: 700; color: #1a1a2e; }
+
+    /* Wireframe note */
+    .wireframe-note { background: #fffde7; border: 1px solid #f9a825; border-radius: 6px; padding: 9px 14px; margin-bottom: 14px; font-size: 12px; color: #555; }
+    .wireframe-note strong { color: #e65100; }
+
+    /* Dev note */
+    .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+    .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .dev-note-header .icon { font-size: 15px; }
+    .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+    .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+    .dev-note-section.full { grid-column: 1 / -1; }
+    .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+    .dev-note-section p { font-size: 12px; color: #555; line-height: 1.7; }
+    .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+    .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+    .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+    .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+    .api-table .get { background: #2196f3; }
+    .api-table .post { background: #4caf50; }
+    .api-table .patch { background: #ff9800; }
+    .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+    .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; background: #90caf9; margin-top: 6px; flex-shrink: 0; }
+    .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 16px; }
+    .tab-btn { padding: 10px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: #888; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab-btn.active { color: #1976d2; border-bottom-color: #1976d2; font-weight: 600; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Filter bar */
+    .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 14px; }
+    .filter-bar label { font-size: 11px; color: #888; font-weight: 600; white-space: nowrap; }
+    .filter-bar input, .filter-bar select { padding: 5px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 12px; background: #fff; }
+    .filter-sep { width: 1px; height: 20px; background: #e0e0e0; margin: 0 4px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; border: 1px solid #ddd; background: #fff; color: #555; cursor: pointer; }
+    .btn:hover { background: #f5f5f5; }
+    .btn-primary { background: #1976d2; color: #fff; border-color: #1976d2; }
+    .btn-primary:hover { background: #1565c0; }
+    .btn-success { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+    .btn-success:hover { background: #1b5e20; }
+    .btn-danger { background: #c62828; color: #fff; border-color: #c62828; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn-warning { background: #e65100; color: #fff; border-color: #e65100; }
+    .btn-warning:hover { background: #bf360c; }
+    .btn-sm { padding: 3px 10px; font-size: 11px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* KPI cards */
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; }
+    .kpi-card .kpi-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+    .kpi-card .kpi-value { font-size: 22px; font-weight: 700; }
+    .kpi-card.kpi-gray { border-left: 3px solid #9e9e9e; }
+    .kpi-card.kpi-orange { border-left: 3px solid #ff9800; }
+    .kpi-card.kpi-green { border-left: 3px solid #4caf50; }
+    .kpi-card.kpi-red { border-left: 3px solid #e53935; }
+
+    /* Process flow banner */
+    .flow-banner { display: flex; align-items: center; gap: 0; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 16px; margin-bottom: 12px; overflow-x: auto; flex-wrap: wrap; gap: 4px; }
+    .flow-step { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 5px 11px; border-radius: 5px; white-space: nowrap; }
+    .flow-step.fs-done { background: #e8f5e9; color: #2e7d32; }
+    .flow-step.fs-active { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+    .flow-step.fs-wait { background: #f5f5f5; color: #aaa; }
+    .flow-step.fs-pass { background: #e8f5e9; color: #2e7d32; border: 1px dashed #a5d6a7; }
+    .flow-step.fs-fail { background: #ffebee; color: #c62828; border: 1px dashed #ef9a9a; }
+    .flow-arrow { color: #bbb; font-size: 13px; margin: 0 2px; }
+
+    /* Table */
+    .table-wrap { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+    .main-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .main-table th { background: #fafafa; padding: 9px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #888; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .main-table td { padding: 9px 10px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+    .main-table tr:last-child td { border-bottom: none; }
+    .main-table tr:hover td { background: #fafbff; }
+
+    /* Status badges */
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .badge-not-started { background: #f5f5f5; color: #9e9e9e; border: 1px solid #e0e0e0; }
+    .badge-in-progress { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+    .badge-pass { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .badge-fail { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+    .badge-prod { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+
+    /* Timer */
+    .timer-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+    .timer-badge.tb-running { color: #e65100; background: #fff3e0; border: 1px solid #ffe0b2; }
+    .timer-badge.tb-ready { color: #2e7d32; background: #e8f5e9; border: 1px solid #a5d6a7; }
+    .timer-badge.tb-none { color: #bbb; background: #fafafa; border: 1px solid #eee; font-weight: 400; font-style: italic; }
+
+    /* Action cell */
+    .action-cell { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+
+    /* Hint */
+    .hint-text { font-size: 11px; color: #aaa; margin-top: 6px; line-height: 1.5; }
+
+    /* Divider */
+    .section-divider { border: none; border-top: 1px solid #f0f0f0; margin: 12px 0; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 10px; width: 520px; max-width: 95vw; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 15px; font-weight: 600; }
+    .modal-close { background: none; border: none; font-size: 20px; color: #aaa; cursor: pointer; line-height: 1; }
+    .modal-body { padding: 18px 20px; }
+    .modal-footer { padding: 12px 20px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; gap: 8px; }
+    .info-grid { display: grid; grid-template-columns: 110px 1fr; gap: 5px 10px; font-size: 12px; margin-bottom: 14px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px; padding: 10px 12px; }
+    .info-grid .k { color: #888; font-weight: 600; }
+    .info-grid .v { color: #333; font-weight: 500; }
+    .form-group { margin-bottom: 11px; }
+    .form-group label { display: block; font-size: 11px; color: #888; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 7px 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 12px; font-family: inherit; }
+    .form-group textarea { resize: vertical; height: 56px; }
+    .alert-box { border-radius: 5px; padding: 10px 12px; font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.6; }
+    .alert-box.info { background: #e3f2fd; border: 1px solid #90caf9; }
+    .alert-box.warn { background: #fff8e1; border: 1px solid #ffe082; }
+    .alert-box.danger { background: #ffebee; border: 1px solid #ef9a9a; }
+    .alert-box.success { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>📋 와이어프레임 안내</strong> — UI 구조 및 흐름 검토용 목업입니다. 실제 데이터·API 미연동 상태이며, 버튼·모달 동작은 시뮬레이션입니다.
+  </div>
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a href="index.html">MES 화면 목록</a>
+    <span>›</span> 품질관리
+    <span>›</span> 품질검사
+  </div>
+  <div class="page-header">
+    <h1>품질검사 — 품질검사</h1>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? '' : 'none'">
+      <span class="icon">🛠</span> 개발 노트 (클릭하여 펼치기/접기)
+    </div>
+    <div class="dev-note-body">
+
+      <div class="dev-note-section">
+        <h5>화면 목적</h5>
+        <p>포장 공정 진행중인 작업지시 기준 품질검사를 관리합니다. 검사 시작(48h 타이머) → 합격/불량 처리 → LOT 창고 자동 이동까지의 흐름을 지원합니다.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>LOT 창고 이동 흐름</h5>
+        <p>① 생산 완료 → LOT 생성 → <strong>품질창고 자동 입고</strong><br>
+        ② 품질검사 합격 → LOT <strong>출하창고 이동</strong> (출하 가능)<br>
+        ③ 품질검사 불량 → LOT <strong>불량창고 이동</strong> (출하 불가)<br>
+        ④ 출하창고 LOT만 출하지시 생성 가능</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>타이머 규칙</h5>
+        <p>검사 시작 시각 기준 <strong>+48시간 = 완료 예정</strong>. 48h 이후 합격/불량 버튼 활성화. 관리자 권한 시 48h 전 수동 처리 가능. 생산 진행 중(LOT 미생성) 상태에서 검사 시작 가능 — 결과는 WO에 연결 후 LOT 생성 시 자동 적용.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>검사 대상 WO 조건</h5>
+        <p>포장 공정(process_type = '포장') + WO.status = IN_PROGRESS 인 항목만 탭1에 표시. 생산 완료 후 처리된 항목은 탭2(완료 이력)로 이동.</p>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트 <span class="api-dummy-note">더미 — 백엔드 미연동</span></h5>
+        <table class="api-table">
+          <thead><tr><th>Method</th><th>Endpoint</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/mes/quality/microbial/</code></td><td>품질검사 현황 목록. 쿼리: <code>status, date_from, date_to, item_name</code>. WO 포장 공정 기준 필터 포함</td></tr>
+            <tr><td><span class="method post">POST</span></td><td><code>/api/mes/quality/microbial/start/</code></td><td><span class="api-dummy-note">더미</span> 검사 시작. Body: <code>work_order_id, inspector, sample_qty(opt)</code>. 서버에서 started_at 기록, scheduled_complete_at = started_at + 48h</td></tr>
+            <tr><td><span class="method post">POST</span></td><td><code>/api/mes/quality/microbial/{id}/pass/</code></td><td><span class="api-dummy-note">더미</span> 합격 처리. Body: <code>result_note, inspector</code>. 백엔드: LOT.warehouse → 출하창고 자동 변경</td></tr>
+            <tr><td><span class="method post">POST</span></td><td><code>/api/mes/quality/microbial/{id}/fail/</code></td><td><span class="api-dummy-note">더미</span> 불량 처리. Body: <code>fail_reason_code, fail_detail, inspector</code>. 백엔드: LOT.warehouse → 불량창고 자동 변경</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/mes/quality/microbial/history/</code></td><td>완료 이력 목록 (합격+불량). 쿼리: <code>result, date_from, date_to, item_name</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>API 매핑</h5>
+        <div class="rule"><span class="dot"></span><span><strong>검사 상태 필드</strong> → <code>microbial_status</code>: NOT_STARTED / IN_PROGRESS / PASS / FAIL. WO에 1:1 연결</span></div>
+        <div class="rule"><span class="dot"></span><span><strong>잔여 시간 계산</strong> → <code>scheduled_complete_at - NOW()</code> 프론트엔드 계산. 0 이하이면 "완료 가능" 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span><span><strong>합격 버튼 활성화 조건 (AND 2가지):</strong><br>
+          &nbsp;&nbsp;① <code>scheduled_complete_at - NOW() ≤ 0</code> (48h 경과)<br>
+          &nbsp;&nbsp;② 품질창고에 해당 WO의 LOT가 존재 — <code>GET /api/inventory/stock/quality-warehouse/?work_order_id={id}</code> 로 확인, <code>lot_exists: true</code> 일 때만 활성화<br>
+          &nbsp;&nbsp;→ LOT 미생성(생산 미완료) 상태에서는 합격 버튼 비활성 유지</span></div>
+        <div class="rule"><span class="dot"></span><span><strong>LOT 창고 이동</strong> → pass/fail API 호출 시 백엔드가 자동 처리. 별도 창고이동 API 불필요. 이동 결과는 재고관리 화면에 반영</span></div>
+        <div class="rule"><span class="dot"></span><span><strong>생산 중 검사</strong> → LOT 미생성 상태에서 검사 시작 가능. 검사 결과 WO에 저장 → 생산 완료 시 LOT 생성 + 창고 이동 일괄 처리</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab-btn active" onclick="switchTab('tab-current', 0)">검사 현황</div>
+    <div class="tab-btn" onclick="switchTab('tab-history', 1)">완료 이력</div>
+  </div>
+
+  <!-- ==============================
+       TAB 1: 검사 현황
+       ============================== -->
+  <div id="tab-current" class="tab-content active">
+
+    <!-- 업무 흐름 배너 -->
+    <div class="flow-banner">
+      <div class="flow-step fs-done">📦 포장 WO 진행</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step fs-active">🔬 품질검사 시작</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step fs-wait">⏱ 48h 대기</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step fs-wait">✅ 생산 완료 + LOT 생성</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step fs-wait">🏭 품질창고 입고</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step fs-pass">🚚 출하창고</div>
+      <span style="font-size:10px;color:#bbb;margin:0 4px;">/</span>
+      <div class="flow-step fs-fail">⛔ 불량창고</div>
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-bar">
+      <label>검사일</label>
+      <input type="date" value="2026-04-01">
+      <span style="font-size:12px;color:#aaa;">~</span>
+      <input type="date" value="2026-04-15">
+      <div class="filter-sep"></div>
+      <label>품목명</label>
+      <input type="text" placeholder="품목명 검색..." style="width:140px;">
+      <div class="filter-sep"></div>
+      <label>검사상태</label>
+      <select>
+        <option>전체</option>
+        <option>미시작</option>
+        <option>진행중</option>
+      </select>
+      <button class="btn btn-primary btn-sm">🔍 조회</button>
+    </div>
+
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi-card kpi-gray">
+        <div class="kpi-label">미시작</div>
+        <div class="kpi-value" style="color:#9e9e9e;">1</div>
+      </div>
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-label">진행중</div>
+        <div class="kpi-value" style="color:#e65100;">2</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">오늘 합격</div>
+        <div class="kpi-value" style="color:#2e7d32;">0</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">오늘 불량</div>
+        <div class="kpi-value" style="color:#c62828;">0</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <table class="main-table">
+        <thead>
+          <tr>
+            <th>작업지시번호</th>
+            <th>품목코드</th>
+            <th>품목명</th>
+            <th>생산수량</th>
+            <th>포장 시작</th>
+            <th>검사상태</th>
+            <th>검사 시작</th>
+            <th>완료 예정</th>
+            <th>잔여시간</th>
+            <th>처리</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <!-- Row 1: 진행중 + 48h 경과 + 품질창고 LOT 존재 → 처리 가능 -->
+          <tr>
+            <td style="font-weight:600;">WO-20260401-001</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-001</td>
+            <td>리빙 프로틴 세트</td>
+            <td>420 EA</td>
+            <td style="font-size:11px;color:#666;">04-01 08:00</td>
+            <td><span class="badge badge-in-progress">진행중</span></td>
+            <td style="font-size:11px;color:#555;">04-01 08:15</td>
+            <td style="font-size:11px;color:#555;">04-03 08:15</td>
+            <td>
+              <span class="timer-badge tb-ready">✔ 완료 가능</span><br>
+              <span style="font-size:10px;color:#2e7d32;font-weight:600;">📦 품질창고 LOT 확인됨</span>
+            </td>
+            <td>
+              <div class="action-cell">
+                <button class="btn btn-success btn-sm" onclick="openModal('passModal','WO-20260401-001','리빙 프로틴 세트','420 EA','04-01 08:15','04-03 08:15','LOT-20260401-001','420')">✔ 합격</button>
+                <button class="btn btn-danger btn-sm" onclick="openModal('failModal','WO-20260401-001','리빙 프로틴 세트','420 EA')">✘ 불량</button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Row 2: 진행중 + 48h 미경과 → 버튼 비활성 -->
+          <tr>
+            <td style="font-weight:600;">WO-20260401-002</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-001</td>
+            <td>리빙 프로틴 세트</td>
+            <td>380 EA</td>
+            <td style="font-size:11px;color:#666;">04-01 10:00</td>
+            <td><span class="badge badge-in-progress">진행중</span></td>
+            <td style="font-size:11px;color:#555;">04-01 10:22</td>
+            <td style="font-size:11px;color:#555;">04-03 10:22</td>
+            <td><span class="timer-badge tb-running">⏱ 38h 14m</span></td>
+            <td>
+              <div class="action-cell">
+                <button class="btn btn-success btn-sm" disabled>✔ 합격</button>
+                <button class="btn btn-danger btn-sm" disabled>✘ 불량</button>
+                <span style="font-size:10px;color:#aaa;">48h 대기중</span>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Row 3: 미시작 -->
+          <tr>
+            <td style="font-weight:600;">WO-20260401-003</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-002</td>
+            <td>리빙도시락 (나물)</td>
+            <td>250 EA</td>
+            <td style="font-size:11px;color:#666;">04-01 13:00</td>
+            <td><span class="badge badge-not-started">미시작</span></td>
+            <td style="color:#ccc;">—</td>
+            <td style="color:#ccc;">—</td>
+            <td><span class="timer-badge tb-none">검사 전</span></td>
+            <td>
+              <div class="action-cell">
+                <button class="btn btn-warning btn-sm" onclick="openModal('startModal','WO-20260401-003','리빙도시락 (나물)','250 EA')">▶ 시작</button>
+              </div>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+    <p class="hint-text">※ 포장 공정 진행중인 작업지시만 표시됩니다. 합격 버튼 활성화 조건: ① 검사 시작 후 48시간 경과 AND ② 품질창고에 해당 WO의 LOT 존재 확인. 생산 미완료(LOT 미생성) 상태에서는 48h 경과 후에도 합격 버튼이 비활성 유지됩니다.</p>
+
+  </div><!-- /tab-current -->
+
+
+  <!-- ==============================
+       TAB 2: 완료 이력
+       ============================== -->
+  <div id="tab-history" class="tab-content">
+
+    <div class="filter-bar">
+      <label>기간</label>
+      <input type="date" value="2026-03-01">
+      <span style="font-size:12px;color:#aaa;">~</span>
+      <input type="date" value="2026-04-15">
+      <div class="filter-sep"></div>
+      <label>결과</label>
+      <select>
+        <option>전체</option>
+        <option>합격</option>
+        <option>불량</option>
+      </select>
+      <div class="filter-sep"></div>
+      <label>품목명</label>
+      <input type="text" placeholder="품목명 검색..." style="width:140px;">
+      <button class="btn btn-primary btn-sm">🔍 조회</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="main-table">
+        <thead>
+          <tr>
+            <th>처리일시</th>
+            <th>작업지시번호</th>
+            <th>품목코드</th>
+            <th>품목명</th>
+            <th>생산수량</th>
+            <th>검사 시작</th>
+            <th>검사 완료</th>
+            <th>결과</th>
+            <th>LOT번호</th>
+            <th>창고 이동 결과</th>
+            <th>처리자</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-size:11px;color:#555;">04-01 09:10</td>
+            <td style="font-weight:600;font-size:11px;">WO-20260331-001</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-001</td>
+            <td>리빙 프로틴 세트</td>
+            <td>500 EA</td>
+            <td style="font-size:11px;color:#666;">03-29 10:00</td>
+            <td style="font-size:11px;color:#666;">03-31 10:00</td>
+            <td><span class="badge badge-pass">✔ 합격</span></td>
+            <td style="font-size:11px;font-weight:600;">LOT-20260331-001</td>
+            <td style="font-size:11px;font-weight:600;color:#2e7d32;">품질창고 → 출하창고</td>
+            <td style="color:#888;font-size:11px;">김품질</td>
+          </tr>
+          <tr>
+            <td style="font-size:11px;color:#555;">04-01 14:30</td>
+            <td style="font-weight:600;font-size:11px;">WO-20260331-002</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-002</td>
+            <td>리빙도시락 (나물)</td>
+            <td>300 EA</td>
+            <td style="font-size:11px;color:#666;">03-29 14:00</td>
+            <td style="font-size:11px;color:#666;">03-31 14:00</td>
+            <td><span class="badge badge-fail">✘ 불량</span></td>
+            <td style="font-size:11px;font-weight:600;">LOT-20260331-002</td>
+            <td style="font-size:11px;font-weight:600;color:#c62828;">품질창고 → 불량창고</td>
+            <td style="color:#888;font-size:11px;">김품질</td>
+          </tr>
+          <tr>
+            <td style="font-size:11px;color:#555;">03-30 11:00</td>
+            <td style="font-weight:600;font-size:11px;">WO-20260328-001</td>
+            <td style="color:#999;font-size:11px;">ITEM-FG-001</td>
+            <td>리빙 프로틴 세트</td>
+            <td>480 EA</td>
+            <td style="font-size:11px;color:#666;">03-26 09:00</td>
+            <td style="font-size:11px;color:#666;">03-28 09:00</td>
+            <td><span class="badge badge-pass">✔ 합격</span></td>
+            <td style="font-size:11px;font-weight:600;">LOT-20260328-001</td>
+            <td style="font-size:11px;font-weight:600;color:#2e7d32;">품질창고 → 출하창고</td>
+            <td style="color:#888;font-size:11px;">이검사</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint-text">※ 합격 처리된 LOT는 출하창고에서 출하지시 생성이 가능합니다. 불량 LOT는 출하 불가 상태입니다.</p>
+
+  </div><!-- /tab-history -->
+
+</div><!-- /container -->
+
+
+<!-- ==============================
+     MODALS
+     ============================== -->
+
+<!-- 검사 시작 Modal -->
+<div class="modal-overlay" id="startModal" onclick="if(event.target===this)closeModal('startModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔬 품질검사 시작</h3>
+      <button class="modal-close" onclick="closeModal('startModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <span class="k">작업지시</span><span class="v" id="s-wo">—</span>
+        <span class="k">품목명</span><span class="v" id="s-item">—</span>
+        <span class="k">생산수량</span><span class="v" id="s-qty">—</span>
+        <span class="k">검사 시작(예정)</span><span class="v" style="color:#1976d2;font-weight:700;">지금 (현재 시각 기준)</span>
+        <span class="k">완료 예정</span><span class="v" style="color:#e65100;font-weight:700;">현재 시각 + 48시간</span>
+      </div>
+      <div class="alert-box info">
+        ℹ️ 검사를 시작하면 현재 시각부터 48시간 타이머가 시작됩니다.<br>
+        <span style="font-size:11px;">생산이 완료되어 LOT가 생성되면 이 검사 결과가 자동으로 연결됩니다.</span>
+      </div>
+      <div class="form-group">
+        <label>검사 담당자</label>
+        <select>
+          <option>김품질</option>
+          <option>이검사</option>
+          <option>박관리</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>샘플 수량 <span style="color:#aaa;font-weight:400;">(선택)</span></label>
+        <input type="text" placeholder="예: 3개">
+      </div>
+      <div class="form-group">
+        <label>비고 <span style="color:#aaa;font-weight:400;">(선택)</span></label>
+        <textarea placeholder="검사 관련 특이사항 입력..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('startModal')">취소</button>
+      <button class="btn btn-warning" onclick="alert('품질검사가 시작되었습니다. (더미)\nPOST /api/mes/quality/microbial/start/');closeModal('startModal')">▶ 검사 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- 합격 처리 Modal -->
+<div class="modal-overlay" id="passModal" onclick="if(event.target===this)closeModal('passModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✔ 합격 처리</h3>
+      <button class="modal-close" onclick="closeModal('passModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <span class="k">작업지시</span><span class="v" id="p-wo">—</span>
+        <span class="k">품목명</span><span class="v" id="p-item">—</span>
+        <span class="k">생산수량</span><span class="v" id="p-qty">—</span>
+        <span class="k">검사 기간</span><span class="v" id="p-period">—</span>
+      </div>
+      <!-- 품질창고 LOT 존재 확인 (합격 버튼 활성화 전제 조건) -->
+      <div class="alert-box success" id="p-lot-check">
+        📦 <strong>품질창고 LOT 확인:</strong>
+        <span style="background:#2e7d32;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;margin:0 4px;" id="p-lot-no">LOT-20260401-001</span>
+        수량 <strong id="p-lot-qty">420 EA</strong> — 품질창고 재고 확인됨 ✔<br>
+        <span style="font-size:11px;color:#1b5e20;">합격 처리 시 이 LOT가 <strong>출하창고</strong>로 자동 이동됩니다.</span>
+      </div>
+      <!-- 이동 창고 표시 (라우팅 output_warehouse 자동 참조) -->
+      <div style="background:#f3e5f5;border:1px solid #ce93d8;border-radius:6px;padding:9px 13px;margin-bottom:12px;font-size:12px;color:#6a1b9a;">
+        📂 이동 대상 창고 (라우팅 설정값): <strong>출하창고</strong>
+        <span style="font-size:10px;color:#aaa;margin-left:6px;">RoutingProcess.output_warehouse</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="form-group">
+        <label>검사 결과 메모 <span style="color:#aaa;font-weight:400;">(선택)</span></label>
+        <textarea placeholder="이상 없음, 기준치 이내 등..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>처리 담당자</label>
+        <select>
+          <option>김품질</option>
+          <option>이검사</option>
+          <option>박관리</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('passModal')">취소</button>
+      <button class="btn btn-success" onclick="alert('합격 처리 완료.\nLOT-20260401-001 → 출하창고 이동됩니다. (더미)\nPOST /api/mes/quality/microbial/{id}/pass/');closeModal('passModal')">✔ 합격 확정</button>
+    </div>
+  </div>
+</div>
+
+<!-- 불량 처리 Modal -->
+<div class="modal-overlay" id="failModal" onclick="if(event.target===this)closeModal('failModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✘ 불량 처리</h3>
+      <button class="modal-close" onclick="closeModal('failModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <span class="k">작업지시</span><span class="v" id="f-wo">—</span>
+        <span class="k">품목명</span><span class="v" id="f-item">—</span>
+        <span class="k">생산수량</span><span class="v" id="f-qty">—</span>
+      </div>
+      <div class="alert-box danger">
+        ⛔ 불량 처리 시 LOT가 <strong>품질창고 → 불량창고</strong>로 이동되며 출하가 불가능한 상태로 전환됩니다.<br>
+        <span style="font-size:11px;">이 작업은 되돌릴 수 없습니다. 신중하게 처리하세요.</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="form-group">
+        <label>불량 사유 <span style="color:#e53935;">*</span></label>
+        <select style="margin-bottom:6px;">
+          <option value="">사유 선택...</option>
+          <option>일반세균수 초과</option>
+          <option>대장균군 검출</option>
+          <option>황색포도상구균 검출</option>
+          <option>살모넬라 검출</option>
+          <option>기타</option>
+        </select>
+        <textarea placeholder="상세 사유 입력..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>처리 담당자</label>
+        <select>
+          <option>김품질</option>
+          <option>이검사</option>
+          <option>박관리</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('failModal')">취소</button>
+      <button class="btn btn-danger" onclick="alert('불량 처리 완료.\nLOT → 불량창고 이동됩니다. (더미)\nPOST /api/mes/quality/microbial/{id}/fail/');closeModal('failModal')">✘ 불량 확정</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  function switchTab(id, idx) {
+    document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
+    document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  }
+
+  function openModal(modalId, wo, item, qty, start, end, lotNo, lotQty) {
+    document.getElementById(modalId).classList.add('show');
+    var prefix = modalId === 'startModal' ? 's' : modalId === 'passModal' ? 'p' : 'f';
+    var setVal = function(id, val) { var el = document.getElementById(id); if (el && val) el.textContent = val; };
+    setVal(prefix + '-wo', wo);
+    setVal(prefix + '-item', item);
+    setVal(prefix + '-qty', qty);
+    if (modalId === 'passModal') {
+      if (start && end) setVal('p-period', start + ' ~ ' + end + ' (48h)');
+      if (lotNo) setVal('p-lot-no', lotNo);
+      if (lotQty) setVal('p-lot-qty', lotQty + ' EA');
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+</script>
+</body>
+</html>

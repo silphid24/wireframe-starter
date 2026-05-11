@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프린터관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 160px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #43a047; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.inactive { background: #f5f5f5; color: #888; }
+  .status-badge.direct { background: #e3f2fd; color: #1565c0; }
+  .status-badge.queue { background: #fff3e0; color: #e65100; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Connection Card */
+  .connection-card { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 16px; text-align: center; }
+  .connection-card .conn-label { font-size: 11px; color: #888; margin-bottom: 6px; }
+  .connection-card .conn-value { font-size: 16px; font-weight: 700; font-family: monospace; }
+  .connection-card .conn-hint { font-size: 10px; color: #bbb; margin-top: 4px; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="breadcrumb"><a href="index.html">MDM</a> &gt; 라벨바코드설정 &gt; 프린터관리</div>
+  <div class="page-header">
+    <h1>프린터관리</h1>
+    <button class="btn btn-primary">+ 프린터 등록</button>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 프린터관리
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          라벨 인쇄에 사용하는 <strong>Zebra 프린터</strong>를 관리하는 화면.<br>
+          IP 직접 전송 방식과 큐 기반 인쇄 방식 중 택1.<br>
+          코드 자동생성: <code>PRT-0001</code> (AutoGenerateCodeMixin)
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p>
+          <code>/masterdata/printers</code><br>
+          인쇄 방식: IP 주소 설정 &rarr; 직접 TCP 전송 / queue_id 설정 &rarr; 큐 저장<br>
+          기본 포트: 9100 (Zebra 표준)
+        </p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>프린터 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/printers/</code></td><td>ip_address(icontains) 필터</td></tr>
+            <tr><td>프린터 생성</td><td><span class="method post">POST</span></td><td><code>/api/masterdata/printers/</code></td><td>코드 자동생성 PRT-0001</td></tr>
+            <tr><td>프린터 조회</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/printers/{id}</code></td><td>단일 조회</td></tr>
+            <tr><td>프린터 수정</td><td><span class="method put">PUT</span></td><td><code>/api/masterdata/printers/{id}</code></td><td>부분 수정 지원</td></tr>
+            <tr><td>프린터 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/masterdata/printers/{id}</code></td><td>Soft Delete</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>ip_address</strong>가 있으면 직접 전송 (TCP 소켓), <strong>queue_id</strong>만 있으면 큐 저장</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>ip_address와 queue_id 중 하나 이상은 반드시 입력되어야 인쇄 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>기본 포트 9100 (Zebra 표준) &mdash; 변경 가능</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>인쇄 방식 배지 표시: IP 설정 &rarr; "직접전송" (파란색), queue_id만 &rarr; "큐" (주황색)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>IP 주소 입력 시 포트 필드 활성화, queue_id만 입력 시 포트 비활성화 고려</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>프린터 코드(PRT-xxxx)는 자동생성 &mdash; 읽기 전용 표시</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: 프린터 목록 / 프린터 등록 -->
+  <div class="tabs">
+    <div class="tab active">프린터 목록 <span class="count">5</span></div>
+    <div class="tab">프린터 등록</div>
+  </div>
+
+  <!-- ===== 탭1: 프린터 목록 (조회/관리) ===== -->
+  <div id="tab-list">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">프린터코드</span>
+      <input type="text" placeholder="PRT-0001">
+      <span class="filter-label">프린터명</span>
+      <input type="text" placeholder="검색">
+      <span class="filter-label">IP주소</span>
+      <input type="text" placeholder="192.168...">
+      <span class="filter-label">사용여부</span>
+      <select>
+        <option>전체</option>
+        <option selected>사용</option>
+        <option>미사용</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <!-- Split: 테이블 + 상세 -->
+    <div class="split-layout">
+      <!-- 좌측: 프린터 목록 -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>프린터 목록</h3>
+          <span style="font-size:12px; color:#888;">5건</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>프린터코드</th>
+              <th>프린터명</th>
+              <th>IP 주소</th>
+              <th>포트</th>
+              <th>큐 ID</th>
+              <th>인쇄방식</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><strong>PRT-0001</strong></td>
+              <td>생산라인 1호기</td>
+              <td style="font-family:monospace;">192.168.1.101</td>
+              <td>9100</td>
+              <td>&mdash;</td>
+              <td><span class="status-badge direct">직접전송</span></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>PRT-0002</strong></td>
+              <td>생산라인 2호기</td>
+              <td style="font-family:monospace;">192.168.1.102</td>
+              <td>9100</td>
+              <td>&mdash;</td>
+              <td><span class="status-badge direct">직접전송</span></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>PRT-0003</strong></td>
+              <td>포장라인 프린터</td>
+              <td style="font-family:monospace;">192.168.1.201</td>
+              <td>9100</td>
+              <td>&mdash;</td>
+              <td><span class="status-badge direct">직접전송</span></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>PRT-0004</strong></td>
+              <td>출하장 프린터</td>
+              <td>&mdash;</td>
+              <td>&mdash;</td>
+              <td style="font-family:monospace;">QUEUE-SHIP</td>
+              <td><span class="status-badge queue">큐</span></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr>
+              <td><strong>PRT-0005</strong></td>
+              <td>사무실 예비</td>
+              <td style="font-family:monospace;">192.168.0.50</td>
+              <td>9100</td>
+              <td>&mdash;</td>
+              <td><span class="status-badge direct">직접전송</span></td>
+              <td><span class="status-badge inactive">미사용</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 우측: 상세 패널 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>생산라인 1호기</h3>
+          <div class="sub">PRT-0001 &middot; <span class="status-badge direct">직접전송</span></div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">프린터코드</span><span class="value">PRT-0001</span>
+            <span class="label">프린터명</span><span class="value">생산라인 1호기</span>
+            <span class="label">사용여부</span><span class="value"><span class="status-badge active">사용</span></span>
+          </div>
+        </div>
+
+        <!-- 연결 정보 -->
+        <div class="detail-section">
+          <h4>연결 정보</h4>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="connection-card">
+              <div class="conn-label">IP 주소</div>
+              <div class="conn-value">192.168.1.101</div>
+              <div class="conn-hint">직접 TCP 전송</div>
+            </div>
+            <div class="connection-card">
+              <div class="conn-label">포트</div>
+              <div class="conn-value">9100</div>
+              <div class="conn-hint">Zebra 표준 포트</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 큐 정보 (이 프린터는 미사용) -->
+        <div class="detail-section">
+          <h4>큐 정보</h4>
+          <div class="info-grid">
+            <span class="label">큐 ID</span><span class="value" style="color:#bbb;">&mdash; (미설정)</span>
+          </div>
+          <p style="font-size:11px; color:#999; margin-top:8px;">
+            IP 주소가 설정되어 직접전송 방식으로 동작합니다.
+          </p>
+        </div>
+
+        <!-- 비고 -->
+        <div class="detail-section">
+          <h4>비고</h4>
+          <p style="font-size:12px; color:#666; line-height:1.6;">
+            생산라인 1번 전용 라벨 프린터. Zebra ZT411 모델.
+          </p>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="detail-section" style="display:flex; gap:8px;">
+          <button class="btn btn-primary" style="flex:1;">수정</button>
+          <button class="btn btn-danger">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 프린터 등록 (아래에 별도 섹션) ===== -->
+  <div class="section-divider"></div>
+  <div class="section-divider-label">&#9660; 탭 2: 프린터 등록 화면</div>
+
+  <div id="tab-register">
+    <div class="form-section">
+      <h3>프린터 등록</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>프린터명 <span class="required">*</span></label>
+          <input type="text" placeholder="프린터명 입력">
+        </div>
+        <div class="form-group">
+          <label>프린터코드</label>
+          <input type="text" value="PRT-0006" disabled style="background:#f5f5f5; color:#888;">
+          <span class="hint">자동 생성</span>
+        </div>
+
+        <div class="form-group">
+          <label>IP 주소</label>
+          <input type="text" placeholder="192.168.1.xxx">
+          <span class="hint">직접전송 시 필수. 입력하면 TCP 소켓으로 ZPL 전송</span>
+        </div>
+        <div class="form-group">
+          <label>포트</label>
+          <input type="number" value="9100">
+          <span class="hint">Zebra 표준 포트 9100</span>
+        </div>
+
+        <div class="form-group">
+          <label>큐 ID</label>
+          <input type="text" placeholder="QUEUE-xxx">
+          <span class="hint">큐 방식 인쇄 시 사용. IP 주소 미설정 시 큐에 저장</span>
+        </div>
+        <div class="form-group">
+          <label>사용여부 <span class="required">*</span></label>
+          <select>
+            <option selected>사용</option>
+            <option>미사용</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>비고</label>
+          <textarea placeholder="프린터에 대한 메모 (설치 위치, 모델명 등)"></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn">취소</button>
+        <button class="btn btn-success">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px; text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+</body>
+</html>

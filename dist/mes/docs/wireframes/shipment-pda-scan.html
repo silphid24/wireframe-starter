@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출고 처리 (모바일) - 리빙라이프 MES 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1500px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+  .breadcrumb a:hover { color: #333; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 24px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .dev-note-section .rule .dot.blue { background: #1976d2; }
+  .dev-note-section .rule .dot.orange { background: #e65100; }
+  .dev-note-section .rule .dot.green { background: #2e7d32; }
+  .dev-note-section .rule .dot.red { background: #c62828; }
+  .dev-note-section .rule .dot.purple { background: #7b1fa2; }
+  .api-dummy-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #795548; }
+  .api-dummy-note code { background: #fff3cd; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .api-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .api-table th { background: #37474f; color: #fff; padding: 6px 10px; text-align: left; font-weight: 600; }
+  .api-table td { padding: 6px 10px; border-bottom: 1px solid #f0f0f0; color: #555; vertical-align: top; }
+  .api-table tr:last-child td { border-bottom: none; }
+  .api-table td code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 10px; }
+  .api-table .method { font-weight: 700; font-family: monospace; color: #1565c0; }
+  .api-table .g-row td { background: #f8f9ff; font-weight: 700; color: #333; font-size: 11px; }
+
+  /* ===================================================
+     모바일 데모 레이아웃
+  =================================================== */
+  .demo-area { display: flex; gap: 28px; align-items: flex-start; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .phone-label { font-size: 12px; color: #888; font-weight: 600; }
+  .phone-label .state-num { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #546e7a; color: #fff; font-size: 10px; font-weight: 700; margin-right: 4px; }
+
+  .phone-frame {
+    width: 370px;
+    background: #1a1a1a;
+    border-radius: 44px;
+    padding: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3), inset 0 0 0 2px #333;
+    flex-shrink: 0;
+  }
+  .phone-notch { width: 100px; height: 24px; background: #1a1a1a; border-radius: 12px; margin: 0 auto 10px; }
+  .phone-screen { background: #f0f2f5; border-radius: 30px; overflow: hidden; }
+
+  /* ===== 앱 공통 스타일 ===== */
+  .app-header {
+    background: #1976d2; color: #fff;
+    padding: 13px 14px 11px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .app-header .back-btn { font-size: 18px; opacity: 0.85; cursor: pointer; }
+  .app-header h2 { font-size: 16px; font-weight: 700; flex: 1; }
+  .app-header .header-sub { font-size: 11px; opacity: 0.75; font-family: monospace; }
+  .app-header .icon-btn {
+    font-size: 18px; opacity: 0.85; cursor: pointer;
+    background: rgba(255,255,255,0.15); border: none; color: #fff;
+    width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* 단계 표시 (스텝바) */
+  .step-bar { background: #1565c0; padding: 9px 14px; display: flex; align-items: center; }
+  .step-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
+  .step-item::after {
+    content: ''; position: absolute; top: 10px; right: -50%; width: 100%; height: 2px;
+    background: rgba(255,255,255,0.3); z-index: 0;
+  }
+  .step-item:last-child::after { display: none; }
+  .step-circle {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.6);
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+  .step-circle.active { background: #fff; color: #1565c0; border-color: #fff; }
+  .step-circle.done { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .step-label { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 500; }
+  .step-label.active { color: #fff; font-weight: 700; }
+  .step-item::after.done { background: rgba(76,175,80,0.6); }
+
+  /* 앱 본문 */
+  .app-body { padding: 12px 12px 16px; }
+
+  /* 검색 바 */
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1.5px solid #e0e0e0;
+    border-radius: 10px; padding: 9px 12px; margin-bottom: 12px;
+  }
+  .search-bar .s-icon { font-size: 15px; color: #aaa; }
+  .search-bar input { flex: 1; border: none; outline: none; font-size: 13px; color: #333; background: transparent; }
+  .search-bar input::placeholder { color: #bbb; font-size: 12px; }
+
+  /* 출하지시 목록 카드 */
+  .shi-card {
+    background: #fff; border-radius: 12px; padding: 12px 13px; margin-bottom: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border-left: 3px solid #e0e0e0;
+    cursor: pointer;
+  }
+  .shi-card.confirmed { border-left-color: #1565c0; }
+  .shi-card.instructed { border-left-color: #9e9e9e; }
+  .shi-card .sc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .shi-card .sc-num { font-size: 12px; font-weight: 700; font-family: monospace; color: #1565c0; }
+  .shi-card .sc-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; }
+  .sc-badge.confirmed { background: #e3f2fd; color: #1565c0; }
+  .sc-badge.instructed { background: #f5f5f5; color: #666; }
+  .shi-card .sc-company { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 3px; }
+  .shi-card .sc-addr { font-size: 11px; color: #888; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shi-card .sc-meta { display: flex; gap: 8px; align-items: center; }
+  .sc-meta-item { font-size: 10px; color: #999; display: flex; align-items: center; gap: 3px; }
+  .sc-meta-item .dot { width: 3px; height: 3px; border-radius: 50%; background: #ddd; }
+
+  /* 출하지시 정보 카드 (State 2) */
+  .shi-info-card {
+    background: #fff; border-radius: 12px; padding: 12px 13px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .sic-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .sic-num { font-size: 12px; font-weight: 700; font-family: monospace; color: #1565c0; }
+  .sic-company { font-size: 14px; font-weight: 700; color: #333; margin-bottom: 6px; }
+  .sic-addr-row { display: flex; align-items: flex-start; gap: 5px; }
+  .sic-addr-row .addr-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .sic-addr-text { flex: 1; }
+  .sic-addr-text .addr-name { font-size: 12px; font-weight: 600; color: #333; }
+  .sic-addr-text .addr-detail { font-size: 11px; color: #888; line-height: 1.5; margin-top: 1px; }
+  .edit-addr-btn {
+    font-size: 11px; padding: 4px 9px; background: #fff; border: 1px solid #c5cae9;
+    border-radius: 6px; color: #1565c0; cursor: pointer; font-weight: 600;
+    display: flex; align-items: center; gap: 3px; flex-shrink: 0;
+  }
+
+  /* 섹션 카드 */
+  .sec-card { background: #fff; border-radius: 12px; padding: 12px 13px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .sec-title { font-size: 12px; font-weight: 700; color: #444; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .sec-title .snum {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 19px; height: 19px; border-radius: 50%;
+    background: #1976d2; color: #fff; font-size: 10px; font-weight: 700;
+  }
+  .sec-title .snum.done { background: #4caf50; }
+  .sec-title .cnt-badge { margin-left: auto; background: #1976d2; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+  .sec-title .cnt-badge.all-done { background: #4caf50; }
+
+  /* 품목 행 (스캔 진행 현황) */
+  .item-scan-list { display: flex; flex-direction: column; gap: 6px; }
+  .item-scan-row {
+    display: flex; align-items: center; gap: 8px;
+    border-radius: 8px; padding: 8px 10px;
+    border: 1px solid #e0e0e0; background: #fafafa;
+  }
+  .item-scan-row.done { background: #f0fdf4; border-color: #a5d6a7; }
+  .item-scan-row.scanning { background: #e3f2fd; border-color: #90caf9; }
+  .item-scan-row .isr-icon { font-size: 16px; flex-shrink: 0; }
+  .item-scan-row .isr-info { flex: 1; min-width: 0; }
+  .item-scan-row .isr-name { font-size: 12px; font-weight: 600; color: #333; }
+  .item-scan-row .isr-spec { font-size: 10px; color: #999; margin-top: 1px; }
+  .item-scan-row .isr-qty { text-align: right; flex-shrink: 0; }
+  .item-scan-row .isr-qty .qty-val { font-size: 12px; font-weight: 700; }
+  .item-scan-row .isr-qty .qty-val.done { color: #2e7d32; }
+  .item-scan-row .isr-qty .qty-val.scanning { color: #1565c0; }
+  .item-scan-row .isr-qty .qty-val.pending { color: #999; }
+  .item-scan-row .isr-qty .qty-lbl { font-size: 9px; color: #aaa; text-align: right; }
+  /* 진행률 바 */
+  .scan-progress { height: 4px; background: #e0e0e0; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .scan-progress .sp-fill { height: 100%; border-radius: 2px; background: #4caf50; }
+  .scan-progress .sp-fill.partial { background: #42a5f5; }
+
+  /* 스캔 입력 */
+  .scan-input-row {
+    display: flex; align-items: center; gap: 8px;
+    background: #e8f4ff; border: 2px solid #90caf9;
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    animation: pulse-border 2s infinite;
+  }
+  @keyframes pulse-border { 0%,100% { border-color: #90caf9; } 50% { border-color: #1976d2; } }
+  .scan-input-row .scan-icon { font-size: 18px; }
+  .scan-input-row input {
+    flex: 1; border: none; background: transparent;
+    font-size: 13px; outline: none; font-family: monospace; color: #333;
+  }
+  .scan-input-row input::placeholder { color: #aaa; font-family: 'Pretendard', sans-serif; font-size: 12px; }
+
+  /* 스캔된 LOT 목록 */
+  .lot-list { display: flex; flex-direction: column; gap: 6px; }
+  .lot-row {
+    display: flex; align-items: center; gap: 8px;
+    background: #f8f9ff; border: 1px solid #dde1f5;
+    border-radius: 8px; padding: 7px 10px;
+  }
+  .lot-row .lr-icon { font-size: 14px; flex-shrink: 0; }
+  .lot-row .lr-info { flex: 1; min-width: 0; }
+  .lot-row .lr-name { font-size: 11px; font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lot-row .lr-meta { font-size: 10px; color: #888; margin-top: 1px; font-family: monospace; }
+  .lot-row .lr-qty { font-size: 11px; font-weight: 700; color: #1976d2; white-space: nowrap; }
+
+  /* 팔레트 / 낱개 수량 입력 (일괄) */
+  .pallet-bulk { background: #fff8e7; border: 1px solid #ffe0a3; border-radius: 10px; padding: 12px 13px; }
+  .pallet-bulk .pb-hint { font-size: 11px; color: #6d4c41; margin-bottom: 10px; line-height: 1.5; }
+  .pallet-bulk .pb-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pallet-bulk .pb-grp { display: flex; flex-direction: column; gap: 4px; }
+  .pallet-bulk .pb-grp label { font-size: 11px; color: #5d4037; font-weight: 700; }
+  .pallet-bulk .pb-grp .pb-input-wrap { position: relative; }
+  .pallet-bulk .pb-grp input { width: 100%; padding: 12px 38px 12px 12px; border: 2px solid #ffcc80; border-radius: 8px; font-size: 18px; text-align: right; font-family: monospace; background: #fff; font-weight: 700; color: #5d4037; }
+  .pallet-bulk .pb-grp input:focus { border-color: #ff9800; outline: none; box-shadow: 0 0 0 3px rgba(255,152,0,0.15); }
+  .pallet-bulk .pb-grp .pb-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #8d6e63; font-weight: 600; pointer-events: none; }
+  .pallet-bulk .pb-summary { margin-top: 10px; padding: 8px 12px; background: #fff3e0; border-radius: 6px; font-size: 12px; color: #6d4c41; text-align: center; font-weight: 700; }
+  .pallet-bulk .pb-summary strong { color: #ef6c00; font-size: 14px; margin: 0 2px; }
+
+  /* 출고 완료 버튼 */
+  .outgoing-btn {
+    width: 100%; padding: 14px;
+    background: #7b1fa2; color: #fff;
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; margin-top: 4px;
+  }
+  .outgoing-btn:disabled { background: #c5cae9; color: #9fa8da; cursor: not-allowed; }
+  .outgoing-btn.ready { background: #2e7d32; }
+
+  /* 완료 화면 */
+  .success-card { background: #fff; border-radius: 12px; padding: 20px 14px; text-align: center; box-shadow: 0 1px 5px rgba(0,0,0,0.06); margin-bottom: 10px; }
+  .success-icon { font-size: 48px; margin-bottom: 10px; }
+  .success-title { font-size: 17px; font-weight: 700; color: #2e7d32; margin-bottom: 4px; }
+  .success-sub { font-size: 11px; color: #888; margin-bottom: 14px; line-height: 1.5; }
+  .success-detail { background: #f0fdf4; border: 1px solid #a5d6a7; border-radius: 10px; padding: 10px 12px; text-align: left; margin-bottom: 14px; }
+  .sd-row { display: flex; justify-content: space-between; font-size: 11px; padding: 5px 0; border-bottom: 1px solid #e8f5e9; }
+  .sd-row:last-child { border-bottom: none; }
+  .sd-label { color: #666; }
+  .sd-val { font-weight: 600; color: #333; }
+  .sd-val.lot-val { font-family: monospace; color: #1976d2; }
+  .next-btn { width: 100%; padding: 13px; background: #1976d2; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  /* 안내 힌트 */
+  .scan-hint { font-size: 11px; color: #aaa; text-align: center; padding: 6px 0 4px; }
+  .all-scanned-banner {
+    background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px;
+    padding: 8px 11px; font-size: 12px; color: #2e7d32; font-weight: 600;
+    text-align: center; margin-bottom: 10px;
+  }
+
+  /* 섹션 구분자 */
+  .sec-divider { height: 1px; background: #eeeeee; margin: 10px 0; }
+
+  /* ===================================================
+     배송지 수정 바텀 시트 (side 표현)
+  =================================================== */
+  .bottom-sheet-wrap { margin-top: 20px; }
+  .bottom-sheet {
+    max-width: 370px; background: #fff; border-radius: 20px 20px 0 0;
+    padding: 18px; border: 1px solid #e0e0e0;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+  }
+  .sheet-handle { width: 36px; height: 4px; background: #e0e0e0; border-radius: 2px; margin: 0 auto 14px; }
+  .sheet-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .form-group label { font-size: 11px; font-weight: 600; color: #555; }
+  .form-group input, .form-group textarea {
+    padding: 9px 11px; border: 1.5px solid #e0e0e0; border-radius: 8px;
+    font-size: 13px; font-family: inherit; color: #333; outline: none;
+  }
+  .form-group input:focus, .form-group textarea:focus { border-color: #1976d2; }
+  .form-group textarea { height: 60px; resize: none; line-height: 1.5; }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .sheet-save { flex: 2; padding: 13px; background: #1976d2; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sheet-cancel { flex: 1; padding: 13px; background: #fff; color: #888; border: 1px solid #ddd; border-radius: 10px; font-size: 13px; cursor: pointer; }
+
+  /* ===================================================
+     사이드 노트
+  =================================================== */
+  .side-notes { flex: 1; min-width: 260px; max-width: 360px; }
+  .note-box { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .note-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid #f0f0f0; }
+  .note-box p, .note-box li { font-size: 12px; color: #555; line-height: 1.7; }
+  .note-box ul { padding-left: 16px; }
+  .flow-step { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #f5f5f5; }
+  .flow-step:last-child { border-bottom: none; }
+  .fs-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #1976d2; color: #fff; font-size: 10px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .fs-text { font-size: 12px; color: #555; line-height: 1.6; }
+  .fs-text strong { color: #333; }
+
+  /* 상태 설명 */
+  .state-row { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .state-chip { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 10px; min-width: 72px; text-align: center; }
+  .s-pending { background: #f5f5f5; color: #888; }
+  .s-scanning { background: #e3f2fd; color: #1565c0; }
+  .s-done { background: #e8f5e9; color: #2e7d32; }
+  .s-error { background: #ffebee; color: #c62828; }
+  .barcode-example { font-family: monospace; font-size: 12px; letter-spacing: 2px; background: #f5f5f5; border-radius: 5px; padding: 5px 9px; color: #333; display: inline-block; margin-top: 3px; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- 브레드크럼 + 제목 -->
+  <div class="breadcrumb"><a href="index.html">MES 와이어프레임</a> &rsaquo; 출하관리 &rsaquo; 출고 처리 (모바일)</div>
+  <div class="page-header">
+    <h1>출고 처리 (모바일)</h1>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>&#9432; 와이어프레임 안내</strong> — 이 화면은 PDA/모바일 기기 전용입니다. 실제 구현 시 Android WebView 앱 또는 PWA로 제공될 예정입니다. 3가지 상태(State)를 나란히 표시합니다.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- =============================================
+       모바일 데모 영역
+  ============================================= -->
+  <div class="demo-area">
+
+    <!-- ── State 1: 출하지시 선택 ── -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="state-num">1</span> 출하지시 선택</div>
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="app-header">
+            <h2>출고 처리</h2>
+            <button class="icon-btn">&#128269;</button>
+          </div>
+          <div class="app-body">
+            <!-- 검색 -->
+            <div class="search-bar">
+              <span class="s-icon">&#128269;</span>
+              <input type="text" placeholder="출하번호 검색 (SH-...)">
+            </div>
+
+            <!-- 출하지시 목록 -->
+            <div class="shi-card confirmed">
+              <div class="sc-top">
+                <span class="sc-num">SH-20260417-003</span>
+                <span class="sc-badge confirmed">출하확정</span>
+              </div>
+              <div class="sc-company">&#127968; (주)대한유통</div>
+              <div class="sc-addr">&#128205; 본사 창고 — 경기도 성남시 분당구 판교로 123</div>
+              <div class="sc-meta">
+                <span class="sc-meta-item">&#128230; 품목 3종</span>
+                <span class="sc-meta-item"><span class="dot"></span>2026-04-17 출하예정</span>
+              </div>
+            </div>
+
+            <div class="shi-card confirmed">
+              <div class="sc-top">
+                <span class="sc-num">SH-20260417-004</span>
+                <span class="sc-badge confirmed">출하확정</span>
+              </div>
+              <div class="sc-company">&#127968; BB식품마트</div>
+              <div class="sc-addr">&#128205; 물류창고 — 경기도 고양시 덕양구 화중로 45</div>
+              <div class="sc-meta">
+                <span class="sc-meta-item">&#128230; 품목 5종</span>
+                <span class="sc-meta-item"><span class="dot"></span>2026-04-17 출하예정</span>
+              </div>
+            </div>
+
+            <div class="shi-card instructed">
+              <div class="sc-top">
+                <span class="sc-num">SH-20260418-001</span>
+                <span class="sc-badge instructed">출하지시</span>
+              </div>
+              <div class="sc-company">&#127968; (주)한국식자재</div>
+              <div class="sc-addr">&#128205; 직납 현장 — 서울시 강서구 방화동 159</div>
+              <div class="sc-meta">
+                <span class="sc-meta-item">&#128230; 품목 2종</span>
+                <span class="sc-meta-item"><span class="dot"></span>2026-04-18 출하예정</span>
+              </div>
+            </div>
+
+            <div class="scan-hint">확정된 출하지시를 탭하여 스캔을 시작하세요</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── State 2: LOT 스캔 진행 ── -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="state-num">2</span> LOT 스캔 진행</div>
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="app-header">
+            <span class="back-btn">&#8592;</span>
+            <h2>출고 처리</h2>
+            <span class="header-sub">SH-20260417-003</span>
+          </div>
+          <!-- 단계 표시 -->
+          <div class="step-bar">
+            <div class="step-item">
+              <div class="step-circle done">&#10003;</div>
+              <div class="step-label">지시</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle done">&#10003;</div>
+              <div class="step-label">확정</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle active">3</div>
+              <div class="step-label active">출고</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle">4</div>
+              <div class="step-label">배송</div>
+            </div>
+          </div>
+
+          <div class="app-body">
+            <!-- 출하지시 정보 -->
+            <div class="shi-info-card">
+              <div class="sic-header">
+                <span class="sic-num">SH-20260417-003</span>
+                <button class="edit-addr-btn">&#9998; 배송지 수정</button>
+              </div>
+              <div class="sic-company">&#127968; (주)대한유통</div>
+              <div class="sic-addr-row">
+                <span class="addr-icon">&#128205;</span>
+                <div class="sic-addr-text">
+                  <div class="addr-name">본사 창고</div>
+                  <div class="addr-detail">경기도 성남시 분당구 판교로 123<br>담당: 박입고 (010-1234-5678)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 품목별 스캔 현황 -->
+            <div class="sec-card">
+              <div class="sec-title">
+                <span class="snum done">&#10003;</span> 품목 스캔 현황
+                <span class="cnt-badge">2 / 3</span>
+              </div>
+              <div class="item-scan-list">
+                <!-- 완료 -->
+                <div class="item-scan-row done">
+                  <span class="isr-icon">&#10003;&#65039;</span>
+                  <div class="isr-info">
+                    <div class="isr-name">프로틴 음료 1L</div>
+                    <div class="isr-spec">FIN-001 &middot; 박스</div>
+                    <div class="scan-progress"><div class="sp-fill" style="width:100%"></div></div>
+                  </div>
+                  <div class="isr-qty">
+                    <div class="qty-val done">48 / 48</div>
+                    <div class="qty-lbl">스캔완료</div>
+                  </div>
+                </div>
+                <!-- 스캔 중 -->
+                <div class="item-scan-row scanning">
+                  <span class="isr-icon">&#128247;</span>
+                  <div class="isr-info">
+                    <div class="isr-name">프로틴 스프레드 250g</div>
+                    <div class="isr-spec">FIN-003 &middot; 박스</div>
+                    <div class="scan-progress"><div class="sp-fill partial" style="width:67%"></div></div>
+                  </div>
+                  <div class="isr-qty">
+                    <div class="qty-val scanning">8 / 12</div>
+                    <div class="qty-lbl">스캔중</div>
+                  </div>
+                </div>
+                <!-- 미스캔 -->
+                <div class="item-scan-row">
+                  <span class="isr-icon">&#9633;</span>
+                  <div class="isr-info">
+                    <div class="isr-name">단백질 소스 500g</div>
+                    <div class="isr-spec">FIN-005 &middot; 박스</div>
+                    <div class="scan-progress"><div class="sp-fill" style="width:0%"></div></div>
+                  </div>
+                  <div class="isr-qty">
+                    <div class="qty-val pending">0 / 24</div>
+                    <div class="qty-lbl">미스캔</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 스캔 입력 -->
+            <div class="scan-input-row">
+              <span class="scan-icon">&#128247;</span>
+              <input type="text" placeholder="LOT 바코드를 스캔하세요" autofocus>
+            </div>
+
+            <!-- 스캔된 LOT 목록 -->
+            <div class="sec-card">
+              <div class="sec-title">
+                <span class="snum">&#10003;</span> 스캔 완료 LOT
+                <span class="cnt-badge">3</span>
+              </div>
+              <div class="lot-list">
+                <div class="lot-row">
+                  <span class="lr-icon">&#128230;</span>
+                  <div class="lr-info">
+                    <div class="lr-name">프로틴 음료 1L</div>
+                    <div class="lr-meta">LOT-20260415-012</div>
+                  </div>
+                  <span class="lr-qty">24박스</span>
+                </div>
+                <div class="lot-row">
+                  <span class="lr-icon">&#128230;</span>
+                  <div class="lr-info">
+                    <div class="lr-name">프로틴 음료 1L</div>
+                    <div class="lr-meta">LOT-20260416-003</div>
+                  </div>
+                  <span class="lr-qty">24박스</span>
+                </div>
+                <div class="lot-row">
+                  <span class="lr-icon">&#128230;</span>
+                  <div class="lr-info">
+                    <div class="lr-name">프로틴 스프레드 250g</div>
+                    <div class="lr-meta">LOT-20260416-007</div>
+                  </div>
+                  <span class="lr-qty">8박스</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 팔레트 / 낱개 수량 (일괄 최종 입력) -->
+            <div class="sec-card">
+              <div class="sec-title">
+                <span class="snum">&#128230;</span> 팔레트 / 낱개 수량
+                <span class="cnt-badge" style="background:#ff9800;">일괄 입력</span>
+              </div>
+              <div class="pallet-bulk">
+                <div class="pb-hint">출하 전체에 대한 팔레트 수와 낱개(박스) 수를 입력하세요. <strong>품목·LOT별 분리 입력 불필요</strong>.</div>
+                <div class="pb-inputs">
+                  <div class="pb-grp">
+                    <label>팔레트 수</label>
+                    <div class="pb-input-wrap">
+                      <input type="number" id="bulkPallet" value="3" min="0" oninput="updateBulkSummary()">
+                      <span class="pb-unit">PL</span>
+                    </div>
+                  </div>
+                  <div class="pb-grp">
+                    <label>낱개 수</label>
+                    <div class="pb-input-wrap">
+                      <input type="number" id="bulkUnit" value="12" min="0" oninput="updateBulkSummary()">
+                      <span class="pb-unit">박스</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pb-summary">
+                  합계 &nbsp; <strong id="bulkPalletSum">3</strong> 팔레트 &nbsp;+&nbsp; <strong id="bulkUnitSum">12</strong> 낱개
+                </div>
+              </div>
+            </div>
+
+            <button class="outgoing-btn" disabled>출고 완료 처리</button>
+            <div class="scan-hint">미스캔 품목이 있습니다 (단백질 소스 500g) — 스캔 + 팔레트/낱개 입력 완료 후 활성화</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── State 3: 출고 완료 ── -->
+    <div class="phone-wrap">
+      <div class="phone-label"><span class="state-num">3</span> 출고 완료</div>
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="app-header">
+            <h2>출고 처리</h2>
+          </div>
+          <div class="step-bar">
+            <div class="step-item">
+              <div class="step-circle done">&#10003;</div>
+              <div class="step-label">지시</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle done">&#10003;</div>
+              <div class="step-label">확정</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle done">&#10003;</div>
+              <div class="step-label active">출고</div>
+            </div>
+            <div class="step-item">
+              <div class="step-circle">4</div>
+              <div class="step-label">배송</div>
+            </div>
+          </div>
+          <div class="app-body">
+            <div class="success-card">
+              <div class="success-icon">&#9989;</div>
+              <div class="success-title">출고 완료</div>
+              <div class="success-sub">모든 품목의 LOT 스캔이 완료되었습니다.<br>거래명세표 출력이 가능합니다.</div>
+              <div class="success-detail">
+                <div class="sd-row"><span class="sd-label">출하번호</span><span class="sd-val lot-val">SH-20260417-003</span></div>
+                <div class="sd-row"><span class="sd-label">업체</span><span class="sd-val">(주)대한유통</span></div>
+                <div class="sd-row"><span class="sd-label">배송지</span><span class="sd-val">본사 창고</span></div>
+                <div class="sd-row"><span class="sd-label">처리 품목</span><span class="sd-val">3종</span></div>
+                <div class="sd-row"><span class="sd-label">스캔 LOT 수</span><span class="sd-val">5건</span></div>
+                <div class="sd-row" style="background:#fff8e7;margin:4px -4px;padding:6px 8px;border-radius:4px;border:1px solid #ffe0a3;"><span class="sd-label" style="color:#5d4037;">팔레트 수</span><span class="sd-val" style="color:#ef6c00;">3 PL</span></div>
+                <div class="sd-row" style="background:#fff8e7;margin:0 -4px 4px;padding:6px 8px;border-radius:4px;border:1px solid #ffe0a3;border-top:none;"><span class="sd-label" style="color:#5d4037;">낱개 수</span><span class="sd-val" style="color:#ef6c00;">12 박스</span></div>
+                <div class="sd-row"><span class="sd-label">처리 시각</span><span class="sd-val">2026-04-17 14:32</span></div>
+              </div>
+              <button class="next-btn">&#8592; 목록으로</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 사이드 노트 ── -->
+    <div class="side-notes">
+      <div class="note-box">
+        <h4>&#127775; 처리 흐름</h4>
+        <div class="flow-step">
+          <span class="fs-num">1</span>
+          <div class="fs-text"><strong>출하지시 선택</strong><br>출하확정 상태 목록에서 처리할 건 탭</div>
+        </div>
+        <div class="flow-step">
+          <span class="fs-num">2</span>
+          <div class="fs-text"><strong>배송지 확인 (선택)</strong><br>배송지 정보 확인 후 필요 시 수정 버튼 탭</div>
+        </div>
+        <div class="flow-step">
+          <span class="fs-num">3</span>
+          <div class="fs-text"><strong>LOT 바코드 스캔</strong><br>제품에 부착된 LOT 스티커 바코드 스캔. 품목별 진행률 실시간 표시</div>
+        </div>
+        <div class="flow-step">
+          <span class="fs-num">4</span>
+          <div class="fs-text"><strong>팔레트/낱개 수량 일괄 입력</strong><br>출하 전체에 대한 팔레트(PL) 수와 낱개(박스) 수를 1세트로 입력. 출하현황 메일 발송에 사용됨</div>
+        </div>
+        <div class="flow-step">
+          <span class="fs-num">5</span>
+          <div class="fs-text"><strong>출고 완료 처리</strong><br>스캔 + 팔레트/낱개 입력 완료 시 버튼 활성화 → 탭하여 출고 완료. 단계가 <strong>출고완료</strong>로 변경</div>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <h4>&#127991;&#65039; 스캔 상태 설명</h4>
+        <div class="state-row"><span class="state-chip s-pending">미스캔</span><span style="font-size:12px;color:#555;">아직 스캔되지 않은 품목</span></div>
+        <div class="state-row"><span class="state-chip s-scanning">스캔중</span><span style="font-size:12px;color:#555;">일부 LOT만 스캔된 상태</span></div>
+        <div class="state-row"><span class="state-chip s-done">완료</span><span style="font-size:12px;color:#555;">해당 품목 전량 스캔 완료</span></div>
+        <div class="state-row"><span class="state-chip s-error">오류</span><span style="font-size:12px;color:#555;">출하지시 외 품목 or 중복 스캔</span></div>
+      </div>
+
+      <div class="note-box">
+        <h4>&#128248; LOT 바코드 형식</h4>
+        <p style="margin-bottom:6px;">제품 라벨에 인쇄되는 LOT 번호 형식:</p>
+        <div class="barcode-example">LOT-20260417-012</div>
+        <p style="margin-top:8px;font-size:11px;color:#888;">형식: <code>LOT-YYYYMMDD-순번(3자리)</code><br>생산일자 기준으로 생성됩니다.</p>
+      </div>
+
+      <div class="note-box">
+        <h4>&#9998; 배송지 수정 바텀 시트</h4>
+        <p style="font-size:12px;color:#555;margin-bottom:10px;">아래는 "배송지 수정" 버튼 탭 시 표시되는 바텀 시트 모달입니다.</p>
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">&#128205; 배송지 수정</div>
+          <div class="form-group">
+            <label>배송처명 <span style="color:#e53935">*</span></label>
+            <input type="text" value="본사 창고">
+          </div>
+          <div class="form-group">
+            <label>배송 주소 <span style="color:#e53935">*</span></label>
+            <textarea>경기도 성남시 분당구 판교로 123 대한식품 본사</textarea>
+          </div>
+          <div class="form-group">
+            <label>담당자</label>
+            <input type="text" value="박입고">
+          </div>
+          <div class="form-group">
+            <label>연락처</label>
+            <input type="text" value="010-1234-5678">
+          </div>
+          <div class="sheet-actions">
+            <button class="sheet-cancel">취소</button>
+            <button class="sheet-save">&#10003; 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- /demo-area -->
+
+</div>
+<script>
+  // 팔레트/낱개 일괄 입력 합계 자동 갱신 (목업)
+  function updateBulkSummary() {
+    var pallet = parseInt(document.getElementById('bulkPallet').value || '0', 10);
+    var unit   = parseInt(document.getElementById('bulkUnit').value || '0', 10);
+    document.getElementById('bulkPalletSum').textContent = pallet;
+    document.getElementById('bulkUnitSum').textContent   = unit;
+  }
+</script>
+</body>
+</html>

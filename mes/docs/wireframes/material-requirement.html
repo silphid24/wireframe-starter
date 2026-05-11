@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소요자재 현재고 조회 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  /* ── Layout ── */
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* ── Buttons ── */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #c62828; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-warning { background: #ff9800; color: #fff; border-color: #ff9800; }
+  .btn-warning:hover { background: #f57c00; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── Wireframe Note ── */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* ── Dev Note ── */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-header .toggle { margin-left: auto; font-size: 11px; opacity: .7; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .dev-note-body.collapsed { display: none; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; color: #c62828; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #f3e5f5; border: 1px solid #e1bee7; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #6a1b9a; }
+
+  /* ── 품목 입력 섹션 ── */
+  .input-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .input-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .input-section-header h3 { font-size: 14px; font-weight: 600; }
+  .input-section-body { padding: 20px; }
+
+  /* 품목 입력 테이블 */
+  .item-input-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .item-input-table th { padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  .item-input-table td { padding: 6px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  .item-input-table tr:last-child td { border-bottom: none; }
+
+  .item-select-wrap { display: flex; gap: 6px; align-items: center; }
+  .item-select-wrap select { flex: 1; padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .item-code-tag { font-size: 10px; color: #888; background: #f5f5f5; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+  .qty-input { width: 100%; padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; text-align: right; }
+  .unit-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .row-del-btn { background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; padding: 4px; line-height: 1; }
+  .row-del-btn:hover { color: #e53935; }
+  .row-num { font-size: 12px; color: #bbb; text-align: center; }
+
+  .add-row-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px dashed #bbb; border-radius: 6px; font-size: 12px; color: #666; cursor: pointer; background: #fff; transition: all .12s; }
+  .add-row-btn:hover { border-color: #333; color: #333; background: #f8f8f8; }
+
+  .input-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid #eee; margin-top: 4px; }
+
+  /* 연동 소스 배지 */
+  .src-badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .src-badge.sales { background: #e3f2fd; color: #1565c0; }
+  .src-badge.plan { background: #ede7f6; color: #5e35b1; }
+  .src-badge.manual { background: #f5f5f5; color: #666; }
+
+  /* ── 요약 카드 ── */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: all .12s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .sc-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .summary-card .sc-info .sc-val { font-size: 22px; font-weight: 700; }
+  .summary-card .sc-info .sc-label { font-size: 11px; color: #888; margin-top: 2px; }
+  .summary-card.all .sc-icon { background: #eceff1; }
+  .summary-card.ok .sc-icon { background: #e8f5e9; }
+  .summary-card.warn .sc-icon { background: #fff3e0; }
+  .summary-card.danger .sc-icon { background: #ffebee; }
+  .summary-card.pending .sc-icon { background: #f3e5f5; }
+
+  /* ── 결과 섹션 ── */
+  .result-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .result-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; flex-wrap: wrap; gap: 10px; }
+  .result-header h3 { font-size: 14px; font-weight: 600; }
+
+  .filter-bar { display: flex; gap: 8px; align-items: center; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 160px; }
+  .filter-chip { padding: 4px 12px; border-radius: 14px; font-size: 11px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .1s; white-space: nowrap; }
+  .filter-chip:hover { border-color: #999; }
+  .filter-chip.active { border-color: transparent; font-weight: 600; }
+  .filter-chip.fc-all.active { background: #333; color: #fff; }
+  .filter-chip.fc-ok.active { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+  .filter-chip.fc-warn.active { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+  .filter-chip.fc-danger.active { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+
+  /* ── 결과 테이블 ── */
+  .req-table { width: 100%; border-collapse: collapse; }
+  .req-table th { padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+  .req-table th.amount { text-align: right; }
+  .req-table td { padding: 10px 12px; font-size: 12px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  .req-table tr:hover td { background: #f8f9ff; }
+  .req-table tr.selected td { background: #e8eaf6; }
+  .req-table .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 품목 그룹 헤더 행 */
+  .group-header td { background: #f5f5f5; font-weight: 600; font-size: 12px; color: #555; padding: 8px 12px; border-top: 2px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; }
+  .group-header td:first-child { padding-left: 16px; }
+
+  /* 재고 수준 바 */
+  .stock-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .stock-bar { flex: 1; height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; min-width: 60px; }
+  .stock-bar .fill { height: 100%; border-radius: 3px; }
+  .stock-bar .fill.ok { background: #4caf50; }
+  .stock-bar .fill.warn { background: #ff9800; }
+  .stock-bar .fill.danger { background: #e53935; }
+  .stock-bar .fill.over { background: #1976d2; }
+
+  /* 상태 배지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .status-badge.ok { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.warn { background: #fff3e0; color: #e65100; }
+  .status-badge.danger { background: #ffebee; color: #c62828; }
+  .status-badge.ordered { background: #e3f2fd; color: #1565c0; }
+
+  /* 발주예정 태그 */
+  .order-tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #e3f2fd; color: #1565c0; margin-left: 4px; }
+
+  /* 하단 액션 바 */
+  .table-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; }
+  .table-actions .sel-info { font-size: 12px; color: #666; }
+  .table-actions .sel-info strong { color: #333; }
+
+  /* ── 우측 상세 패널 (슬라이드) ── */
+  .page-body { display: grid; grid-template-columns: 1fr; gap: 16px; transition: grid-template-columns .2s; }
+  .page-body.with-panel { grid-template-columns: 1fr 340px; }
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 14px 16px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: flex-start; justify-content: space-between; }
+  .detail-panel-header h3 { font-size: 14px; font-weight: 600; }
+  .detail-panel-header .sub { font-size: 11px; color: #888; margin-top: 2px; }
+  .panel-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #bbb; }
+  .panel-close:hover { color: #555; }
+  .panel-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .panel-section:last-child { border-bottom: none; }
+  .panel-section h4 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .info-grid { display: grid; grid-template-columns: 80px 1fr; gap: 6px 8px; font-size: 12px; }
+  .info-grid .lbl { color: #888; }
+  .info-grid .val { font-weight: 500; }
+
+  /* LOT 카드 */
+  .lot-mini { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 4px; font-size: 12px; }
+  .lot-mini .lot-no { font-weight: 600; color: #333; }
+  .lot-mini .lot-date { font-size: 11px; color: #888; }
+  .lot-mini .lot-qty { font-weight: 700; color: #1976d2; }
+
+  /* 입고 예정 */
+  .incoming-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid #e3f2fd; border-radius: 6px; margin-bottom: 4px; background: #f8fdff; font-size: 12px; }
+  .incoming-item .inc-date { color: #1565c0; font-weight: 600; }
+  .incoming-item .inc-qty { font-weight: 700; color: #1976d2; }
+
+  /* 사용처 태그 */
+  .used-in { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .used-tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; background: #ede7f6; color: #5e35b1; }
+
+  /* 발주 의뢰 블록 */
+  .order-block { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 14px; }
+  .order-block p { font-size: 12px; color: #555; margin-bottom: 10px; line-height: 1.5; }
+
+  /* ── 공백 상태 ── */
+  .empty-result { padding: 60px 20px; text-align: center; color: #bbb; }
+  .empty-result .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-result p { font-size: 13px; line-height: 1.8; }
+
+  /* ── CB ── */
+  .cb { width: 15px; height: 15px; cursor: pointer; accent-color: #333; }
+
+  /* ── 연동 출처 안내 ── */
+  .source-notice { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 12px; color: #2e7d32; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 자재관리</div>
+      <h1>소요자재 현재고 조회</h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" onclick="loadFromSalesOrder()">수주에서 불러오기</button>
+      <button class="btn" onclick="loadFromPlan()">생산계획에서 불러오기</button>
+    </div>
+  </div>
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header" onclick="toggleDevNote()">
+      <span class="icon">&#128736;</span>
+      프론트엔드 개발 가이드 &mdash; 소요자재 현재고 조회
+      <span class="toggle" id="devArrow">▲ 접기</span>
+    </div>
+    <div class="dev-note-body" id="devBody">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>품목 + 수량을 입력하면 BOM을 역산하여 <strong>소요자재 목록</strong>과 <strong>현재고</strong>를 즉시 비교해주는 조회 전용 화면.<br>
+          수주 등록·생산계획 수립 전 자재 수급 가능 여부를 사전 확인하는 데 사용.<br>
+          부족 자재를 선택하여 발주 의뢰로 연결 가능.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/material/requirement-check</code><br>
+          입력: <code>[{ item_id, quantity }]</code> 배열<br>
+          BOM 기준 소요 계산: <code>소요량 = BOM_qty_per_unit × input_quantity</code><br>
+          동일 자재를 여러 품목에서 사용하는 경우 <strong>합산</strong> 후 현재고와 비교<br>
+          재고상태: OK (현재고 ≥ 소요량) / WARN (0 &lt; 현재고 &lt; 소요량) / DANGER (현재고 = 0 또는 &lt; 50%)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span><span>동일 자재가 복수 품목에 투입되는 경우 <strong>소요량을 합산</strong>하여 단일 행으로 표시. 사용처 컬럼에 품목 태그 나열.</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span><span>입고 예정 재고는 <strong>현재고와 별도 표시</strong>. "입고 후 충족 가능" 여부를 추가 안내.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>발주 의뢰는 구매관리(발주관리) 화면과 연동. 부족분을 기본값으로 발주수량에 채움.</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span><span>수주/생산계획 화면에서 "소요자재 확인" 버튼 클릭 시 해당 품목 목록이 자동으로 채워진 상태로 이 화면 진입.</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>품목 추가/삭제는 동적 DOM 조작. 품목 변경 시 단위 자동 갱신.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>"조회" 클릭 → BOM 소요 계산 API 호출 → 결과 테이블 렌더링. 로딩 스피너 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>자재 행 클릭 → 우측 상세 패널 (LOT 목록, 입고 예정, 사용처, 발주 의뢰).</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span><span>URL 쿼리 파라미터 <code>?source=sales_order&id=SO-xxx</code> 로 진입 시 자동 품목 로드.</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <div class="api-dummy-note">
+          <strong>&#128204; 더미 (새로 설계 필요)</strong> — 백엔드 API 미확정.<br><br>
+          <strong>POST</strong> <code>/api/material/requirement-check</code>
+          — body: <code>{ items: [{ item_id, quantity }] }</code>
+          → BOM 기반 소요자재 + 현재고 비교 결과 반환<br>
+          <strong>GET</strong> <code>/api/material/stocks/{material_id}/lots</code>
+          — 해당 자재 LOT 목록 (우측 패널용)<br>
+          <strong>GET</strong> <code>/api/purchase/orders/incoming?material_id={id}</code>
+          — 입고 예정 발주 목록<br>
+          <strong>POST</strong> <code>/api/purchase/orders/</code>
+          — 발주 의뢰 생성 (부족 자재 발주)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 품목 입력 섹션 ── -->
+  <div class="input-section">
+    <div class="input-section-header">
+      <h3>&#128269; 품목 및 수량 입력</h3>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:11px;color:#888;">직접 입력하거나 상단 버튼으로 수주/생산계획에서 불러올 수 있습니다.</span>
+      </div>
+    </div>
+    <div class="input-section-body">
+
+      <!-- 연동 출처 안내 (수주에서 불러온 경우 표시) -->
+      <div class="source-notice" id="sourceNotice" style="display:none;">
+        &#128722; <strong>SO-20260327-001 (XX유통)</strong> 수주에서 품목을 불러왔습니다. 수량을 확인 후 조회하세요.
+        <button style="margin-left:auto;background:none;border:none;cursor:pointer;color:#2e7d32;font-size:16px;" onclick="hideSource()">&#10005;</button>
+      </div>
+
+      <table class="item-input-table" id="itemInputTable">
+        <thead>
+          <tr>
+            <th style="width:32px;">#</th>
+            <th>품목명 <span style="color:#e53935;">*</span></th>
+            <th style="width:90px;">수량 <span style="color:#e53935;">*</span></th>
+            <th style="width:60px;">단위</th>
+            <th style="width:120px;">출처</th>
+            <th style="width:32px;"></th>
+          </tr>
+        </thead>
+        <tbody id="itemRows">
+          <tr>
+            <td class="row-num">1</td>
+            <td>
+              <div class="item-select-wrap">
+                <select onchange="updateUnit(this)">
+                  <option value="">-- 품목 선택 --</option>
+                  <option value="WPI 분리유청단백|kg" selected>WPI 분리유청단백 (완제품 · ITM-0022)</option>
+                  <option value="WPC 농축유청단백|kg">WPC 농축유청단백 (완제품 · ITM-0031)</option>
+                  <option value="카제인 프로틴|kg">카제인 프로틴 (완제품 · ITM-0042)</option>
+                  <option value="식물성 프로틴|kg">식물성 프로틴 (완제품 · ITM-0015)</option>
+                  <option value="가이너베이스|L">가이너베이스 (완제품 · ITM-0077)</option>
+                  <option value="볶음식물성 프로틴|kg">볶음식물성 프로틴 (완제품 · ITM-0008)</option>
+                  <option value="다이어트 프로틴|kg">다이어트 프로틴 (완제품 · ITM-0091)</option>
+                  <option value="향료장아찌|kg">향료장아찌 (완제품 · ITM-0055)</option>
+                </select>
+                <span class="item-code-tag">ITM-0022</span>
+              </div>
+            </td>
+            <td><input type="number" class="qty-input" value="500" min="1"></td>
+            <td class="unit-label" id="unit-1">kg</td>
+            <td><span class="src-badge manual">직접입력</span></td>
+            <td><button class="row-del-btn" onclick="delRow(this)" title="행 삭제">&times;</button></td>
+          </tr>
+          <tr>
+            <td class="row-num">2</td>
+            <td>
+              <div class="item-select-wrap">
+                <select onchange="updateUnit(this)">
+                  <option value="">-- 품목 선택 --</option>
+                  <option value="WPI 분리유청단백|kg">WPI 분리유청단백 (완제품 · ITM-0022)</option>
+                  <option value="WPC 농축유청단백|kg" selected>WPC 농축유청단백 (완제품 · ITM-0031)</option>
+                  <option value="카제인 프로틴|kg">카제인 프로틴 (완제품 · ITM-0042)</option>
+                  <option value="식물성 프로틴|kg">식물성 프로틴 (완제품 · ITM-0015)</option>
+                  <option value="가이너베이스|L">가이너베이스 (완제품 · ITM-0077)</option>
+                  <option value="볶음식물성 프로틴|kg">볶음식물성 프로틴 (완제품 · ITM-0008)</option>
+                  <option value="다이어트 프로틴|kg">다이어트 프로틴 (완제품 · ITM-0091)</option>
+                  <option value="향료장아찌|kg">향료장아찌 (완제품 · ITM-0055)</option>
+                </select>
+                <span class="item-code-tag">ITM-0031</span>
+              </div>
+            </td>
+            <td><input type="number" class="qty-input" value="300" min="1"></td>
+            <td class="unit-label">kg</td>
+            <td><span class="src-badge manual">직접입력</span></td>
+            <td><button class="row-del-btn" onclick="delRow(this)" title="행 삭제">&times;</button></td>
+          </tr>
+          <tr>
+            <td class="row-num">3</td>
+            <td>
+              <div class="item-select-wrap">
+                <select onchange="updateUnit(this)">
+                  <option value="">-- 품목 선택 --</option>
+                  <option value="WPI 분리유청단백|kg">WPI 분리유청단백 (완제품 · ITM-0022)</option>
+                  <option value="WPC 농축유청단백|kg">WPC 농축유청단백 (완제품 · ITM-0031)</option>
+                  <option value="카제인 프로틴|kg" selected>카제인 프로틴 (완제품 · ITM-0042)</option>
+                  <option value="식물성 프로틴|kg">식물성 프로틴 (완제품 · ITM-0015)</option>
+                  <option value="가이너베이스|L">가이너베이스 (완제품 · ITM-0077)</option>
+                  <option value="볶음식물성 프로틴|kg">볶음식물성 프로틴 (완제품 · ITM-0008)</option>
+                  <option value="다이어트 프로틴|kg">다이어트 프로틴 (완제품 · ITM-0091)</option>
+                  <option value="향료장아찌|kg">향료장아찌 (완제품 · ITM-0055)</option>
+                </select>
+                <span class="item-code-tag">ITM-0042</span>
+              </div>
+            </td>
+            <td><input type="number" class="qty-input" value="200" min="1"></td>
+            <td class="unit-label">kg</td>
+            <td><span class="src-badge manual">직접입력</span></td>
+            <td><button class="row-del-btn" onclick="delRow(this)" title="행 삭제">&times;</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <button class="add-row-btn" onclick="addRow()">+ 품목 추가</button>
+
+      <div class="input-actions">
+        <button class="btn" onclick="clearAll()">초기화</button>
+        <button class="btn btn-primary" onclick="runCheck()">&#128269; 소요자재 조회</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 요약 카드 (조회 후 표시) ── -->
+  <div class="summary-row" id="summaryRow">
+    <div class="summary-card all active" onclick="filterStatus('all',this)">
+      <div class="sc-icon">&#128230;</div>
+      <div class="sc-info"><div class="sc-val">14</div><div class="sc-label">총 소요 자재</div></div>
+    </div>
+    <div class="summary-card ok" onclick="filterStatus('ok',this)">
+      <div class="sc-icon" style="background:#e8f5e9;">&#9989;</div>
+      <div class="sc-info"><div class="sc-val" style="color:#2e7d32;">8</div><div class="sc-label">충분</div></div>
+    </div>
+    <div class="summary-card warn" onclick="filterStatus('warn',this)">
+      <div class="sc-icon" style="background:#fff3e0;">&#9888;</div>
+      <div class="sc-info"><div class="sc-val" style="color:#e65100;">4</div><div class="sc-label">부족 (발주 권고)</div></div>
+    </div>
+    <div class="summary-card danger" onclick="filterStatus('danger',this)">
+      <div class="sc-icon" style="background:#ffebee;">&#128721;</div>
+      <div class="sc-info"><div class="sc-val" style="color:#c62828;">2</div><div class="sc-label">심각 (즉시 발주 필요)</div></div>
+    </div>
+    <div class="summary-card pending" onclick="filterStatus('ordered',this)">
+      <div class="sc-icon" style="background:#f3e5f5;">&#128230;</div>
+      <div class="sc-info"><div class="sc-val" style="color:#7b1fa2;">3</div><div class="sc-label">발주 진행 중</div></div>
+    </div>
+  </div>
+
+  <!-- ── 결과 테이블 + 상세 패널 ── -->
+  <div class="page-body with-panel" id="pageBody">
+
+    <!-- 결과 테이블 -->
+    <div class="result-section">
+      <div class="result-header">
+        <h3>소요자재 vs 현재고 비교 <span style="font-weight:400;font-size:12px;color:#888;">— 14건</span></h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:11px;color:#888;">상태:</span>
+          <span class="filter-chip fc-all active" onclick="filterChip(this,'all')">전체</span>
+          <span class="filter-chip fc-warn" onclick="filterChip(this,'warn')">부족</span>
+          <span class="filter-chip fc-danger" onclick="filterChip(this,'danger')">심각</span>
+          <div style="width:1px;height:20px;background:#eee;"></div>
+          <input type="text" class="filter-bar" placeholder="자재명 검색" style="padding:5px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;width:140px;">
+          <button class="btn btn-sm" onclick="exportExcel()">&#128190; 엑셀 내보내기</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="req-table">
+          <thead>
+            <tr>
+              <th style="width:32px;"><input type="checkbox" class="cb" id="chkAll" onchange="toggleAll(this)"></th>
+              <th>자재코드</th>
+              <th>자재명</th>
+              <th>규격</th>
+              <th>단위</th>
+              <th class="amount">총 소요량</th>
+              <th class="amount">현재고</th>
+              <th class="amount">부족분</th>
+              <th class="amount">안전재고</th>
+              <th style="min-width:120px;">재고 수준</th>
+              <th>상태</th>
+              <th>사용처 (품목)</th>
+              <th>발주 현황</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody">
+
+            <!-- ───── 그룹: WPI 분리유청단백 500kg ───── -->
+            <tr class="group-header">
+              <td colspan="13">&#9654; WPI 분리유청단백 500 kg &nbsp;<span style="font-weight:400;font-size:11px;color:#888;">BOM 소요자재 5종</span></td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-G001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-G001</td>
+              <td><strong>효소</strong></td>
+              <td>식품용</td><td>L</td>
+              <td class="amount">250</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">680</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">100</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">272%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-S001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-S001</td>
+              <td><strong>감미료</strong></td>
+              <td>천일염</td><td>kg</td>
+              <td class="amount">25</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">180</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">50</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">720%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span><span class="used-tag">WPC 농축유청단백</span><span class="used-tag">카제인 프로틴</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <tr data-status="warn" onclick="selectRow(this,'MAT-M001')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-M001</td>
+              <td><strong>향료(생)</strong></td>
+              <td>국내산</td><td>kg</td>
+              <td class="amount" style="font-weight:600;">75</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">42</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">△ 33</td>
+              <td class="amount" style="color:#999;">30</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill warn" style="width:56%;"></div></div>
+                  <span style="font-size:10px;color:#e65100;">56%</span>
+                </div>
+              </td>
+              <td><span class="status-badge warn">부족</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span><span class="used-tag">WPC 농축유청단백</span></td>
+              <td><span class="order-tag">발주중 +50kg</span></td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-W001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-W001</td>
+              <td><strong>물엿</strong></td>
+              <td>식품용</td><td>kg</td>
+              <td class="amount">100</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">340</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">80</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">340%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <tr data-status="danger" onclick="selectRow(this,'MAT-C001')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-C001</td>
+              <td><strong>코코아 분말</strong></td>
+              <td>국내산 태양초</td><td>kg</td>
+              <td class="amount" style="font-weight:600;">200</td>
+              <td class="amount" style="color:#c62828;font-weight:600;">18</td>
+              <td class="amount" style="color:#c62828;font-weight:600;">▲ 182</td>
+              <td class="amount" style="color:#999;">50</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill danger" style="width:9%;"></div></div>
+                  <span style="font-size:10px;color:#c62828;">9%</span>
+                </div>
+              </td>
+              <td><span class="status-badge danger">심각</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span><span class="used-tag">식물성 프로틴</span></td>
+              <td style="color:#c62828;font-size:11px;font-weight:600;">발주 없음</td>
+            </tr>
+
+            <!-- ───── 그룹: WPC 농축유청단백 300kg ───── -->
+            <tr class="group-header">
+              <td colspan="13">&#9654; WPC 농축유청단백 300 kg &nbsp;<span style="font-weight:400;font-size:11px;color:#888;">BOM 소요자재 4종 (공유 자재 2종 합산)</span></td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-D001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-D001</td>
+              <td><strong>메주카제인 프로틴</strong></td>
+              <td>재래식</td><td>kg</td>
+              <td class="amount">120</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">290</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">60</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">242%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">WPC 농축유청단백</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <tr data-status="warn" onclick="selectRow(this,'MAT-S002')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-S002</td>
+              <td><strong>참기름</strong></td>
+              <td>국내 1등급</td><td>L</td>
+              <td class="amount" style="font-weight:600;">30</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">12</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">△ 18</td>
+              <td class="amount" style="color:#999;">10</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill warn" style="width:40%;"></div></div>
+                  <span style="font-size:10px;color:#e65100;">40%</span>
+                </div>
+              </td>
+              <td><span class="status-badge warn">부족</span></td>
+              <td><span class="used-tag">WPC 농축유청단백</span></td>
+              <td><span class="order-tag">발주중 +30L</span></td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-K001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-K001</td>
+              <td><strong>깨감미료</strong></td>
+              <td>볶음 통깨</td><td>kg</td>
+              <td class="amount">15</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">48</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">10</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">320%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">WPC 농축유청단백</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <!-- 향료: 공유 자재 합산 표시 -->
+            <tr data-status="warn" style="background:#fffde7;" onclick="selectRow(this,'MAT-M001')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-M001</td>
+              <td>
+                <strong>향료(생)</strong>
+                <span style="font-size:10px;background:#fff3e0;color:#e65100;padding:1px 5px;border-radius:3px;margin-left:4px;">합산</span>
+              </td>
+              <td>국내산</td><td>kg</td>
+              <td class="amount" style="font-weight:600;">75+45=120</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">42</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">△ 78</td>
+              <td class="amount" style="color:#999;">30</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill danger" style="width:35%;"></div></div>
+                  <span style="font-size:10px;color:#c62828;">35%</span>
+                </div>
+              </td>
+              <td><span class="status-badge danger">심각</span></td>
+              <td><span class="used-tag">WPI 분리유청단백</span><span class="used-tag">WPC 농축유청단백</span></td>
+              <td><span class="order-tag">발주중 +50kg</span></td>
+            </tr>
+
+            <!-- ───── 그룹: 카제인 프로틴 200kg ───── -->
+            <tr class="group-header">
+              <td colspan="13">&#9654; 카제인 프로틴 200 kg &nbsp;<span style="font-weight:400;font-size:11px;color:#888;">BOM 소요자재 3종</span></td>
+            </tr>
+            <tr data-status="ok" onclick="selectRow(this,'MAT-B001')">
+              <td><input type="checkbox" class="cb row-cb"></td>
+              <td style="font-size:11px;color:#888;">MAT-B001</td>
+              <td><strong>메주(건조)</strong></td>
+              <td>국내산 대두</td><td>kg</td>
+              <td class="amount">160</td>
+              <td class="amount" style="color:#2e7d32;font-weight:600;">420</td>
+              <td class="amount" style="color:#bbb;">—</td>
+              <td class="amount" style="color:#999;">100</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill ok" style="width:100%;"></div></div>
+                  <span style="font-size:10px;color:#888;">263%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ok">충분</span></td>
+              <td><span class="used-tag">카제인 프로틴</span></td>
+              <td style="color:#bbb;font-size:11px;">—</td>
+            </tr>
+            <tr data-status="warn" onclick="selectRow(this,'MAT-F001')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-F001</td>
+              <td><strong>발효균(종균)</strong></td>
+              <td>식품 허가</td><td>g</td>
+              <td class="amount" style="font-weight:600;">400</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">150</td>
+              <td class="amount" style="color:#e65100;font-weight:600;">△ 250</td>
+              <td class="amount" style="color:#999;">100</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill warn" style="width:38%;"></div></div>
+                  <span style="font-size:10px;color:#e65100;">38%</span>
+                </div>
+              </td>
+              <td><span class="status-badge warn">부족</span><span class="order-tag" style="margin-left:4px;">입고예정</span></td>
+              <td><span class="used-tag">카제인 프로틴</span><span class="used-tag">다이어트 프로틴</span></td>
+              <td><span class="order-tag">입고예정 3/30</span></td>
+            </tr>
+            <tr data-status="danger" onclick="selectRow(this,'MAT-J001')">
+              <td><input type="checkbox" class="cb row-cb" checked></td>
+              <td style="font-size:11px;color:#888;">MAT-J001</td>
+              <td><strong>항아리 용기 5L</strong></td>
+              <td>전통옹기</td><td>ea</td>
+              <td class="amount" style="font-weight:600;">40</td>
+              <td class="amount" style="color:#c62828;font-weight:600;">3</td>
+              <td class="amount" style="color:#c62828;font-weight:600;">▲ 37</td>
+              <td class="amount" style="color:#999;">10</td>
+              <td>
+                <div class="stock-bar-wrap">
+                  <div class="stock-bar"><div class="fill danger" style="width:8%;"></div></div>
+                  <span style="font-size:10px;color:#c62828;">8%</span>
+                </div>
+              </td>
+              <td><span class="status-badge danger">심각</span></td>
+              <td><span class="used-tag">카제인 프로틴</span></td>
+              <td style="color:#c62828;font-size:11px;font-weight:600;">발주 없음</td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 하단 액션 바 -->
+      <div class="table-actions">
+        <div class="sel-info">
+          <strong id="selCount">6건</strong> 선택됨 (부족·심각 자재)
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="alert('선택 해제 (목업)')">선택 해제</button>
+          <button class="btn btn-warning" onclick="alert('발주 의뢰 생성 모달 (목업)')">&#128230; 선택 자재 발주 의뢰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 우측 상세 패널 ── -->
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-panel-header">
+        <div>
+          <h3 id="panelMatName">향료(생)</h3>
+          <div class="sub" id="panelMatCode">MAT-M001 · 국내산 · kg</div>
+        </div>
+        <button class="panel-close" onclick="closePanel()">&#10005;</button>
+      </div>
+
+      <!-- 재고 요약 -->
+      <div class="panel-section">
+        <h4>재고 현황</h4>
+        <div class="info-grid">
+          <span class="lbl">총 소요량</span><span class="val" style="color:#e65100;font-weight:700;">120 kg</span>
+          <span class="lbl">현재고</span><span class="val" style="color:#c62828;font-weight:700;">42 kg</span>
+          <span class="lbl">부족분</span><span class="val" style="color:#c62828;font-weight:700;">▲ 78 kg</span>
+          <span class="lbl">안전재고</span><span class="val">30 kg</span>
+          <span class="lbl">재고상태</span><span class="val"><span class="status-badge danger">심각</span></span>
+          <span class="lbl">창고</span><span class="val">원자재창고 A-12</span>
+        </div>
+      </div>
+
+      <!-- 사용처 -->
+      <div class="panel-section">
+        <h4>이번 조회 사용처</h4>
+        <div style="font-size:12px;color:#555;margin-bottom:8px;">아래 품목 생산에 공통 투입됩니다.</div>
+        <div class="used-in">
+          <span class="used-tag">WPI 분리유청단백 500kg → 75 kg</span>
+          <span class="used-tag">WPC 농축유청단백 300kg → 45 kg</span>
+        </div>
+      </div>
+
+      <!-- LOT 현황 -->
+      <div class="panel-section">
+        <h4>LOT 현황 (현재고 42 kg)</h4>
+        <div class="lot-mini">
+          <div><div class="lot-no">LOT-M001-2603-01</div><div class="lot-date">입고: 2026-03-10 · 만료: 2026-09-10</div></div>
+          <div class="lot-qty">28 kg</div>
+        </div>
+        <div class="lot-mini">
+          <div><div class="lot-no">LOT-M001-2603-02</div><div class="lot-date">입고: 2026-03-20 · 만료: 2026-09-20</div></div>
+          <div class="lot-qty">14 kg</div>
+        </div>
+      </div>
+
+      <!-- 입고 예정 -->
+      <div class="panel-section">
+        <h4>발주/입고 예정</h4>
+        <div class="incoming-item">
+          <div>
+            <div style="font-weight:600;font-size:12px;">PO-2603-044</div>
+            <div style="font-size:11px;color:#888;">발주처: 국내산향료영농조합</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="inc-qty">+50 kg</div>
+            <div class="inc-date">2026-04-02 입고 예정</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#888;margin-top:8px;padding:8px 10px;background:#f8f8f8;border-radius:6px;">
+          입고 후 가용: 42 + 50 = <strong style="color:#2e7d32;">92 kg</strong>
+          &nbsp;(소요 120 kg 대비 여전히 <strong style="color:#e65100;">△ 28 kg 부족</strong>)
+        </div>
+      </div>
+
+      <!-- 발주 의뢰 -->
+      <div class="panel-section">
+        <h4>발주 의뢰</h4>
+        <div class="order-block">
+          <p>부족분 <strong>78 kg</strong>에 대해 발주 의뢰를 생성합니다.<br>
+          기존 발주 +50 kg 감안 시 추가 <strong>28 kg</strong> 발주 권고.</p>
+          <div style="display:flex;gap:8px;">
+            <input type="number" value="28" min="1" style="flex:1;padding:7px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;">
+            <span style="padding:7px 4px;font-size:12px;color:#888;">kg</span>
+            <button class="btn btn-warning" style="white-space:nowrap;" onclick="alert('발주 의뢰 생성 (목업)')">발주 의뢰</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /detail-panel -->
+  </div><!-- /page-body -->
+
+</div><!-- /page -->
+
+<script>
+// ── Dev Note Toggle ──
+function toggleDevNote() {
+  var b = document.getElementById('devBody');
+  var a = document.getElementById('devArrow');
+  b.classList.toggle('collapsed');
+  a.textContent = b.classList.contains('collapsed') ? '▼ 펼치기' : '▲ 접기';
+}
+
+// ── 행 추가 ──
+var rowCount = 3;
+function addRow() {
+  rowCount++;
+  var tbody = document.getElementById('itemRows');
+  var tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="row-num">${rowCount}</td>
+    <td>
+      <div class="item-select-wrap">
+        <select onchange="updateUnit(this)">
+          <option value="">-- 품목 선택 --</option>
+          <option value="WPI 분리유청단백|kg">WPI 분리유청단백 (완제품 · ITM-0022)</option>
+          <option value="WPC 농축유청단백|kg">WPC 농축유청단백 (완제품 · ITM-0031)</option>
+          <option value="카제인 프로틴|kg">카제인 프로틴 (완제품 · ITM-0042)</option>
+          <option value="식물성 프로틴|kg">식물성 프로틴 (완제품 · ITM-0015)</option>
+          <option value="가이너베이스|L">가이너베이스 (완제품 · ITM-0077)</option>
+          <option value="볶음식물성 프로틴|kg">볶음식물성 프로틴 (완제품 · ITM-0008)</option>
+          <option value="다이어트 프로틴|kg">다이어트 프로틴 (완제품 · ITM-0091)</option>
+          <option value="향료장아찌|kg">향료장아찌 (완제품 · ITM-0055)</option>
+        </select>
+        <span class="item-code-tag">—</span>
+      </div>
+    </td>
+    <td><input type="number" class="qty-input" value="100" min="1"></td>
+    <td class="unit-label">—</td>
+    <td><span class="src-badge manual">직접입력</span></td>
+    <td><button class="row-del-btn" onclick="delRow(this)" title="행 삭제">&times;</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+// ── 행 삭제 ──
+function delRow(btn) {
+  var row = btn.closest('tr');
+  row.remove();
+  // 번호 재정렬
+  document.querySelectorAll('#itemRows tr .row-num').forEach((td, i) => { td.textContent = i + 1; });
+}
+
+// ── 단위 갱신 ──
+function updateUnit(sel) {
+  var parts = sel.value.split('|');
+  var unit = parts[1] || '—';
+  var td = sel.closest('tr').querySelector('.unit-label');
+  if (td) td.textContent = unit;
+  var tag = sel.closest('.item-select-wrap').querySelector('.item-code-tag');
+  if (tag) tag.textContent = sel.value ? sel.options[sel.selectedIndex].text.match(/ITM-\d+/) || '—' : '—';
+}
+
+// ── 초기화 ──
+function clearAll() {
+  if (!confirm('입력 내용을 초기화하시겠습니까?')) return;
+  document.getElementById('itemRows').innerHTML = '';
+  rowCount = 0;
+  addRow();
+  document.getElementById('sourceNotice').style.display = 'none';
+}
+
+// ── 조회 ──
+function runCheck() {
+  alert('소요자재 조회 완료 (목업)\n총 14종 자재 · 충분 8 / 부족 4 / 심각 2');
+}
+
+// ── 수주에서 불러오기 ──
+function loadFromSalesOrder() {
+  document.getElementById('sourceNotice').style.display = 'flex';
+  alert('SO-20260327-001 품목 불러오기 (목업)\nWPI 분리유청단백 500kg · WPC 농축유청단백 300kg · 카제인 프로틴 200kg');
+}
+function loadFromPlan() {
+  alert('생산계획 PP-202603-001 품목 불러오기 (목업)');
+}
+function hideSource() {
+  document.getElementById('sourceNotice').style.display = 'none';
+}
+
+// ── 행 선택 → 패널 ──
+function selectRow(row, matId) {
+  document.querySelectorAll('#resultBody tr.selected').forEach(r => r.classList.remove('selected'));
+  if (!row.classList.contains('group-header')) {
+    row.classList.add('selected');
+    document.getElementById('pageBody').classList.add('with-panel');
+  }
+}
+function closePanel() {
+  document.querySelectorAll('#resultBody tr.selected').forEach(r => r.classList.remove('selected'));
+  document.getElementById('pageBody').classList.remove('with-panel');
+}
+
+// ── 필터 칩 ──
+function filterChip(el, status) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#resultBody tr[data-status]').forEach(tr => {
+    if (status === 'all') {
+      tr.style.display = '';
+    } else {
+      tr.style.display = tr.dataset.status === status ? '' : 'none';
+    }
+  });
+}
+function filterStatus(status, card) {
+  document.querySelectorAll('.summary-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  var chipMap = { all:'all', ok:'ok', warn:'warn', danger:'danger', ordered:'ordered' };
+  var targetChip = document.querySelector('.filter-chip.fc-' + (status === 'ordered' ? 'all' : status));
+  if (targetChip) filterChip(targetChip, status === 'ordered' ? 'all' : status);
+}
+
+// ── 전체 선택 ──
+function toggleAll(chk) {
+  document.querySelectorAll('.row-cb').forEach(c => { c.checked = chk.checked; });
+  updateSelCount();
+}
+function updateSelCount() {
+  var n = document.querySelectorAll('.row-cb:checked').length;
+  document.getElementById('selCount').textContent = n + '건';
+}
+document.querySelectorAll('.row-cb').forEach(c => c.addEventListener('change', updateSelCount));
+
+// ── 엑셀 내보내기 ──
+function exportExcel() {
+  alert('소요자재 현재고 조회 결과를 엑셀로 내보냅니다. (목업)');
+}
+</script>
+</body>
+</html>

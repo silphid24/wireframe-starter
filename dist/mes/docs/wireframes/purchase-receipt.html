@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>입고 등록 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 필터 바 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input[type="date"], .filter-bar input[type="text"] { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 160px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .date-sep { font-size: 12px; color: #888; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* 요약 카드 */
+  .summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .summary-card .s-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .summary-card .s-value { font-size: 26px; font-weight: 700; }
+
+  /* 테이블 */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  tr:hover td { background: #fafafa; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 상태 배지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.partial  { background: #fff3e0; color: #e65100; }  /* 가입고완료 - 주황 */
+  .status-badge.done     { background: #e8f5e9; color: #2e7d32; }  /* 실입고완료 - 초록 */
+  .status-badge.none     { background: #f5f5f5; color: #888; }     /* 미처리 - 회색 */
+
+  /* 라벨 버튼 */
+  .btn-label { padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; background: #7b1fa2; color: #fff; white-space: nowrap; }
+  .btn-label:hover { background: #6a1b9a; }
+  .btn-label-done { padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid #bdbdbd; background: #f5f5f5; color: #757575; white-space: nowrap; }
+  .btn-label-done:hover { background: #eeeeee; }
+  .btn-label-disabled { padding: 5px 12px; border-radius: 5px; font-size: 11px; border: 1px solid #e0e0e0; background: #fafafa; color: #bdbdbd; cursor: not-allowed; white-space: nowrap; }
+
+  /* 가입고 처리 버튼 */
+  .btn-recv { padding: 5px 12px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; background: #1976d2; color: #fff; white-space: nowrap; }
+  .btn-recv:hover { background: #1565c0; }
+  .btn-recv-done { padding: 5px 12px; border-radius: 5px; font-size: 11px; border: 1px solid #e0e0e0; background: #fafafa; color: #bdbdbd; cursor: not-allowed; white-space: nowrap; }
+
+  /* 상태 필터 버튼 그룹 */
+  .status-filter { display: flex; gap: 4px; }
+  .sf-btn { padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 1px solid #ddd; background: #fff; color: #666; cursor: pointer; transition: all .1s; white-space: nowrap; }
+  .sf-btn:hover { border-color: #999; }
+  .sf-btn.active { background: #333; color: #fff; border-color: #333; }
+  .sf-btn.active-warn { background: #e53935; color: #fff; border-color: #e53935; }
+
+  /* 가입고 처리 모달 폼 */
+  .recv-info-box { background: #e3f2fd; border: 1px solid #bbdefb; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+  .recv-info-box .ri-title { font-size: 12px; font-weight: 700; color: #1565c0; margin-bottom: 8px; }
+  .recv-info-grid { display: grid; grid-template-columns: 80px 1fr 80px 1fr; gap: 4px 10px; font-size: 12px; }
+  .recv-info-grid .rig-label { color: #888; }
+  .recv-info-grid .rig-value { font-weight: 600; }
+  .recv-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .recv-form-group { display: flex; flex-direction: column; gap: 5px; }
+  .recv-form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .recv-form-group input, .recv-form-group select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .recv-form-group .hint { font-size: 11px; color: #888; }
+  .recv-lot-box { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .recv-lot-box .rlb-label { font-size: 11px; color: #388e3c; }
+  .recv-lot-box .rlb-value { font-size: 14px; font-weight: 700; font-family: monospace; color: #1b5e20; letter-spacing: .5px; }
+
+  /* 모달 오버레이 */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.active { display: flex; }
+  .modal-container { background: #fff; border-radius: 10px; width: 720px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.2); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 14px; border-bottom: 1px solid #eee; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; line-height: 1; padding: 4px 6px; }
+  .modal-close:hover { color: #333; }
+  .modal-body { padding: 20px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid #eee; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+  /* 라벨 미리보기 */
+  .label-layout { display: grid; grid-template-columns: 1fr 260px; gap: 20px; }
+  .label-preview { border: 2px dashed #9c27b0; border-radius: 8px; padding: 16px; background: #fff; }
+  .label-preview .lp-title { font-size: 11px; color: #9c27b0; font-weight: 700; letter-spacing: .5px; margin-bottom: 10px; }
+  .label-preview .lp-lot { font-size: 16px; font-weight: 700; margin-bottom: 4px; letter-spacing: .5px; }
+  .label-preview .lp-item-code { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .label-preview .lp-item-name { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .label-preview .lp-qty-row { display: flex; gap: 16px; margin-bottom: 6px; font-size: 13px; }
+  .label-preview .lp-qty { font-weight: 700; }
+  .label-preview .lp-kg { color: #1565c0; font-weight: 700; }
+  .label-preview .lp-supplier { font-size: 12px; color: #555; margin-bottom: 8px; }
+  .label-preview .lp-date-row { display: flex; gap: 12px; font-size: 11px; color: #777; margin-bottom: 10px; }
+  .label-preview .lp-barcode { font-family: monospace; font-size: 11px; background: #f5f5f5; border-radius: 4px; padding: 6px 10px; text-align: center; letter-spacing: 2px; border: 1px solid #eee; }
+
+  /* 라벨 정보 패널 */
+  .label-info-panel { background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 14px; }
+  .label-info-panel h4 { font-size: 12px; font-weight: 700; color: #555; margin-bottom: 12px; }
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; font-size: 12px; }
+  .info-grid .ig-label { color: #888; }
+  .info-grid .ig-value { font-weight: 500; }
+
+  /* 분할 출력 UI */
+  .split-section { margin-top: 16px; background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 14px; }
+  .split-section h4 { font-size: 12px; font-weight: 700; color: #7b1fa2; margin-bottom: 10px; }
+  .split-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .split-row .split-label { font-size: 12px; color: #555; white-space: nowrap; }
+  .split-input { width: 80px; padding: 6px 10px; border: 1px solid #ce93d8; border-radius: 6px; font-size: 13px; text-align: right; }
+  .split-result { font-size: 12px; color: #6a1b9a; font-weight: 600; flex: 1; }
+  .split-hint { font-size: 11px; color: #888; margin-top: 6px; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+  .dev-note-header .left { display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-header .toggle-icon { font-size: 12px; opacity: .7; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-body.collapsed { display: none; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-dummy-note { font-size: 12px; color: #888; background: #fafafa; border: 1px dashed #ddd; border-radius: 4px; padding: 8px 12px; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get    { background: #2196f3; }
+  .api-table .post   { background: #4caf50; }
+  .api-table .patch  { background: #ff9800; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 구매관리</div>
+      <h1>입고 등록</h1>
+    </div>
+    <span style="font-size:12px;color:#888;">구매관리</span>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 입고 날짜 기준 조회 + 상태 필터(미입고만 보기 포함). 미처리 항목 <strong>가입고 처리</strong> — 수령수량·사용기한 입력, LOT 자동발번. 가입고완료 항목 라벨 출력(분할 인쇄: 500kg ÷ 50 → 10장).
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 필터 바 -->
+  <div class="filter-bar">
+    <span class="filter-label">입고일</span>
+    <input type="date" id="dateFrom" value="2026-04-13">
+    <span class="date-sep">~</span>
+    <input type="date" id="dateTo" value="2026-04-13">
+    <span class="filter-label" style="margin-left:8px;">업체</span>
+    <select id="filterSupplier" style="min-width:130px;">
+      <option>전체</option>
+      <option>농심바이오팜</option>
+      <option>한국정수산업</option>
+      <option>삼양에프앤비</option>
+      <option>KT포장재</option>
+    </select>
+    <span class="filter-label">발주서</span>
+    <input type="text" id="filterPo" placeholder="PO-20260413" style="width:140px;">
+    <button class="btn btn-primary" onclick="alert('조회 (더미)')">조회</button>
+    <div class="spacer"></div>
+    <!-- 상태 필터 -->
+    <span class="filter-label">상태</span>
+    <div class="status-filter">
+      <button class="sf-btn active" id="sfAll"  onclick="filterStatus('all')">전체</button>
+      <button class="sf-btn" id="sfNone"         onclick="filterStatus('none')">미입고만</button>
+      <button class="sf-btn" id="sfPartial"      onclick="filterStatus('partial')">가입고완료</button>
+      <button class="sf-btn" id="sfDone"         onclick="filterStatus('done')">실입고완료</button>
+    </div>
+    <button class="btn" onclick="alert('엑셀 다운로드 (더미)')">&#8595; 엑셀</button>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="s-label">오늘 입고</div>
+      <div class="s-value">4건</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">가입고완료</div>
+      <div class="s-value" style="color:#e65100;">3건</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">실입고완료</div>
+      <div class="s-value" style="color:#2e7d32;">1건</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">라벨 미출력</div>
+      <div class="s-value" style="color:#7b1fa2;">2건</div>
+    </div>
+  </div>
+
+  <!-- 입고 목록 테이블 -->
+  <div class="table-section">
+    <div class="table-header">
+      <h3>입고 목록 <span style="font-size:12px;color:#888;font-weight:400;">2026-04-13 기준 조회 결과</span></h3>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>입고일</th>
+          <th>발주번호</th>
+          <th>업체명</th>
+          <th>품목코드</th>
+          <th>품목명</th>
+          <th>LOT번호</th>
+          <th>단위</th>
+          <th class="amount">입고수량</th>
+          <th class="amount">관리수량(kg)</th>
+          <th>사용기한</th>
+          <th>상태</th>
+          <th>가입고처리</th>
+          <th>라벨출력</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- 행 1: 가입고완료 — 라벨 출력 가능 -->
+        <tr data-status="partial">
+          <td>2026-04-13</td>
+          <td>PO-20260413-001</td>
+          <td>농심바이오팜</td>
+          <td>MAT-001</td>
+          <td>사과 농축액</td>
+          <td style="font-family:monospace;font-size:12px;">LOT-20260413-0001</td>
+          <td>kg</td>
+          <td class="amount">500</td>
+          <td class="amount">500</td>
+          <td>2026-10-01</td>
+          <td><span class="status-badge partial">가입고완료</span></td>
+          <td><button class="btn-recv-done" disabled>처리완료</button></td>
+          <td>
+            <button class="btn-label"
+              onclick="openLabelModal('LOT-20260413-0001','MAT-001','사과 농축액',500,'kg',500,'농심바이오팜','2026-10-01','2026-04-13')">
+              &#127991; 출력
+            </button>
+          </td>
+        </tr>
+        <!-- 행 2: 가입고완료 — 라벨 출력 가능 -->
+        <tr data-status="partial">
+          <td>2026-04-13</td>
+          <td>PO-20260413-002</td>
+          <td>한국정수산업</td>
+          <td>MAT-002</td>
+          <td>정제수</td>
+          <td style="font-family:monospace;font-size:12px;">LOT-20260413-0002</td>
+          <td>L</td>
+          <td class="amount">2,000</td>
+          <td class="amount">2,000</td>
+          <td>2026-08-01</td>
+          <td><span class="status-badge partial">가입고완료</span></td>
+          <td><button class="btn-recv-done" disabled>처리완료</button></td>
+          <td>
+            <button class="btn-label"
+              onclick="openLabelModal('LOT-20260413-0002','MAT-002','정제수',2000,'L',2000,'한국정수산업','2026-08-01','2026-04-13')">
+              &#127991; 출력
+            </button>
+          </td>
+        </tr>
+        <!-- 행 3: 실입고완료 — 재출력(회색) -->
+        <tr data-status="done">
+          <td>2026-04-13</td>
+          <td>PO-20260413-003</td>
+          <td>삼양에프앤비</td>
+          <td>MAT-003</td>
+          <td>과당</td>
+          <td style="font-family:monospace;font-size:12px;">LOT-20260413-0003</td>
+          <td>kg</td>
+          <td class="amount">500</td>
+          <td class="amount">500</td>
+          <td>2026-09-15</td>
+          <td><span class="status-badge done">실입고완료</span></td>
+          <td><button class="btn-recv-done" disabled>처리완료</button></td>
+          <td>
+            <button class="btn-label-done"
+              onclick="openLabelModal('LOT-20260413-0003','MAT-003','과당',500,'kg',500,'삼양에프앤비','2026-09-15','2026-04-13')">
+              &#127991; 재출력
+            </button>
+          </td>
+        </tr>
+        <!-- 행 4: 가입고완료 — 라벨 미출력 -->
+        <tr data-status="partial">
+          <td>2026-04-13</td>
+          <td>PO-20260413-004</td>
+          <td>KT포장재</td>
+          <td>PKG-001</td>
+          <td>1L PET 용기</td>
+          <td style="font-family:monospace;font-size:12px;">LOT-20260413-0004</td>
+          <td>EA</td>
+          <td class="amount">10,000</td>
+          <td class="amount" style="color:#bbb;">—</td>
+          <td>해당없음</td>
+          <td><span class="status-badge partial">가입고완료</span></td>
+          <td><button class="btn-recv-done" disabled>처리완료</button></td>
+          <td>
+            <button class="btn-label"
+              onclick="openLabelModal('LOT-20260413-0004','PKG-001','1L PET 용기',10000,'EA',null,'KT포장재','해당없음','2026-04-13')">
+              &#127991; 출력
+            </button>
+          </td>
+        </tr>
+        <!-- 행 5: 미처리 — 가입고 처리 가능 -->
+        <tr data-status="none">
+          <td>2026-04-13</td>
+          <td>PO-20260413-004</td>
+          <td>KT포장재</td>
+          <td>PKG-002</td>
+          <td>라벨지 (50×80mm)</td>
+          <td style="font-family:monospace;font-size:12px;color:#bbb;">—</td>
+          <td>Roll</td>
+          <td class="amount" style="color:#bbb;">—</td>
+          <td class="amount" style="color:#bbb;">—</td>
+          <td style="color:#bbb;">—</td>
+          <td><span class="status-badge none">미처리</span></td>
+          <td>
+            <button class="btn-recv"
+              onclick="openRecvModal('PO-20260413-004','KT포장재','PKG-002','라벨지 (50×80mm)',null,'Roll',0,'')">
+              &#10003; 가입고 처리
+            </button>
+          </td>
+          <td><button class="btn-label-disabled" disabled>미처리</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ===================== 라벨 출력 모달 ===================== -->
+<div class="modal-overlay" id="labelModal" onclick="if(event.target===this)closeLabelModal()">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>&#127991; 라벨 출력</h3>
+      <button class="modal-close" onclick="closeLabelModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="label-layout">
+        <!-- 라벨 미리보기 -->
+        <div>
+          <p style="font-size:12px;color:#888;margin-bottom:8px;">라벨 미리보기 (80×60mm 기준)</p>
+          <div class="label-preview">
+            <div class="lp-title">&#127991; 입고 라벨 &nbsp; LIVING LIFE</div>
+            <div class="lp-lot" id="previewLot">LOT-20260413-0001</div>
+            <div class="lp-item-code" id="previewCode">MAT-001</div>
+            <div class="lp-item-name" id="previewName">사과 농축액</div>
+            <div class="lp-qty-row">
+              <span class="lp-qty" id="previewQty">500 kg</span>
+              <span class="lp-kg" id="previewKg">관리: 500 kg</span>
+            </div>
+            <div class="lp-supplier" id="previewSupplier">농심바이오팜</div>
+            <div class="lp-date-row">
+              <span>입고: <span id="previewRecvDate">2026-04-13</span></span>
+              <span>사용기한: <span id="previewExpiry">2026-10-01</span></span>
+            </div>
+            <div class="lp-barcode" id="previewBarcode">|| ||| || ||| || | LOT-20260413-0001 | ||| |</div>
+          </div>
+
+          <!-- 분할 출력 섹션 -->
+          <div class="split-section">
+            <h4>분할 출력 설정</h4>
+            <div class="split-row">
+              <span class="split-label">분할 수량</span>
+              <input type="number" id="modalSplitInput" class="split-input" min="0" placeholder="0"
+                oninput="updateModalSplitPreview()">
+              <span class="split-label">단위</span>
+              <span id="splitUnit" style="font-size:12px;color:#333;font-weight:600;min-width:30px;">kg</span>
+              <span class="split-result" id="splitResult">→ 분할 없이 1장 출력</span>
+            </div>
+            <div class="split-hint">예) 총 500kg, 분할 50 입력 → 10장 출력 (각 50kg, LOT번호에 -01·-02·... 자동 부여)</div>
+          </div>
+        </div>
+
+        <!-- 라벨 정보 패널 -->
+        <div class="label-info-panel">
+          <h4>출력 대상 정보</h4>
+          <div class="info-grid">
+            <span class="ig-label">LOT번호</span>
+            <span class="ig-value" id="infoLot">LOT-20260413-0001</span>
+            <span class="ig-label">품목코드</span>
+            <span class="ig-value" id="infoCode">MAT-001</span>
+            <span class="ig-label">품목명</span>
+            <span class="ig-value" id="infoName">사과 농축액</span>
+            <span class="ig-label">입고수량</span>
+            <span class="ig-value" id="infoQty">500 kg</span>
+            <span class="ig-label">관리수량(kg)</span>
+            <span class="ig-value" id="infoKg" style="color:#1565c0;">500 kg</span>
+            <span class="ig-label">업체명</span>
+            <span class="ig-value" id="infoSupplier">농심바이오팜</span>
+            <span class="ig-label">입고일</span>
+            <span class="ig-value" id="infoRecvDate">2026-04-13</span>
+            <span class="ig-label">사용기한</span>
+            <span class="ig-value" id="infoExpiry">2026-10-01</span>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid #eee;">
+            <div style="font-size:11px;color:#888;margin-bottom:4px;">출력 장수</div>
+            <div id="infoPrintCount" style="font-size:20px;font-weight:700;color:#7b1fa2;">1장</div>
+            <div id="infoPrintNote" style="font-size:11px;color:#888;margin-top:2px;">분할 없이 전체 출력</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeLabelModal()">취소</button>
+      <button class="btn btn-primary" id="printBtn"
+        onclick="alert('라벨 출력 처리 (더미)\n' + getPrintSummary())">
+        &#127991; 출력하기 (1장)
+      </button>
+    </div>
+  </div>
+</div>
+<!-- /라벨 모달 -->
+
+<!-- ===================== 가입고 처리 모달 ===================== -->
+<div class="modal-overlay" id="recvModal" onclick="if(event.target===this)closeRecvModal()">
+  <div class="modal-container" style="width:560px;">
+    <div class="modal-header">
+      <h3>&#10003; 가입고 처리</h3>
+      <button class="modal-close" onclick="closeRecvModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 발주 정보 확인 -->
+      <div class="recv-info-box">
+        <div class="ri-title">&#128196; 발주 정보 확인</div>
+        <div class="recv-info-grid">
+          <span class="rig-label">발주번호</span>
+          <span class="rig-value" id="recvPoNo">PO-20260413-004</span>
+          <span class="rig-label">업체명</span>
+          <span class="rig-value" id="recvSupplier">KT포장재</span>
+          <span class="rig-label">품목코드</span>
+          <span class="rig-value" id="recvMatCode">PKG-002</span>
+          <span class="rig-label">품목명</span>
+          <span class="rig-value" id="recvItemName">라벨지 (50×80mm)</span>
+          <span class="rig-label">발주수량</span>
+          <span class="rig-value" id="recvOrdQty">—</span>
+          <span class="rig-label">단위</span>
+          <span class="rig-value" id="recvUnit">Roll</span>
+        </div>
+      </div>
+
+      <!-- LOT 자동 발번 안내 -->
+      <div class="recv-lot-box">
+        <div>
+          <div class="rlb-label">&#127381; LOT 자동 발번 (저장 시 생성)</div>
+          <div class="rlb-value" id="recvLotPreview">LOT-20260413-0005</div>
+        </div>
+        <span style="font-size:11px;color:#388e3c;">자동 생성</span>
+      </div>
+
+      <!-- 입력 폼 -->
+      <div class="recv-form-row">
+        <div class="recv-form-group">
+          <label>실수령 수량 <span style="color:#e53935;">*</span></label>
+          <input type="number" id="recvQtyInput" placeholder="0" min="0">
+          <span class="hint" id="recvQtyHint">발주 수량 기준 입력</span>
+        </div>
+        <div class="recv-form-group">
+          <label>관리수량 (kg)</label>
+          <input type="number" id="recvKgInput" placeholder="실중량 입력 (해당없으면 비워두기)">
+          <span class="hint">kg 단위 아닌 품목도 실중량 입력 권장</span>
+        </div>
+      </div>
+      <div class="recv-form-row">
+        <div class="recv-form-group">
+          <label>사용기한 <span style="color:#e53935;">*</span></label>
+          <input type="date" id="recvExpiryInput">
+          <span class="hint" id="recvExpiryHint">해당없는 품목은 임의 날짜 입력 후 특이사항 기재</span>
+          <div id="recvExpiryAutoBox" style="display:none;margin-top:4px;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:4px;padding:5px 10px;font-size:11px;color:#2e7d32;">
+            <span id="recvExpiryAutoText"></span>
+          </div>
+        </div>
+        <div class="recv-form-group">
+          <label>입고일</label>
+          <input type="date" id="recvDateInput" value="2026-04-13">
+        </div>
+      </div>
+      <div class="recv-form-row" style="grid-template-columns:1fr;">
+        <div class="recv-form-group">
+          <label>특이사항</label>
+          <input type="text" id="recvMemoInput" placeholder="수량 불일치, 포장 훼손 등 기재">
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeRecvModal()">취소</button>
+      <button class="btn" style="background:#1976d2;color:#fff;border-color:#1976d2;"
+        onclick="submitRecv()">&#10003; 가입고 처리</button>
+    </div>
+  </div>
+</div>
+<!-- /가입고 처리 모달 -->
+
+<script>
+var _lot = {};
+
+function openLabelModal(lotNo, matCode, itemName, qty, unit, manageKg, supplier, expiry, receiveDate) {
+  _lot = { lotNo: lotNo, matCode: matCode, itemName: itemName, qty: qty, unit: unit, manageKg: manageKg, supplier: supplier, expiry: expiry, receiveDate: receiveDate };
+
+  // 정보 패널
+  document.getElementById('infoLot').textContent       = lotNo;
+  document.getElementById('infoCode').textContent      = matCode;
+  document.getElementById('infoName').textContent      = itemName;
+  document.getElementById('infoQty').textContent       = qty + ' ' + unit;
+  document.getElementById('infoKg').textContent        = manageKg != null ? manageKg + ' kg' : '—';
+  document.getElementById('infoSupplier').textContent  = supplier;
+  document.getElementById('infoRecvDate').textContent  = receiveDate;
+  document.getElementById('infoExpiry').textContent    = expiry;
+
+  // 분할 단위 표시
+  document.getElementById('splitUnit').textContent = unit;
+
+  // 분할 입력 초기화
+  document.getElementById('modalSplitInput').value = '';
+
+  // 미리보기 초기화 (분할 없음)
+  _refreshPreview(lotNo, qty + ' ' + unit);
+  updateModalSplitPreview();
+
+  document.getElementById('labelModal').classList.add('active');
+}
+
+function closeLabelModal() {
+  document.getElementById('labelModal').classList.remove('active');
+}
+
+function _refreshPreview(lotNo, qtyText) {
+  document.getElementById('previewLot').textContent      = lotNo;
+  document.getElementById('previewCode').textContent     = _lot.matCode || '';
+  document.getElementById('previewName').textContent     = _lot.itemName || '';
+  document.getElementById('previewQty').textContent      = qtyText;
+  document.getElementById('previewKg').textContent       = _lot.manageKg != null ? '관리: ' + _lot.manageKg + ' kg' : '';
+  document.getElementById('previewSupplier').textContent = _lot.supplier || '';
+  document.getElementById('previewRecvDate').textContent = _lot.receiveDate || '';
+  document.getElementById('previewExpiry').textContent   = _lot.expiry || '';
+  document.getElementById('previewBarcode').textContent  = '|| ||| || ||| || | ' + lotNo + ' | ||| |';
+}
+
+function updateModalSplitPreview() {
+  var s = parseInt(document.getElementById('modalSplitInput').value) || 0;
+  var totalQty = _lot.qty || 0;
+  var unit = _lot.unit || '';
+
+  if (s > 0 && s < totalQty) {
+    var count = Math.ceil(totalQty / s);
+    document.getElementById('splitResult').textContent     = '→ ' + count + '장 출력 (각 ' + s + ' ' + unit + ')';
+    document.getElementById('infoPrintCount').textContent  = count + '장';
+    document.getElementById('infoPrintNote').textContent   = '분할: ' + s + ' ' + unit + ' × ' + count + '장';
+    document.getElementById('printBtn').textContent        = '🏷 출력하기 (' + count + '장)';
+    // 미리보기: sub-LOT -01로 표시, 수량 = 분할수량
+    _refreshPreview(_lot.lotNo + '-01', s + ' ' + unit);
+  } else if (s >= totalQty && s > 0) {
+    document.getElementById('splitResult').textContent     = '→ 1장 출력 (전체 수량)';
+    document.getElementById('infoPrintCount').textContent  = '1장';
+    document.getElementById('infoPrintNote').textContent   = '분할 없이 전체 출력';
+    document.getElementById('printBtn').textContent        = '🏷 출력하기 (1장)';
+    _refreshPreview(_lot.lotNo, totalQty + ' ' + unit);
+  } else {
+    document.getElementById('splitResult').textContent     = '→ 분할 없이 1장 출력';
+    document.getElementById('infoPrintCount').textContent  = '1장';
+    document.getElementById('infoPrintNote').textContent   = '분할 없이 전체 출력';
+    document.getElementById('printBtn').textContent        = '🏷 출력하기 (1장)';
+    _refreshPreview(_lot.lotNo, totalQty + ' ' + unit);
+  }
+}
+
+function getPrintSummary() {
+  var s = parseInt(document.getElementById('modalSplitInput').value) || 0;
+  var totalQty = _lot.qty || 0;
+  var unit = _lot.unit || '';
+  if (s > 0 && s < totalQty) {
+    var count = Math.ceil(totalQty / s);
+    return _lot.lotNo + '\n분할: ' + s + ' ' + unit + ' × ' + count + '장';
+  }
+  return _lot.lotNo + '\n1장 (전체)';
+}
+
+/* ===== 상태 필터 ===== */
+function filterStatus(status) {
+  // 버튼 활성화
+  ['sfAll','sfNone','sfPartial','sfDone'].forEach(function(id) {
+    document.getElementById(id).className = 'sf-btn';
+  });
+  var btnMap = { all:'sfAll', none:'sfNone', partial:'sfPartial', done:'sfDone' };
+  var btn = document.getElementById(btnMap[status]);
+  btn.className = (status === 'none') ? 'sf-btn active-warn' : 'sf-btn active';
+
+  // 행 표시/숨김
+  var rows = document.querySelectorAll('tbody tr[data-status]');
+  rows.forEach(function(row) {
+    if (status === 'all' || row.getAttribute('data-status') === status) {
+      row.style.display = '';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+}
+
+/* ===== 가입고 처리 모달 ===== */
+var _recv = {};
+
+/* shelfLifeDays: 품목관리에 등록된 유통기한 (일수). 0이면 자동반영 없음.
+   recvDate: 입고 기준일 (YYYY-MM-DD), 기본 오늘 */
+function openRecvModal(poNo, supplier, matCode, itemName, ordQty, unit, shelfLifeDays, shelfLifeLabel) {
+  shelfLifeDays = shelfLifeDays || 0;
+  shelfLifeLabel = shelfLifeLabel || '';
+  _recv = { poNo: poNo, supplier: supplier, matCode: matCode, itemName: itemName, ordQty: ordQty, unit: unit };
+
+  document.getElementById('recvPoNo').textContent     = poNo;
+  document.getElementById('recvSupplier').textContent = supplier;
+  document.getElementById('recvMatCode').textContent  = matCode;
+  document.getElementById('recvItemName').textContent = itemName;
+  document.getElementById('recvOrdQty').textContent   = ordQty != null ? ordQty + ' ' + unit : '—';
+  document.getElementById('recvUnit').textContent     = unit;
+  document.getElementById('recvQtyHint').textContent  = ordQty != null ? '발주수량: ' + ordQty + ' ' + unit : '발주 수량 기준 입력';
+
+  // 폼 초기화
+  document.getElementById('recvQtyInput').value    = ordQty != null ? ordQty : '';
+  document.getElementById('recvKgInput').value     = '';
+  document.getElementById('recvDateInput').value   = '2026-04-15';
+  document.getElementById('recvMemoInput').value   = '';
+
+  // 사용기한 자동반영: 품목관리 유통기한(일수) 기준
+  var autoBox  = document.getElementById('recvExpiryAutoBox');
+  var autoText = document.getElementById('recvExpiryAutoText');
+  var hintEl   = document.getElementById('recvExpiryHint');
+  if (shelfLifeDays > 0) {
+    var base = new Date('2026-04-15');
+    base.setDate(base.getDate() + shelfLifeDays);
+    var autoExpiry = base.toISOString().slice(0, 10);
+    document.getElementById('recvExpiryInput').value = autoExpiry;
+    var label = shelfLifeLabel ? shelfLifeLabel + ' (' + shelfLifeDays + '일)' : shelfLifeDays + '일';
+    autoText.textContent = '&#9679; 품목관리 유통기한 ' + label + ' 기준 → ' + autoExpiry + ' 자동 반영 (수정 가능)';
+    autoBox.style.display = 'block';
+    hintEl.textContent = '품목 기준 자동 반영됨. 실제 값이 다를 경우 수정하세요.';
+  } else {
+    document.getElementById('recvExpiryInput').value = '';
+    autoBox.style.display = 'none';
+    hintEl.textContent = '품목에 유통기한 미설정. 직접 입력하세요 (해당없으면 특이사항 기재).';
+  }
+
+  document.getElementById('recvModal').classList.add('active');
+}
+
+function closeRecvModal() {
+  document.getElementById('recvModal').classList.remove('active');
+}
+
+function submitRecv() {
+  var qty    = document.getElementById('recvQtyInput').value;
+  var expiry = document.getElementById('recvExpiryInput').value;
+  if (!qty || qty <= 0) { alert('실수령 수량을 입력하세요.'); return; }
+  if (!expiry) { alert('사용기한을 입력하세요.'); return; }
+  alert('가입고 처리 완료 (더미)\n' +
+    'LOT: LOT-20260413-0005\n' +
+    '품목: ' + _recv.itemName + '\n' +
+    '수량: ' + qty + ' ' + _recv.unit + '\n' +
+    '사용기한: ' + expiry);
+  closeRecvModal();
+}
+
+function toggleDevNote() {
+  var body = document.getElementById('devNoteBody');
+  var toggle = document.getElementById('devNoteToggle');
+  if (body.classList.contains('collapsed')) {
+    body.classList.remove('collapsed');
+    toggle.textContent = '▲ 접기';
+  } else {
+    body.classList.add('collapsed');
+    toggle.textContent = '▼ 펼치기';
+  }
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { closeLabelModal(); closeRecvModal(); }
+});
+</script>
+</body>
+</html>

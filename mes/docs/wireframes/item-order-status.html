@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>품목별 수주현황 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 160px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .filter-bar .sep { width: 1px; height: 20px; background: #e0e0e0; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+
+  .dashboard-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .dash-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px; }
+  .dash-card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .dash-card .value { font-size: 26px; font-weight: 700; }
+  .dash-card .sub { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .dash-card.total { border-left: 3px solid #333; }
+  .dash-card.info { border-left: 3px solid #1976d2; }
+  .dash-card.ok { border-left: 3px solid #4caf50; }
+  .dash-card.warn { border-left: 3px solid #ff9800; }
+
+  .view-toggle { display: flex; gap: 0; margin-bottom: 16px; }
+  .view-toggle .vt-btn { padding: 7px 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .15s; }
+  .view-toggle .vt-btn:first-child { border-radius: 6px 0 0 6px; }
+  .view-toggle .vt-btn:last-child { border-radius: 0 6px 6px 0; }
+  .view-toggle .vt-btn.active { background: #333; color: #fff; border-color: #333; }
+
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr:hover td { background: #f8f9ff; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+
+  /* 품목 그룹 헤더 */
+  .item-group-row td { background: #f0f4ff; font-weight: 600; border-bottom: 1px solid #dce2f0; padding: 10px 12px; }
+  .item-group-row:hover td { background: #e8eeff; }
+  .item-code-badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #e3f2fd; color: #1565c0; font-weight: 600; margin-right: 6px; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.received { background: #fff3e0; color: #e65100; }
+  .status-badge.confirmed { background: #e3f2fd; color: #1565c0; }
+  .status-badge.in-production { background: #f3e5f5; color: #7b1fa2; }
+  .status-badge.ready { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.shipped { background: #e0e0e0; color: #555; }
+
+  .cls-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .cls-badge.normal { background: #f5f5f5; color: #666; }
+  .cls-badge.urgent { background: #ffebee; color: #c62828; }
+  .cls-badge.sample { background: #e8f5e9; color: #2e7d32; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .progress-bar { display: flex; align-items: center; gap: 8px; }
+  .progress-track { height: 6px; flex: 1; background: #f0f0f0; border-radius: 3px; overflow: hidden; max-width: 80px; }
+  .progress-fill { height: 100%; border-radius: 3px; }
+  .fill-blue { background: #2196f3; }
+  .fill-green { background: #4caf50; }
+  .fill-orange { background: #ff9800; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 영업관리</div>
+      <h1>품목별 수주현황</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="alert('[목업] 엑셀 다운로드')">&#128229; 엑셀 다운로드</button>
+    </div>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 목업 데이터입니다. 품목별로 수주 내역을 집계하여 조회하는 화면입니다.
+    기간별·품목·업체·담당자 조건으로 필터링하며, <strong>품목별 집계</strong> 또는 <strong>상세 목록</strong> 뷰로 전환할 수 있습니다.
+  </div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 품목별 수주현황
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>수주 데이터를 품목 기준으로 집계·조회하는 현황 화면.<br>
+          기간/품목/거래처/담당자 필터 적용. 품목별 총 수주수량·금액 파악.<br>
+          생산계획 수립 및 재고 확인 지원 목적.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/sales/item-status</code><br>
+          수주 아이템 단위 조회 (SalesOrderItem 기반)<br>
+          뷰 전환: 품목별 집계(기본) / 상세 목록<br>
+          집계: 품목코드로 GROUP BY → 수량 합계, 금액 합계, 수주건수<br>
+          상태별 세부 집계: 접수/확정/생산중/출하준비/출하완료</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>조회 기간 기본값: 최근 3개월 (today - 90일 ~ today)</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>품목 필터: 품목코드 또는 품목명 입력, like 검색 지원</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>거래처 필터: partner_type=CUSTOMER 거래처만 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>담당자 필터: <code>GET /api/users/?role=sales</code>로 조회</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>취소된 수주 건은 집계에서 제외 (CANCELLED 상태)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>품목별 집계 뷰: 품목코드·품목명 기준 GROUP BY — 합계수량/합계금액/수주건수 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세 목록 뷰: 수주건 단위 펼침 — 수주번호·거래처·수주일·수량·단가·금액·상태 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>엑셀 다운로드: 현재 뷰·필터 상태 그대로 다운로드</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>집계 뷰에서 품목 행 클릭 → 해당 품목의 상세 목록 뷰로 전환 (품목 필터 자동 적용)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세 목록에서 수주번호 클릭 → <code>sales-order.html</code>으로 이동</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>품목별 집계 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/sales/orders/item-summary/</code></td><td>품목별 수주 집계. 필터: start_date, end_date, item_code, partner_id, user_id</td></tr>
+            <tr><td>상세 목록 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/sales/order-items/</code></td><td>수주 품목 단위 목록. 동일 필터 지원</td></tr>
+            <tr><td>거래처 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/business-partners/?partner_type=CUSTOMER</code></td><td>거래처 필터용 (MDM API)</td></tr>
+            <tr><td>담당자 목록</td><td><span class="method get">GET</span></td><td><code>/api/users/?role=sales</code></td><td>담당자 필터용</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 응답 필드 &rarr; 화면 매핑 &nbsp;<code>GET /api/sales/orders/item-summary/</code> &nbsp;<span class="api-dummy-note">DUMMY</span></h5>
+        <p style="margin-bottom:8px;color:#888;">품목별 집계 API. 각 품목의 기간 내 수주 합계를 반환.</p>
+        <table class="api-table">
+          <thead><tr><th>화면 라벨</th><th>응답 필드</th><th>타입</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 품목 기본정보</td></tr>
+            <tr><td>품목코드</td><td><code>item_code</code></td><td>string</td><td>그룹 헤더 배지 표시</td></tr>
+            <tr><td>품목명</td><td><code>item_name</code></td><td>string</td><td>그룹 헤더 주 텍스트</td></tr>
+            <tr><td>규격</td><td><code>spec</code></td><td>string?</td><td>그룹 헤더 부 텍스트</td></tr>
+            <tr><td>단위</td><td><code>unit</code></td><td>string</td><td>수량 옆에 표시</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 집계값</td></tr>
+            <tr><td>합계수량</td><td><code>total_quantity</code></td><td>decimal</td><td>집계 뷰 수량 열</td></tr>
+            <tr><td>합계금액</td><td><code>total_amount</code></td><td>decimal</td><td>집계 뷰 금액 열 (우측 정렬)</td></tr>
+            <tr><td>수주건수</td><td><code>order_count</code></td><td>int</td><td>N건 표시</td></tr>
+            <tr><td>출하완료수량</td><td><code>shipped_quantity</code></td><td>decimal</td><td>출하율 게이지 계산용</td></tr>
+            <tr><td>출하율</td><td>(프론트계산)</td><td>—</td><td>shipped_quantity / total_quantity × 100</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 조회 조건 -->
+  <div class="filter-bar">
+    <span class="filter-label">기간</span>
+    <input type="date" value="2026-01-17">
+    <span>~</span>
+    <input type="date" value="2026-04-17">
+    <div class="sep"></div>
+    <span class="filter-label">품목</span>
+    <input type="text" placeholder="품목코드 또는 품목명">
+    <div class="sep"></div>
+    <span class="filter-label">거래처</span>
+    <select>
+      <option>전체</option>
+      <option>OO식품</option>
+      <option>XX유통</option>
+      <option>BB마트</option>
+      <option>CC유통</option>
+      <option>DD마켓</option>
+    </select>
+    <div class="sep"></div>
+    <span class="filter-label">담당자</span>
+    <select>
+      <option>전체</option>
+      <option>김영업</option>
+      <option>이영업</option>
+      <option>박영업</option>
+      <option>정영업</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn btn-primary">조회</button>
+  </div>
+
+  <!-- 요약 대시보드 -->
+  <div class="dashboard-row">
+    <div class="dash-card total">
+      <div class="label">조회 기간 총 수주금액</div>
+      <div class="value">483,200,000</div>
+      <div class="sub">83건 수주</div>
+    </div>
+    <div class="dash-card info">
+      <div class="label">품목 종류</div>
+      <div class="value">12</div>
+      <div class="sub">완제품 8 · 반제품 4</div>
+    </div>
+    <div class="dash-card ok">
+      <div class="label">거래처 수</div>
+      <div class="value">7</div>
+      <div class="sub">매출처 5 · 겸용 2</div>
+    </div>
+    <div class="dash-card warn">
+      <div class="label">출하 미완료 수주</div>
+      <div class="value">24</div>
+      <div class="sub">금액: 156,800,000</div>
+    </div>
+  </div>
+
+  <!-- 뷰 전환 -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <div class="view-toggle">
+      <button class="vt-btn active" onclick="switchView('summary', this)">품목별 집계</button>
+      <button class="vt-btn" onclick="switchView('detail', this)">상세 목록</button>
+    </div>
+    <span style="font-size:12px;color:#888;">품목 행 클릭 시 해당 품목의 상세 목록으로 전환됩니다</span>
+  </div>
+
+  <!-- 뷰 1: 품목별 집계 -->
+  <div id="viewSummary">
+    <div class="table-section">
+      <div class="table-header">
+        <h3>품목별 수주 집계</h3>
+        <span class="result-count">12개 품목 조회됨</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>품목코드</th>
+              <th>품목명</th>
+              <th>규격</th>
+              <th>단위</th>
+              <th class="amount">합계수량</th>
+              <th class="amount">합계금액</th>
+              <th class="center">수주건수</th>
+              <th class="amount">출하완료수량</th>
+              <th style="min-width:100px;">출하율</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="drillDown('FIN-001')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-001</span></td>
+              <td><strong>프로틴 음료 1L</strong></td>
+              <td>1L × 12병/박스</td>
+              <td>박스</td>
+              <td class="amount">3,850</td>
+              <td class="amount"><strong>123,200,000</strong></td>
+              <td class="center">18건</td>
+              <td class="amount" style="color:#2e7d32;">2,900</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-green" style="width:75%;"></div></div>
+                  <span style="font-size:11px;color:#2e7d32;">75%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-002')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-002</span></td>
+              <td><strong>베리 프로틴 셰이크 500ml</strong></td>
+              <td>500ml × 24병/박스</td>
+              <td>박스</td>
+              <td class="amount">2,120</td>
+              <td class="amount"><strong>84,800,000</strong></td>
+              <td class="center">12건</td>
+              <td class="amount" style="color:#2e7d32;">2,120</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-green" style="width:100%;"></div></div>
+                  <span style="font-size:11px;color:#2e7d32;">100%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-003')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-003</span></td>
+              <td><strong>딸기주스 1L</strong></td>
+              <td>1L × 12병/박스</td>
+              <td>박스</td>
+              <td class="amount">1,680</td>
+              <td class="amount"><strong>67,200,000</strong></td>
+              <td class="center">9건</td>
+              <td class="amount" style="color:#e65100;">840</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-orange" style="width:50%;"></div></div>
+                  <span style="font-size:11px;color:#e65100;">50%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-004')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-004</span></td>
+              <td><strong>배주스 500ml</strong></td>
+              <td>500ml × 24병/박스</td>
+              <td>박스</td>
+              <td class="amount">900</td>
+              <td class="amount"><strong>36,000,000</strong></td>
+              <td class="center">6건</td>
+              <td class="amount" style="color:#2e7d32;">900</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-green" style="width:100%;"></div></div>
+                  <span style="font-size:11px;color:#2e7d32;">100%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-005')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-005</span></td>
+              <td><strong>믹스주스 1L (사과+포도)</strong></td>
+              <td>1L × 12병/박스</td>
+              <td>박스</td>
+              <td class="amount">2,400</td>
+              <td class="amount"><strong>96,000,000</strong></td>
+              <td class="center">14건</td>
+              <td class="amount" style="color:#1565c0;">1,200</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-blue" style="width:50%;"></div></div>
+                  <span style="font-size:11px;color:#1565c0;">50%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-006')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-006</span></td>
+              <td><strong>감귤주스 500ml</strong></td>
+              <td>500ml × 24병/박스</td>
+              <td>박스</td>
+              <td class="amount">760</td>
+              <td class="amount"><strong>30,400,000</strong></td>
+              <td class="center">5건</td>
+              <td class="amount" style="color:#999;">0</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-blue" style="width:0%;"></div></div>
+                  <span style="font-size:11px;color:#999;">0%</span>
+                </div>
+              </td>
+            </tr>
+            <tr onclick="drillDown('FIN-007')" style="cursor:pointer;">
+              <td><span class="item-code-badge">FIN-007</span></td>
+              <td><strong>망고주스 1L</strong></td>
+              <td>1L × 12병/박스</td>
+              <td>박스</td>
+              <td class="amount">450</td>
+              <td class="amount"><strong>18,000,000</strong></td>
+              <td class="center">4건</td>
+              <td class="amount" style="color:#2e7d32;">450</td>
+              <td>
+                <div class="progress-bar">
+                  <div class="progress-track"><div class="progress-fill fill-green" style="width:100%;"></div></div>
+                  <span style="font-size:11px;color:#2e7d32;">100%</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr style="background:#fafafa;border-top:2px solid #eee;">
+              <td colspan="4" style="font-weight:700;color:#555;padding:10px 12px;">합계</td>
+              <td class="amount" style="font-weight:700;">12,160</td>
+              <td class="amount" style="font-weight:700;">455,600,000</td>
+              <td class="center" style="font-weight:700;">68건</td>
+              <td class="amount" style="font-weight:700;color:#2e7d32;">8,410</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 뷰 2: 상세 목록 (기본 숨김) -->
+  <div id="viewDetail" style="display:none;">
+    <div class="table-section">
+      <div class="table-header">
+        <h3>수주 상세 목록</h3>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:12px;background:#e3f2fd;color:#1565c0;padding:3px 8px;border-radius:4px;" id="detailItemBadge">전체 품목</span>
+          <span class="result-count">83건 조회됨</span>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>수주번호</th>
+              <th>품목코드</th>
+              <th>품목명</th>
+              <th>거래처</th>
+              <th>담당자</th>
+              <th>수주일</th>
+              <th>수주구분</th>
+              <th class="amount">수량</th>
+              <th class="amount">단가</th>
+              <th class="amount">공급가액</th>
+              <th>출고예상일</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- FIN-001 그룹 -->
+            <tr class="item-group-row">
+              <td colspan="12">
+                <span class="item-code-badge">FIN-001</span> 프로틴 음료 1L &nbsp;
+                <span style="font-size:11px;color:#888;font-weight:400;">합계 3,850박스 · 123,200,000원 · 18건</span>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260301</a></td>
+              <td>FIN-001</td>
+              <td>프로틴 음료 1L</td>
+              <td>OO식품</td>
+              <td>김영업</td>
+              <td>2026-03-01</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">500</td>
+              <td class="amount">32,000</td>
+              <td class="amount">16,000,000</td>
+              <td>2026-03-20</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260310</a></td>
+              <td>FIN-001</td>
+              <td>프로틴 음료 1L</td>
+              <td>XX유통</td>
+              <td>이영업</td>
+              <td>2026-03-10</td>
+              <td><span class="cls-badge urgent">긴급</span></td>
+              <td class="amount">300</td>
+              <td class="amount">32,000</td>
+              <td class="amount">9,600,000</td>
+              <td>2026-03-18</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260401</a></td>
+              <td>FIN-001</td>
+              <td>프로틴 음료 1L</td>
+              <td>BB마트</td>
+              <td>박영업</td>
+              <td>2026-04-01</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">800</td>
+              <td class="amount">32,000</td>
+              <td class="amount">25,600,000</td>
+              <td>2026-04-25</td>
+              <td><span class="status-badge in-production">생산중</span></td>
+            </tr>
+            <!-- FIN-002 그룹 -->
+            <tr class="item-group-row">
+              <td colspan="12">
+                <span class="item-code-badge">FIN-002</span> 베리 프로틴 셰이크 500ml &nbsp;
+                <span style="font-size:11px;color:#888;font-weight:400;">합계 2,120박스 · 84,800,000원 · 12건 · 출하완료 100%</span>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260215</a></td>
+              <td>FIN-002</td>
+              <td>베리 프로틴 셰이크 500ml</td>
+              <td>CC유통</td>
+              <td>김영업</td>
+              <td>2026-02-15</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">600</td>
+              <td class="amount">40,000</td>
+              <td class="amount">24,000,000</td>
+              <td>2026-03-05</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260302</a></td>
+              <td>FIN-002</td>
+              <td>베리 프로틴 셰이크 500ml</td>
+              <td>DD마켓</td>
+              <td>이영업</td>
+              <td>2026-03-02</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">420</td>
+              <td class="amount">40,000</td>
+              <td class="amount">16,800,000</td>
+              <td>2026-03-22</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <!-- FIN-003 그룹 -->
+            <tr class="item-group-row">
+              <td colspan="12">
+                <span class="item-code-badge">FIN-003</span> 딸기주스 1L &nbsp;
+                <span style="font-size:11px;color:#888;font-weight:400;">합계 1,680박스 · 67,200,000원 · 9건 · 출하율 50%</span>
+              </td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260320</a></td>
+              <td>FIN-003</td>
+              <td>딸기주스 1L</td>
+              <td>OO식품</td>
+              <td>박영업</td>
+              <td>2026-03-20</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">400</td>
+              <td class="amount">40,000</td>
+              <td class="amount">16,000,000</td>
+              <td>2026-04-10</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260405</a></td>
+              <td>FIN-003</td>
+              <td>딸기주스 1L</td>
+              <td>BB마트</td>
+              <td>정영업</td>
+              <td>2026-04-05</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td class="amount">440</td>
+              <td class="amount">40,000</td>
+              <td class="amount">17,600,000</td>
+              <td>2026-04-30</td>
+              <td><span class="status-badge confirmed">수주확정</span></td>
+            </tr>
+            <tr>
+              <td><a href="sales-order.html" style="color:#1565c0;text-decoration:none;font-weight:600;">SO-20260412</a></td>
+              <td>FIN-003</td>
+              <td>딸기주스 1L</td>
+              <td>XX유통</td>
+              <td>김영업</td>
+              <td>2026-04-12</td>
+              <td><span class="cls-badge sample">샘플</span></td>
+              <td class="amount">100</td>
+              <td class="amount">40,000</td>
+              <td class="amount">4,000,000</td>
+              <td>2026-04-28</td>
+              <td><span class="status-badge received">접수</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function switchView(view, btn) {
+  document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('viewSummary').style.display = view === 'summary' ? 'block' : 'none';
+  document.getElementById('viewDetail').style.display = view === 'detail' ? 'block' : 'none';
+}
+
+function drillDown(itemCode) {
+  switchView('detail', document.querySelectorAll('.vt-btn')[1]);
+  document.getElementById('detailItemBadge').textContent = itemCode + ' 필터 적용됨';
+  document.getElementById('detailItemBadge').style.background = '#e8f5e9';
+  document.getElementById('detailItemBadge').style.color = '#2e7d32';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>문서양식관리 - SmartHACCP 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* Button */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge.inspection { background: #e3f2fd; color: #1565c0; }
+  .badge.calibration { background: #fce4ec; color: #c62828; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.sm { width: 560px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Form */
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group select, .form-group input, .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Upload Area */
+  .upload-area { border: 2px dashed #ddd; border-radius: 8px; padding: 30px 20px; text-align: center; color: #888; cursor: pointer; transition: all .15s; }
+  .upload-area:hover { border-color: #999; background: #fafafa; }
+  .upload-area .icon { font-size: 28px; margin-bottom: 6px; }
+  .upload-area .text { font-size: 13px; }
+  .upload-area .hint { font-size: 11px; color: #bbb; margin-top: 4px; }
+
+  /* File attached */
+  .file-attached { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 6px; }
+  .file-attached .file-icon { font-size: 20px; }
+  .file-attached .file-info { flex: 1; }
+  .file-attached .file-name { font-size: 13px; font-weight: 500; }
+  .file-attached .file-size { font-size: 11px; color: #999; }
+  .file-attached .file-actions { display: flex; gap: 6px; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+
+  /* Wireframe Note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 400px; gap: 16px; }
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+  tr.selected td { background: #e8eaf6; }
+
+  /* Thumbnail */
+  .thumbnail-preview { width: 100%; min-height: 200px; background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 12px; overflow: hidden; }
+
+  /* JSON view */
+  .json-view { background: #263238; color: #a5d6a7; border-radius: 6px; padding: 12px 14px; font-size: 11px; font-family: 'Fira Code', 'Consolas', monospace; line-height: 1.6; overflow-x: auto; white-space: pre; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 선행요건관리</div>
+      <h1>문서양식관리</h1>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="showModal('createModal')">+ 양식 등록</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- ========== Dev Note ========== -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 문서양식관리
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          <strong>선행점검/검교정 양식 등록 및 관리.</strong><br>
+          PDF 업로드 시 서버에서 자동 썸네일 생성.<br>
+          <code>cell_mappings</code>으로 PDF 셀 위치 정의.
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>
+          <code>FormTemplate</code> 엔티티 기반.<br>
+          <code>code</code>: 자동생성 (FRM-00001)<br>
+          <code>form_type</code>: INSPECTION(선행점검) / CALIBRATION(검교정)<br>
+          <code>inspection_frequency</code>: DAILY / WEEKLY / MONTHLY / QUARTERLY / YEARLY<br>
+          <code>cell_mappings</code>: JSON (PDF 셀 위치 매핑)<br>
+          <code>schedule_config</code>: JSON (스케줄 설정)<br>
+          <code>equipment_id</code>: 검교정 양식만 사용<br>
+          <code>s3_key</code>, <code>file_name</code>: PDF 파일<br>
+          <code>thumbnail_s3_key</code>: 서버 자동 생성 (요청에 포함 불필요)
+        </p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트 (SmartHACCP /api/form-template/templates)</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>양식 목록</td><td><span class="method get">GET</span></td><td><code>/api/form-template/templates/</code></td><td>필터: form_type, name, inspection_frequency</td></tr>
+            <tr><td>양식 등록</td><td><span class="method post">POST</span></td><td><code>/api/form-template/templates/</code></td><td>form_type(필수), name(필수), inspection_frequency(필수), s3_key, file_name, cell_mappings, equipment_id(검교정만)</td></tr>
+            <tr><td>양식 상세</td><td><span class="method get">GET</span></td><td><code>/api/form-template/templates/{id}</code></td><td>단건 조회</td></tr>
+            <tr><td>양식 수정</td><td><span class="method put">PUT</span></td><td><code>/api/form-template/templates/{id}</code></td><td>부분 업데이트 (전달된 필드만 수정)</td></tr>
+            <tr><td>양식 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/form-template/templates/{id}</code></td><td>양식 삭제 (PDF + 썸네일 S3 제거)</td></tr>
+            <tr><td>PDF 다운로드</td><td><span class="method get">GET</span></td><td><code>/api/form-template/templates/{id}/download-url</code></td><td>S3 Presigned 다운로드 URL 발급</td></tr>
+            <tr><td>썸네일 URL</td><td><span class="method get">GET</span></td><td><code>/api/form-template/templates/{id}/thumbnail-url</code></td><td>썸네일 Presigned URL 발급</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span><code>form_type=CALIBRATION</code>일 때만 <code>equipment_id</code> 사용</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>PDF 업로드 시 서버가 자동으로 <code>thumbnail_s3_key</code> 생성 (요청에 포함 불필요)</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>PDF가 아닌 파일이나 썸네일 생성 실패 시에도 양식 생성/수정 정상 진행</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>양식 수정 시 s3_key 변경되면 기존 썸네일 삭제 후 새 썸네일 자동 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span>양식 삭제 시 PDF + 썸네일 모두 S3에서 제거</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>Split layout</strong>: 좌측 목록(썸네일 표시) + 우측 상세 패널</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><code>form_type</code> 선택 시 <code>equipment_id</code> 필드 표시/숨김</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>썸네일 표시: <code>GET /{id}/thumbnail-url</code> &rarr; Presigned URL &rarr; <code>&lt;img src&gt;</code></span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><code>cell_mappings</code> JSON 에디터 (JSON 직접 편집 또는 시각적 매핑 도구)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>파일 업로드 UI: Presigned URL 방식이므로 FE에서 S3 직접 PUT 후 s3_key를 등록 payload에 포함</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 필터 ========== -->
+  <div class="filter-bar">
+    <span class="filter-label">양식명</span>
+    <input type="text" placeholder="양식명 검색">
+    <span class="filter-label">양식유형</span>
+    <select>
+      <option>전체</option>
+      <option>선행점검</option>
+      <option>검교정</option>
+    </select>
+    <span class="filter-label">점검주기</span>
+    <select>
+      <option>전체</option>
+      <option>일일</option>
+      <option>주간</option>
+      <option>월간</option>
+      <option>분기</option>
+      <option>연간</option>
+    </select>
+    <span class="spacer"></span>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- ========== Split Layout ========== -->
+  <div class="split-layout">
+    <!-- 좌측: 목록 테이블 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>양식 목록</h3>
+        <span style="font-size:12px; color:#888;">5건 &middot; page 1/1</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>코드</th>
+              <th>양식유형</th>
+              <th>양식명</th>
+              <th>점검주기</th>
+              <th>설비</th>
+              <th>등록일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td>FRM-00001</td>
+              <td><span class="badge inspection">선행점검</span></td>
+              <td><strong>작업장 청결도 점검표</strong></td>
+              <td>일일</td>
+              <td>&mdash;</td>
+              <td>2026-01-10</td>
+            </tr>
+            <tr>
+              <td>FRM-00002</td>
+              <td><span class="badge inspection">선행점검</span></td>
+              <td><strong>위생관리 점검표</strong></td>
+              <td>주간</td>
+              <td>&mdash;</td>
+              <td>2026-01-12</td>
+            </tr>
+            <tr>
+              <td>FRM-00003</td>
+              <td><span class="badge calibration">검교정</span></td>
+              <td><strong>온도계 검교정 양식</strong></td>
+              <td>연간</td>
+              <td>디지털온도계1호</td>
+              <td>2026-01-15</td>
+            </tr>
+            <tr>
+              <td>FRM-00004</td>
+              <td><span class="badge calibration">검교정</span></td>
+              <td><strong>저울 검교정 양식</strong></td>
+              <td>분기</td>
+              <td>전자저울1호</td>
+              <td>2026-01-20</td>
+            </tr>
+            <tr>
+              <td>FRM-00005</td>
+              <td><span class="badge inspection">선행점검</span></td>
+              <td><strong>용수 관리 점검표</strong></td>
+              <td>월간</td>
+              <td>&mdash;</td>
+              <td>2026-02-01</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 우측: 상세 패널 -->
+    <div class="detail-panel">
+      <div class="detail-panel-header">
+        <h3>작업장 청결도 점검표</h3>
+        <div class="sub">FRM-00001 &middot; <span class="badge inspection">선행점검</span></div>
+      </div>
+      <div class="detail-section">
+        <h4>기본 정보</h4>
+        <div class="info-grid">
+          <span class="label">코드</span>
+          <span class="value">FRM-00001</span>
+          <span class="label">양식유형</span>
+          <span class="value">선행점검</span>
+          <span class="label">양식명</span>
+          <span class="value">작업장 청결도 점검표</span>
+          <span class="label">점검주기</span>
+          <span class="value">일일</span>
+          <span class="label">설비</span>
+          <span class="value" style="color:#888;">&mdash;</span>
+          <span class="label">등록일</span>
+          <span class="value">2026-01-10</span>
+        </div>
+      </div>
+      <div class="detail-section">
+        <h4>PDF 미리보기</h4>
+        <div class="thumbnail-preview">
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:40px; margin-bottom:8px;">&#128196;</div>
+            <div style="font-size:12px; font-weight:500; color:#666;">작업장_청결도_점검표.pdf</div>
+            <div style="font-size:11px; color:#aaa; margin-top:4px;">GET /{id}/thumbnail-url로 썸네일 로드</div>
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:6px;">
+          <button class="btn btn-sm">PDF 다운로드</button>
+        </div>
+      </div>
+      <div class="detail-section">
+        <h4>cell_mappings</h4>
+        <div class="json-view">{
+  "date": { "row": 1, "col": 2 },
+  "inspector": { "row": 1, "col": 5 },
+  "items": [
+    { "name": "바닥 청결", "row": 3, "col": 1 },
+    { "name": "벽면 상태", "row": 4, "col": 1 },
+    { "name": "배수구", "row": 5, "col": 1 }
+  ]
+}</div>
+      </div>
+      <div style="padding:16px; display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-danger btn-sm" onclick="showModal('deleteModal')">삭제</button>
+        <button class="btn btn-primary btn-sm" onclick="showModal('editModal')">수정</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 양식 등록 모달 ========== -->
+<div class="modal-overlay hidden" id="createModal">
+  <div class="modal" style="width:640px;">
+    <div class="modal-header">
+      <h3>양식 등록</h3>
+      <button class="modal-close" onclick="hideModal('createModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>양식유형 <span class="req">*</span></label>
+          <select>
+            <option value="">선택</option>
+            <option>선행점검</option>
+            <option>검교정</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>점검주기 <span class="req">*</span></label>
+          <select>
+            <option value="">선택</option>
+            <option>일일</option>
+            <option>주간</option>
+            <option>월간</option>
+            <option>분기</option>
+            <option>연간</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>양식명 <span class="req">*</span></label>
+        <input type="text" placeholder="양식명 입력">
+      </div>
+      <div class="form-group">
+        <label>설비 <span style="font-size:11px; color:#888; font-weight:400;">(검교정 양식만)</span></label>
+        <select disabled>
+          <option>양식유형을 검교정으로 선택하면 활성화됩니다</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>PDF 파일</label>
+        <div class="upload-area">
+          <div class="icon">&#128206;</div>
+          <div class="text">PDF 파일을 드래그하거나 클릭하여 선택</div>
+          <div class="hint">PDF 업로드 시 서버에서 자동으로 썸네일 생성</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>cell_mappings <span style="font-size:11px; color:#888; font-weight:400;">(JSON)</span></label>
+        <textarea rows="6" placeholder='{"date": {"row": 1, "col": 2}, "inspector": {"row": 1, "col": 5}, "items": [...]}' style="font-family:'Fira Code','Consolas',monospace; font-size:12px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('createModal')">취소</button>
+      <button class="btn btn-primary">등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 양식 수정 모달 ========== -->
+<div class="modal-overlay hidden" id="editModal">
+  <div class="modal" style="width:640px;">
+    <div class="modal-header">
+      <h3>양식 수정</h3>
+      <button class="modal-close" onclick="hideModal('editModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>양식유형 <span class="req">*</span></label>
+          <select>
+            <option selected>선행점검</option>
+            <option>검교정</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>점검주기 <span class="req">*</span></label>
+          <select>
+            <option selected>일일</option>
+            <option>주간</option>
+            <option>월간</option>
+            <option>분기</option>
+            <option>연간</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>양식명 <span class="req">*</span></label>
+        <input type="text" value="작업장 청결도 점검표">
+      </div>
+      <div class="form-group">
+        <label>설비 <span style="font-size:11px; color:#888; font-weight:400;">(검교정 양식만)</span></label>
+        <select disabled>
+          <option>양식유형을 검교정으로 선택하면 활성화됩니다</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>PDF 파일</label>
+        <div class="file-attached">
+          <span class="file-icon">&#128196;</span>
+          <div class="file-info">
+            <div class="file-name">작업장_청결도_점검표.pdf</div>
+            <div class="file-size">1.8 MB</div>
+          </div>
+          <div class="file-actions">
+            <button class="btn btn-sm">다운로드</button>
+            <button class="btn btn-sm btn-danger">삭제</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>cell_mappings <span style="font-size:11px; color:#888; font-weight:400;">(JSON)</span></label>
+        <textarea rows="6" style="font-family:'Fira Code','Consolas',monospace; font-size:12px;">{
+  "date": { "row": 1, "col": 2 },
+  "inspector": { "row": 1, "col": 5 },
+  "items": [
+    { "name": "바닥 청결", "row": 3, "col": 1 },
+    { "name": "벽면 상태", "row": 4, "col": 1 },
+    { "name": "배수구", "row": 5, "col": 1 }
+  ]
+}</textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('editModal')">취소</button>
+      <button class="btn btn-primary">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 삭제 확인 모달 ========== -->
+<div class="modal-overlay hidden" id="deleteModal">
+  <div class="modal sm">
+    <div class="modal-header">
+      <h3>양식 삭제</h3>
+      <button class="modal-close" onclick="hideModal('deleteModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px; line-height:1.6;">
+        <strong>작업장 청결도 점검표</strong> (<strong>FRM-00001</strong>)를 삭제하시겠습니까?<br>
+        <span style="color:#888; font-size:12px;">삭제 시 PDF 파일과 썸네일이 함께 삭제됩니다.</span>
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('deleteModal')">취소</button>
+      <button class="btn" style="background:#e53935; color:#fff; border-color:#e53935;">삭제</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

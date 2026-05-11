@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>결재함 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: all .15s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 22px; font-weight: 700; }
+  .summary-card.s-pending { border-top: 3px solid #ff9800; }
+  .summary-card.s-approved { border-top: 3px solid #2196f3; }
+  .summary-card.s-rejected { border-top: 3px solid #e91e63; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #388e3c; }
+  .btn-danger { background: #e53935; color: #fff; border-color: #e53935; }
+  .btn-danger:hover { background: #c62828; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Checkbox */
+  .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; }
+
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  /* Bulk action bar */
+  .table-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; }
+  .table-actions .selected-info { font-size: 12px; color: #666; }
+  .table-actions .selected-info strong { color: #333; }
+  .table-actions .action-btns { display: flex; gap: 8px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge.pending { background: #fff3e0; color: #e65100; }
+  .badge.approved { background: #e3f2fd; color: #1565c0; }
+  .badge.rejected { background: #fce4ec; color: #ad1457; }
+  .badge.type-ccp { background: #e3f2fd; color: #1565c0; }
+  .badge.type-inspection { background: #e8f5e9; color: #2e7d32; }
+  .badge.type-calibration { background: #f3e5f5; color: #7b1fa2; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; gap: 6px; }
+  .detail-section h4 .icon { font-size: 14px; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Approval Steps */
+  .approval-steps { display: flex; flex-direction: column; gap: 0; }
+  .approval-step { display: flex; align-items: flex-start; gap: 12px; position: relative; padding-bottom: 16px; }
+  .approval-step:last-child { padding-bottom: 0; }
+  .approval-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 32px;
+    bottom: 0;
+    width: 2px;
+    background: #e0e0e0;
+  }
+  .approval-step.step-approved:not(:last-child)::after { background: #4caf50; }
+
+  .step-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; z-index: 1; }
+  .step-num.pending { background: #fff3e0; color: #e65100; border: 2px solid #ff9800; }
+  .step-num.approved { background: #e8f5e9; color: #2e7d32; border: 2px solid #4caf50; }
+  .step-num.rejected { background: #fce4ec; color: #ad1457; border: 2px solid #e91e63; }
+  .step-num.waiting { background: #f5f5f5; color: #bbb; border: 2px solid #e0e0e0; }
+
+  .step-content { flex: 1; min-width: 0; }
+  .step-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .step-approver { font-size: 12px; color: #555; }
+  .step-meta { font-size: 11px; color: #999; margin-top: 2px; }
+  .step-reason { font-size: 11px; color: #c62828; background: #fce4ec; padding: 4px 8px; border-radius: 4px; margin-top: 4px; display: inline-block; }
+
+  .step-status { flex-shrink: 0; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.sm { width: 480px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; resize: vertical; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 결재관리 / 결재함</div>
+      <h1>결재함</h1>
+    </div>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 결재함
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>로그인 사용자가 결재자로 포함된 결재 건을 한 곳에서 확인하는 화면.<br>
+          결재대기/승인완료/반려 건수를 요약 카드로 표시하고, 필터링하여 조회.<br>
+          행 클릭 시 <strong>우측 결재 상세 패널</strong>에서 결재선 진행 상태 확인 + 승인/반려 처리.<br>
+          <strong>3개 도메인(CCP 점검일지, 선행점검, 검교정) 공통 결재함.</strong></p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>결재(Approval) 엔티티 기반 조회.<br>
+          <code>reference_type</code>: CCP_RECORD / INSPECTION_RECORD / CALIBRATION_RECORD<br>
+          <code>reference_id</code>: 참조 객체 PK<br>
+          <code>reference_code</code>: 참조 객체 코드 (CCP-00012 등)<br>
+          <code>reference_name</code>: 참조 객체명<br>
+          <code>created_at</code>: 상신일시<br>
+          결재 상세: <code>items[]</code> 배열 (결재선 각 단계)<br>
+          현재 결재자: items 중 <code>status=PENDING</code>인 항목의 <code>approver_id</code> (UUID &rarr; FE에서 IAM 조회)<br>
+          내 결재함 조회: <code>?approver_id={내 UUID}</code> 필터</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>결재 목록</td><td><span class="method get">GET</span></td><td><code>/api/approval/approvals/</code></td><td>status, reference_type, approver_id 필터</td></tr>
+            <tr><td>결재 상세</td><td><span class="method get">GET</span></td><td><code>/api/approval/approvals/{id}/</code></td><td>items[] (결재선 단계) 포함</td></tr>
+            <tr><td>결재 상신</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/submit</code></td><td><code>{ reference_type, reference_id, approval_line_id }</code></td></tr>
+            <tr><td>결재 승인</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/{id}/approve</code></td><td><code>{ comment }</code> (선택)</td></tr>
+            <tr><td>결재 반려</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/{id}/reject</code></td><td><code>{ comment }</code> (선택)</td></tr>
+            <tr><td>일괄 승인</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/bulk-approve</code></td><td><code>{ ids: [int], comment }</code></td></tr>
+            <tr><td>일괄 반려</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/bulk-reject</code></td><td><code>{ ids: [int], comment }</code> &rarr; <code>{ processed_count, skipped_count }</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>결재대기 건: 현재 로그인 사용자가 PENDING 단계의 결재자인 경우만 승인/반려 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>승인완료/반려 건: 조회 전용 (결재 이력 확인)</span></div>
+        <div class="rule"><span class="dot" style="background:#e91e63;"></span> <span>반려 시 작성자에게 알림 &rarr; 작성자가 재상신 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span><strong>상세 화면 결재 버튼</strong>: 행 클릭 &rarr; 기록 상세 화면에서 상태별 조건부 결재 버튼 제공 (3개 도메인 공통 패턴)<br>
+          &nbsp;&nbsp;DRAFT/SAVED &rarr; <strong>상신</strong> 버튼 (<code>POST /api/approval/approvals/submit</code>)<br>
+          &nbsp;&nbsp;PENDING + 현재 로그인 사용자가 현재결재자 &rarr; <strong>승인/반려</strong> 버튼<br>
+          &nbsp;&nbsp;REJECTED &rarr; <strong>수정</strong> 버튼 (수정 시 DRAFT/SAVED로 복귀 + 기존 Approval 삭제 &rarr; 이후 상신)<br>
+          &nbsp;&nbsp;APPROVED &rarr; 결재 버튼 없음 (조회 전용)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>요약 카드 클릭 시 해당 상태로 필터링</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>행 클릭 시 <strong>우측 결재 상세 패널</strong> 표시 (<code>GET /approvals/{id}/</code> 호출)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>결재 상세 패널: 문서 요약 + 결재선 스텝 진행 상태(items[]) + 승인/반려 버튼</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><code>approver_id</code> (UUID) &rarr; FE에서 IAM API로 사용자 이름 조회</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>"원본 보기" 링크: reference_type에 따라 라우팅<br>
+          &nbsp;&nbsp;CCP_RECORD &rarr; <code>/ccp/records/{reference_id}</code><br>
+          &nbsp;&nbsp;INSPECTION_RECORD &rarr; <code>/inspection/records/{reference_id}</code><br>
+          &nbsp;&nbsp;CALIBRATION_RECORD &rarr; <code>/calibration/records/{reference_id}</code></span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>문서유형 배지 색상: CCP=파랑, 선행점검=초록, 검교정=보라</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>일괄 결재:</strong> PENDING + 내가 현재결재자인 건만 체크 가능. 체크된 건 1개 이상 시 "선택 승인" / "선택 반려" 버튼 활성화.<br>
+          &nbsp;&nbsp;응답의 <code>processed_count</code> / <code>skipped_count</code>로 결과 안내 (예: "3건 승인, 1건 건너뜀")</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span><strong>상태별 조건부 버튼</strong>: PENDING + 내가 현재결재자 &rarr; [승인] [반려] 버튼 / 그 외 &rarr; 버튼 없음 (조회 전용)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card s-pending active" onclick="filterByStatus('PENDING')"><div class="label">결재대기</div><div class="value" style="color:#ff9800;">3</div></div>
+    <div class="summary-card s-approved" onclick="filterByStatus('APPROVED')"><div class="label">승인완료</div><div class="value" style="color:#2196f3;">12</div></div>
+    <div class="summary-card s-rejected" onclick="filterByStatus('REJECTED')"><div class="label">반려</div><div class="value" style="color:#e91e63;">1</div></div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">문서유형</span>
+    <select id="filterType">
+      <option value="">전체</option>
+      <option value="CCP_RECORD">CCP 점검일지</option>
+      <option value="INSPECTION_RECORD">선행점검</option>
+      <option value="CALIBRATION_RECORD">검교정</option>
+    </select>
+    <span class="filter-label">상태</span>
+    <select id="filterStatus">
+      <option value="">전체</option>
+      <option value="PENDING">대기</option>
+      <option value="APPROVED">승인</option>
+      <option value="REJECTED">반려</option>
+    </select>
+    <span class="filter-label">상신일</span>
+    <input type="date" value="2026-02-01"> <span>~</span> <input type="date" value="2026-02-23">
+    <div class="spacer"></div>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- 메인: 목록 + 결재 상세 패널 -->
+  <div class="split-layout">
+    <!-- 좌: 결재 목록 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>결재 목록</h3>
+        <span style="font-size:12px;color:#888;">16건</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" class="cb"></th>
+              <th>문서유형</th>
+              <th>기록코드</th>
+              <th>결재선명</th>
+              <th>상신자</th>
+              <th>상신일</th>
+              <th>현재결재자</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected">
+              <td><input type="checkbox" class="cb" checked></td>
+              <td><span class="badge type-ccp">CCP</span></td>
+              <td><strong>CCP-00012</strong></td>
+              <td>일반 결재선</td>
+              <td>김점검</td>
+              <td>2026-02-20</td>
+              <td>박과장</td>
+              <td><span class="badge pending">대기</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb"></td>
+              <td><span class="badge type-inspection">선행</span></td>
+              <td><strong>INS-00045</strong></td>
+              <td>일반 결재선</td>
+              <td>이점검</td>
+              <td>2026-02-19</td>
+              <td>박과장</td>
+              <td><span class="badge pending">대기</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb"></td>
+              <td><span class="badge type-ccp">CCP</span></td>
+              <td><strong>CCP-00011</strong></td>
+              <td>일반 결재선</td>
+              <td>김점검</td>
+              <td>2026-02-19</td>
+              <td>정부장</td>
+              <td><span class="badge pending">대기</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb" disabled></td>
+              <td><span class="badge type-calibration">검교</span></td>
+              <td><strong>CAL-00008</strong></td>
+              <td>일반 결재선</td>
+              <td>최기사</td>
+              <td>2026-02-18</td>
+              <td>-</td>
+              <td><span class="badge approved">승인</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb" disabled></td>
+              <td><span class="badge type-ccp">CCP</span></td>
+              <td><strong>CCP-00010</strong></td>
+              <td>일반 결재선</td>
+              <td>김점검</td>
+              <td>2026-02-18</td>
+              <td>-</td>
+              <td><span class="badge approved">승인</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb" disabled></td>
+              <td><span class="badge type-inspection">선행</span></td>
+              <td><strong>INS-00044</strong></td>
+              <td>일반 결재선</td>
+              <td>이점검</td>
+              <td>2026-02-17</td>
+              <td>-</td>
+              <td><span class="badge approved">승인</span></td>
+            </tr>
+            <tr>
+              <td><input type="checkbox" class="cb" disabled></td>
+              <td><span class="badge type-ccp">CCP</span></td>
+              <td><strong>CCP-00009</strong></td>
+              <td>일반 결재선</td>
+              <td>김점검</td>
+              <td>2026-02-17</td>
+              <td>-</td>
+              <td><span class="badge rejected">반려</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-actions">
+        <div class="selected-info">
+          <strong>1건</strong> 선택됨
+        </div>
+        <div class="action-btns">
+          <button class="btn btn-success">선택 승인</button>
+          <button class="btn btn-danger">선택 반려</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우: 결재 상세 패널 (PENDING 상태 예시) -->
+    <div class="detail-panel" id="detail-pending">
+      <div class="detail-panel-header">
+        <h3>결재 상세</h3>
+        <div class="sub">CCP-00012 &middot; <span class="badge pending">대기</span></div>
+      </div>
+
+      <!-- 문서 요약 정보 -->
+      <div class="detail-section">
+        <h4><span class="icon">&#x1f4cb;</span> 문서 요약</h4>
+        <div class="info-grid">
+          <span class="label">문서유형</span>
+          <span class="value"><span class="badge type-ccp">CCP 점검일지</span></span>
+          <span class="label">기록코드</span>
+          <span class="value"><a href="#" class="link" onclick="navigateToDetail('CCP_RECORD', 12); return false;">CCP-00012</a></span>
+          <span class="label">문서명</span>
+          <span class="value">2026-02-20 CCP 점검일지</span>
+          <span class="label">결재선</span>
+          <span class="value">일반 결재선</span>
+          <span class="label">상신일</span>
+          <span class="value">2026-02-20</span>
+          <span class="label">상태</span>
+          <span class="value"><span class="badge pending">대기</span></span>
+        </div>
+      </div>
+
+      <!-- 결재선 진행 상태 -->
+      <div class="detail-section">
+        <h4><span class="icon">&#x1f4dd;</span> 결재선 진행 상태</h4>
+        <div class="approval-steps">
+          <!-- 1단계: 승인 완료 -->
+          <div class="approval-step step-approved">
+            <div class="step-num approved">1</div>
+            <div class="step-content">
+              <div class="step-label">팀장</div>
+              <div class="step-approver">김팀장</div>
+              <div class="step-meta">2026-02-20 10:30 승인</div>
+            </div>
+            <div class="step-status">
+              <span class="badge approved">승인</span>
+            </div>
+          </div>
+
+          <!-- 2단계: 현재 결재자 (PENDING) -->
+          <div class="approval-step">
+            <div class="step-num pending">2</div>
+            <div class="step-content">
+              <div class="step-label">과장</div>
+              <div class="step-approver">박과장 <span style="font-size:10px;color:#ff9800;">(현재 결재자)</span></div>
+              <div class="step-meta">결재 대기중</div>
+            </div>
+            <div class="step-status">
+              <span class="badge pending">대기</span>
+            </div>
+          </div>
+
+          <!-- 3단계: 아직 도달하지 않음 -->
+          <div class="approval-step">
+            <div class="step-num waiting">3</div>
+            <div class="step-content">
+              <div class="step-label">부장</div>
+              <div class="step-approver">정부장</div>
+              <div class="step-meta">-</div>
+            </div>
+            <div class="step-status">
+              <span style="font-size:11px;color:#bbb;">대기</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 원본 문서 바로가기 -->
+      <div class="detail-section" style="background:#f8f9ff;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span style="font-size:12px; color:#555;">원본 문서 확인</span>
+          <a href="#" class="link" onclick="navigateToDetail('CCP_RECORD', 12); return false;">
+            CCP 점검일지 상세 보기 &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- 액션 버튼 (PENDING + 내가 현재결재자) -->
+      <div class="detail-section" style="display:flex; gap:8px;">
+        <button class="btn btn-success" style="flex:1;" onclick="alert('승인 처리됩니다.\nPOST /api/approval/approvals/{id}/approve')">승인</button>
+        <button class="btn btn-danger" style="flex:1;" onclick="showModal('rejectModal')">반려</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 승인 완료 상세 예시 (구분선으로 분리) ===== -->
+  <div style="margin-top:40px; padding-top:30px; border-top:3px dashed #ddd;">
+    <div style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">
+      &#9660; 아래는 <strong>승인 완료</strong> 건 클릭 시 상세 패널 예시 &#9660;
+    </div>
+
+    <div style="max-width:420px;">
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>결재 상세</h3>
+          <div class="sub">CAL-00008 &middot; <span class="badge approved">승인</span></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><span class="icon">&#x1f4cb;</span> 문서 요약</h4>
+          <div class="info-grid">
+            <span class="label">문서유형</span>
+            <span class="value"><span class="badge type-calibration">검교정</span></span>
+            <span class="label">기록코드</span>
+            <span class="value"><a href="#" class="link">CAL-00008</a></span>
+            <span class="label">문서명</span>
+            <span class="value">2026-02 온도계 검교정</span>
+            <span class="label">결재선</span>
+            <span class="value">일반 결재선</span>
+            <span class="label">상신일</span>
+            <span class="value">2026-02-18</span>
+            <span class="label">상태</span>
+            <span class="value"><span class="badge approved">승인</span></span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4><span class="icon">&#x1f4dd;</span> 결재선 진행 상태</h4>
+          <div class="approval-steps">
+            <div class="approval-step step-approved">
+              <div class="step-num approved">1</div>
+              <div class="step-content">
+                <div class="step-label">팀장</div>
+                <div class="step-approver">김팀장</div>
+                <div class="step-meta">2026-02-18 09:30 승인</div>
+              </div>
+              <div class="step-status"><span class="badge approved">승인</span></div>
+            </div>
+            <div class="approval-step step-approved">
+              <div class="step-num approved">2</div>
+              <div class="step-content">
+                <div class="step-label">과장</div>
+                <div class="step-approver">박과장</div>
+                <div class="step-meta">2026-02-18 14:15 승인</div>
+              </div>
+              <div class="step-status"><span class="badge approved">승인</span></div>
+            </div>
+            <div class="approval-step step-approved">
+              <div class="step-num approved">3</div>
+              <div class="step-content">
+                <div class="step-label">부장</div>
+                <div class="step-approver">정부장</div>
+                <div class="step-meta">2026-02-18 16:40 승인</div>
+              </div>
+              <div class="step-status"><span class="badge approved">승인</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section" style="background:#f8f9ff;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:12px; color:#555;">원본 문서 확인</span>
+            <a href="#" class="link">검교정 기록 상세 보기 &rarr;</a>
+          </div>
+        </div>
+
+        <!-- 승인 완료: 버튼 없음 (조회 전용) -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 반려 상세 예시 (구분선으로 분리) ===== -->
+  <div style="margin-top:40px; padding-top:30px; border-top:3px dashed #ddd;">
+    <div style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">
+      &#9660; 아래는 <strong>반려</strong> 건 클릭 시 상세 패널 예시 &#9660;
+    </div>
+
+    <div style="max-width:420px;">
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>결재 상세</h3>
+          <div class="sub">CCP-00009 &middot; <span class="badge rejected">반려</span></div>
+        </div>
+
+        <div class="detail-section">
+          <h4><span class="icon">&#x1f4cb;</span> 문서 요약</h4>
+          <div class="info-grid">
+            <span class="label">문서유형</span>
+            <span class="value"><span class="badge type-ccp">CCP 점검일지</span></span>
+            <span class="label">기록코드</span>
+            <span class="value"><a href="#" class="link">CCP-00009</a></span>
+            <span class="label">문서명</span>
+            <span class="value">2026-02-17 CCP 점검일지</span>
+            <span class="label">결재선</span>
+            <span class="value">일반 결재선</span>
+            <span class="label">상신일</span>
+            <span class="value">2026-02-17</span>
+            <span class="label">상태</span>
+            <span class="value"><span class="badge rejected">반려</span></span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4><span class="icon">&#x1f4dd;</span> 결재선 진행 상태</h4>
+          <div class="approval-steps">
+            <div class="approval-step step-approved">
+              <div class="step-num approved">1</div>
+              <div class="step-content">
+                <div class="step-label">팀장</div>
+                <div class="step-approver">김팀장</div>
+                <div class="step-meta">2026-02-17 09:00 승인</div>
+              </div>
+              <div class="step-status"><span class="badge approved">승인</span></div>
+            </div>
+            <div class="approval-step">
+              <div class="step-num rejected">2</div>
+              <div class="step-content">
+                <div class="step-label">과장</div>
+                <div class="step-approver">박과장</div>
+                <div class="step-meta">2026-02-17 11:20 반려</div>
+                <div class="step-reason">CCP-3 온도 기준 초과 항목의 시정조치 내용 미기재. 보완 후 재상신 바랍니다.</div>
+              </div>
+              <div class="step-status"><span class="badge rejected">반려</span></div>
+            </div>
+            <div class="approval-step">
+              <div class="step-num waiting">3</div>
+              <div class="step-content">
+                <div class="step-label">부장</div>
+                <div class="step-approver">정부장</div>
+                <div class="step-meta">-</div>
+              </div>
+              <div class="step-status">
+                <span style="font-size:11px;color:#bbb;">미도달</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section" style="background:#f8f9ff;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:12px; color:#555;">원본 문서 확인</span>
+            <a href="#" class="link">CCP 점검일지 상세 보기 &rarr;</a>
+          </div>
+        </div>
+
+        <!-- 반려: 버튼 없음 (조회 전용) -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 반려 사유 입력 모달 ===== -->
+  <div class="modal-overlay hidden" id="rejectModal">
+    <div class="modal sm">
+      <div class="modal-header">
+        <h3>결재 반려</h3>
+        <button class="modal-close" onclick="hideModal('rejectModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>반려 사유 <span class="req">*</span></label>
+          <textarea rows="4" placeholder="반려 사유를 입력하세요.">CCP-3 온도 기준 초과 항목의 시정조치 내용 미기재. 보완 후 재상신 바랍니다.</textarea>
+        </div>
+        <div style="font-size:11px; color:#888; background:#f8f8f8; padding:10px; border-radius:6px;">
+          <strong>API:</strong> <code>POST /api/approval/approvals/{id}/reject</code><br>
+          <code>{ comment: "반려 사유" }</code>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="hideModal('rejectModal')">취소</button>
+        <button class="btn btn-danger">반려</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function filterByStatus(status) {
+  document.getElementById('filterStatus').value = status;
+  document.querySelectorAll('.summary-card').forEach(c => c.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  // 실제 구현 시 API 호출 후 테이블 갱신
+}
+
+function navigateToDetail(referenceType, referenceId) {
+  const routes = {
+    'CCP_RECORD': '/ccp/records/' + referenceId,
+    'INSPECTION_RECORD': '/inspection/records/' + referenceId,
+    'CALIBRATION_RECORD': '/calibration/records/' + referenceId,
+  };
+  alert('이동: ' + routes[referenceType] + '\n(reference_type: ' + referenceType + ', reference_id: ' + referenceId + ')');
+}
+
+function showModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function hideModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+</script>
+</body>
+</html>

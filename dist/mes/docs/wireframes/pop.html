@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POP (생산) - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .summary-card .label { font-size: 12px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+
+  /* BOM 특이사항 티커 */
+  .bom-ticker { display:flex; align-items:center; gap:10px; background:#fff8e1; border:1px solid #ffe082; border-radius:6px; padding:8px 14px; margin-bottom:14px; }
+  .bom-ticker-label { font-size:11px; font-weight:700; color:#e65100; white-space:nowrap; }
+  .bom-ticker-divider { width:1px; height:16px; background:#ffd54f; flex-shrink:0; }
+  .bom-ticker-text { font-size:12px; color:#555; flex:1; }
+  .bom-ticker-nav { font-size:10px; color:#aaa; white-space:nowrap; min-width:28px; text-align:right; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-start { background: #4caf50; color: #fff; border-color: #4caf50; font-size: 14px; padding: 10px 24px; }
+  .btn-pause { background: #ff9800; color: #fff; border-color: #ff9800; font-size: 14px; padding: 10px 24px; }
+  .btn-complete { background: #1976d2; color: #fff; border-color: #1976d2; font-size: 14px; padding: 10px 24px; }
+  .btn-resume { background: #9c27b0; color: #fff; border-color: #9c27b0; }
+  .btn-downtime { background: #e53935; color: #fff; border-color: #e53935; font-size: 14px; padding: 10px 24px; }
+  .btn-downtime:hover { background: #c62828; }
+  .btn-other-out { background: #f57c00; color: #fff; border: none; border-radius: 8px; font-size: 14px; padding: 10px 24px; cursor: pointer; font-weight: 600; }
+  .btn-other-out:hover { background: #e65100; }
+  .btn-lot-label { background: #00897b; color: #fff; border: none; border-radius: 8px; font-size: 14px; padding: 10px 24px; cursor: pointer; font-weight: 600; }
+  .btn-lot-label:hover { background: #00695c; }
+
+  /* 자재 투입 스캔 폼 (2026-04-17 신규) */
+  .material-scan-form { background: #e3f2fd; border: 1.5px solid #90caf9; border-radius: 8px; padding: 14px 16px; margin: 10px 0; display: none; }
+  .material-scan-form.active { display: block; }
+  .mat-scan-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .mat-scan-input { flex: 1; min-width: 220px; padding: 9px 12px; border: 1.5px solid #1976d2; border-radius: 6px; font-size: 14px; font-family: monospace; font-weight: 600; }
+  .mat-scan-input:focus { outline: none; border-color: #0d47a1; box-shadow: 0 0 0 2px rgba(25,118,210,.2); }
+
+  /* 스캔된 자재 정보 카드 */
+  .mat-info-card { background: #fff; border: 1px solid #bbdefb; border-radius: 6px; padding: 10px 14px; margin-top: 8px; display: none; }
+  .mat-info-card.show { display: block; }
+  .mat-info-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+  .mat-info-row .lbl { color: #777; }
+  .mat-info-row .val { font-weight: 600; }
+  .mat-qty-input { width: 100px; padding: 7px 10px; border: 1.5px solid #1976d2; border-radius: 5px; font-size: 14px; font-weight: 700; text-align: right; }
+
+  /* 자재 투입 목록 테이블 */
+  .mat-input-table { width: 100%; font-size: 12px; border-collapse: collapse; margin-top: 8px; }
+  .mat-input-table th { background: #f5f5f5; padding: 6px 8px; font-size: 11px; font-weight: 600; color: #666; text-align: left; border-bottom: 1px solid #e0e0e0; }
+  .mat-input-table td { padding: 8px; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  .mat-type-badge { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+  .mat-type-badge.raw { background: #fff3e0; color: #e65100; }
+  .mat-type-badge.semi { background: #e0f2f1; color: #00695c; }
+  .alloc-badge { background: #ede7f6; color: #4527a0; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .consumed-badge { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .btn-cancel-input { background: #fff; border: 1px solid #ef9a9a; color: #c62828; border-radius: 4px; padding: 3px 8px; font-size: 10px; cursor: pointer; }
+  .btn-cancel-input:hover { background: #ffebee; }
+  .btn-confirm-input { background: #1976d2; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-confirm-input:hover { background: #1565c0; }
+
+
+  /* LOT 발행 목록 */
+  .lot-issued-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; flex-wrap: wrap; }
+  .lot-issued-row:last-child { border-bottom: none; }
+  .lot-no-chip { font-family: monospace; font-weight: 700; color: #00695c; flex: 1; min-width: 160px; }
+  .lot-qty-chip { background: #e0f2f1; color: #004d40; padding: 1px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+  .lot-time-chip { color: #999; font-size: 11px; white-space: nowrap; }
+  .btn-reprint { background: #fff; border: 1px solid #80cbc4; border-radius: 4px; padding: 2px 9px; font-size: 11px; color: #00695c; cursor: pointer; white-space: nowrap; }
+  .btn-reprint:hover { background: #e0f2f1; }
+  .lot-auto-fill-note { background: #e0f2f1; border: 1px solid #80cbc4; border-radius: 5px; padding: 6px 12px; font-size: 11px; color: #004d40; margin-bottom: 10px; display: none; }
+
+  /* 비가동 모달 */
+  .modal-overlay.hidden { display: none; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 2000; display: flex; align-items: center; justify-content: center; }
+  .modal { background: #fff; border-radius: 10px; width: 520px; max-width: 95vw; box-shadow: 0 8px 40px rgba(0,0,0,.2); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 14px; border-bottom: 1px solid #eee; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; }
+  .modal-body { padding: 20px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+  .dt-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .dt-form-group { display: flex; flex-direction: column; gap: 5px; }
+  .dt-form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .dt-form-group input, .dt-form-group select, .dt-form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .dt-form-group textarea { resize: vertical; min-height: 60px; }
+  .dt-duration-box { background: #fff3e0; border: 1px solid #ffe082; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #e65100; text-align: center; margin-bottom: 14px; }
+  .dt-log-list { max-height: 160px; overflow-y: auto; margin-top: 10px; border: 1px solid #eee; border-radius: 6px; }
+  .dt-log-item { padding: 8px 12px; border-bottom: 1px solid #f5f5f5; font-size: 12px; color: #555; display: flex; gap: 10px; align-items: flex-start; }
+  .dt-log-item:last-child { border-bottom: none; }
+  .dt-log-time { color: #888; white-space: nowrap; }
+  .dt-log-badge { background: #ffebee; color: #c62828; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+
+  .split-layout { display: grid; grid-template-columns: 1fr 440px; gap: 16px; }
+
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.waiting { background: #f5f5f5; color: #888; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.paused { background: #fff3e0; color: #e65100; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* 공정 진행 표시 */
+  .process-flow { display: flex; align-items: flex-start; gap: 0; padding: 8px 0; overflow-x: auto; }
+  .process-step { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+  .step-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2px solid #ddd; background: #fff; margin-bottom: 6px; }
+  .process-step.completed .step-icon { border-color: #4caf50; color: #fff; background: #4caf50; }
+  .process-step.in-progress .step-icon { border-color: #2196f3; color: #2196f3; background: #e3f2fd; animation: pulse 2s infinite; }
+  .process-step.waiting .step-icon { border-color: #ddd; color: #ccc; }
+  .process-step .step-name { font-size: 11px; font-weight: 600; text-align: center; }
+  .process-step .step-detail { font-size: 10px; color: #888; text-align: center; }
+  .process-arrow { color: #ccc; font-size: 18px; padding: 0 4px; margin-top: 8px; }
+  .process-arrow.done { color: #4caf50; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+
+  /* 큰 액션 버튼 영역 */
+  .action-area { background: #fafafa; padding: 20px; border-bottom: 1px solid #f0f0f0; text-align: center; }
+  .action-area .action-buttons { display: flex; gap: 12px; justify-content: center; margin-bottom: 12px; }
+  .action-area .action-hint { font-size: 11px; color: #888; }
+
+  /* 완료 입력 폼 */
+  .complete-form { background: #f0f4ff; border: 1px solid #bbdefb; border-radius: 8px; padding: 16px; }
+  .complete-form h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #1565c0; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group input, .form-group select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+
+  /* 자재투입 영역 */
+  .material-section { background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 16px; margin-top: 12px; }
+  .material-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+  .material-item:last-child { border-bottom: none; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .section-divider { margin-top: 30px; padding-top: 20px; border-top: 3px dashed #ddd; text-align: center; color: #999; font-size: 12px; margin-bottom: 16px; }
+
+  /* 포장사양 버튼 */
+  .btn-pack-spec { background: #6a1b9a; color: #fff; border: none; border-radius: 6px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn-pack-spec:hover { background: #7b1fa2; }
+
+  /* 포장사양 전체화면 뷰어 오버레이 */
+  .packspec-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 2000; display: flex; flex-direction: column; }
+  .packspec-overlay.hidden { display: none; }
+  .packspec-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: rgba(255,255,255,.07); flex-shrink: 0; }
+  .packspec-toolbar .ps-title { color: #fff; font-size: 16px; font-weight: 600; }
+  .packspec-toolbar .ps-sub { color: #aaa; font-size: 12px; margin-top: 2px; }
+  .packspec-toolbar .ps-close { background: none; border: 1px solid rgba(255,255,255,.3); color: #fff; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .packspec-toolbar .ps-close:hover { background: rgba(255,255,255,.1); }
+  .packspec-main { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+  .packspec-main img { max-width: 90vw; max-height: calc(100vh - 160px); object-fit: contain; border-radius: 4px; }
+  .packspec-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.15); border: none; color: #fff; font-size: 22px; padding: 12px 10px; cursor: pointer; border-radius: 4px; transition: background .15s; }
+  .packspec-nav:hover { background: rgba(255,255,255,.3); }
+  .packspec-nav.prev { left: 16px; }
+  .packspec-nav.next { right: 16px; }
+  .packspec-thumbs { display: flex; gap: 8px; justify-content: center; padding: 12px 20px; overflow-x: auto; flex-shrink: 0; }
+  .packspec-thumbs .ps-thumb { width: 60px; height: 60px; border: 2px solid transparent; border-radius: 5px; overflow: hidden; cursor: pointer; opacity: .6; flex-shrink: 0; }
+  .packspec-thumbs .ps-thumb.active { border-color: #fff; opacity: 1; }
+  .packspec-thumbs .ps-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .packspec-label { text-align: center; color: #ccc; font-size: 13px; padding: 4px 0 8px; }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / POP</div>
+      <h1>POP (생산)</h1>
+    </div>
+    <span style="font-size:12px;color:#888;">작업자용 화면</span>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 작업자용 생산 실적 등록 화면.
+    <span style="background:#ede7f6;color:#6a1b9a;font-size:11px;padding:1px 6px;border-radius:3px;font-weight:700;margin-left:4px;">2026-04-06 추가</span>
+    <strong>포장사양 버튼</strong> — 상세 화면에서 버튼 클릭 시 MDM 품목관리에 등록된 포장 사양 사진을 전체화면으로 표시합니다.
+  </div>
+  <!-- 요약 -->
+  <div class="summary-row">
+    <div class="summary-card" style="border-top:3px solid #333;">
+      <div class="label">전체</div><div class="value">15</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #f5f5f5;">
+      <div class="label">대기</div><div class="value">6</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #2196f3;">
+      <div class="label">진행중</div><div class="value">3</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #ff9800;">
+      <div class="label">중지</div><div class="value">1</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #4caf50;">
+      <div class="label">완료</div><div class="value">5</div>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">품목명</span>
+    <input type="text" placeholder="품목명">
+    <span class="filter-label">공정 이름</span>
+    <select><option>전체</option><option>원료투입</option><option>혼합</option><option>충전</option><option>포장</option></select>
+    <span class="filter-label">작업지시 코드</span>
+    <input type="text" placeholder="작업지시 코드">
+    <span class="filter-label">상태</span>
+    <select><option>전체</option><option>대기</option><option>진행중</option><option>중지</option><option>완료</option></select>
+    <span class="filter-label">작업예정일</span>
+    <input type="date" style="width:130px;"> ~ <input type="date" style="width:130px;">
+    <div class="spacer"></div>
+    <button class="btn" title="새로고침">&#x21bb;</button>
+  </div>
+
+  <!-- 메인: 카드 그리드 목록 -->
+  <!-- dev-note: 카드 클릭 → 상세 화면 진입 -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+    <!-- 카드 1: 진행중 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #2196f3;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">완제품A (프로틴 음료 1L)</div>
+        <span class="status-badge in-progress">진행중</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px;">WO-20260206-001 &middot; 충전</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px;">
+        <div>작업수량 <strong>300</strong></div>
+        <div>양품수량 <strong>180</strong></div>
+        <div>불량수량 <strong style="color:#e53935;">2</strong></div>
+        <div>완료수량 <strong>182</strong></div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;height:6px;margin-bottom:4px;"><div style="background:#2196f3;height:100%;border-radius:4px;width:60%;"></div></div>
+      <div style="font-size:11px;color:#888;text-align:right;">진행률 60%</div>
+    </div>
+    <!-- 카드 2: 진행중 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #2196f3;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">완제품B (베리 프로틴 셰이크 500ml)</div>
+        <span class="status-badge in-progress">진행중</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px;">WO-20260206-003 &middot; 포장</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px;">
+        <div>작업수량 <strong>200</strong></div>
+        <div>양품수량 <strong>90</strong></div>
+        <div>불량수량 <strong style="color:#e53935;">1</strong></div>
+        <div>완료수량 <strong>91</strong></div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;height:6px;margin-bottom:4px;"><div style="background:#2196f3;height:100%;border-radius:4px;width:45%;"></div></div>
+      <div style="font-size:11px;color:#888;text-align:right;">진행률 45%</div>
+    </div>
+    <!-- 카드 3: 대기 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #bbb;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">완제품A (프로틴 음료 1L)</div>
+        <span class="status-badge waiting">대기</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px;">WO-20260208-002 &middot; 원료투입</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px;">
+        <div>작업수량 <strong>200</strong></div>
+        <div>양품수량 <strong>0</strong></div>
+        <div>불량수량 <strong>0</strong></div>
+        <div>완료수량 <strong>0</strong></div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;height:6px;margin-bottom:4px;"><div style="background:#bbb;height:100%;border-radius:4px;width:0%;"></div></div>
+      <div style="font-size:11px;color:#888;text-align:right;">진행률 0%</div>
+    </div>
+    <!-- 카드 4: 중지 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #ff9800;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">반제품 (딸기퓨레)</div>
+        <span class="status-badge paused">중지</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px;">WO-20260207-002 &middot; 퓨레</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px;">
+        <div>작업수량 <strong>200</strong></div>
+        <div>양품수량 <strong>100</strong></div>
+        <div>불량수량 <strong>0</strong></div>
+        <div>완료수량 <strong>100</strong></div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;height:6px;margin-bottom:4px;"><div style="background:#ff9800;height:100%;border-radius:4px;width:50%;"></div></div>
+      <div style="font-size:11px;color:#888;text-align:right;">진행률 50%</div>
+    </div>
+  </div>
+
+  <!-- ===== 상세 화면 (카드 클릭 시 진입) ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>카드 클릭 시 진입하는 상세 화면</strong> &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;margin-bottom:24px;">
+    <!-- 상세 헤더 -->
+    <div style="padding:20px;border-bottom:1px solid #eee;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="font-size:18px;font-weight:600;">완제품A (프로틴 음료 1L)</h2>
+        <span class="status-badge in-progress">진행중</span>
+      </div>
+      <div style="font-size:13px;color:#888;">
+        작업지시 코드: <strong>WO-20260206-001</strong> &middot;
+        공정: <strong>충전</strong> &middot;
+        품목 코드: <strong>ITEM-001</strong>
+      </div>
+    </div>
+
+    <!-- BOM 특이사항 티커 (작업지시 진입 후 표시 / 반제품 WO면 1단계 하위 BOM 특이사항) -->
+    <div style="padding:10px 20px;border-bottom:1px solid #ffe082;background:#fff8e1;">
+      <div class="bom-ticker" style="margin-bottom:0;">
+        <span class="bom-ticker-label">&#9888; BOM 특이사항</span>
+        <span class="bom-ticker-divider"></span>
+        <span class="bom-ticker-text" id="bomTickerText">정제수는 RO 정수 처리 필수 — 수도수 투입 불가</span>
+        <span class="bom-ticker-nav" id="bomTickerNav">1/2</span>
+      </div>
+    </div>
+
+    <!-- 수량 카드 + 진행률 -->
+    <div style="padding:20px;border-bottom:1px solid #eee;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+        <div style="background:#f8f9ff;border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:12px;color:#888;">작업수량</div>
+          <div style="font-size:22px;font-weight:700;">300</div>
+        </div>
+        <div style="background:#e8f5e9;border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:12px;color:#888;">양품수량</div>
+          <div style="font-size:22px;font-weight:700;color:#2e7d32;">180</div>
+        </div>
+        <div style="background:#f8f9ff;border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:12px;color:#888;">완료수량</div>
+          <div style="font-size:22px;font-weight:700;">182</div>
+        </div>
+        <div style="background:#ffebee;border-radius:8px;padding:14px;text-align:center;">
+          <div style="font-size:12px;color:#888;">불량수량</div>
+          <div style="font-size:22px;font-weight:700;color:#e53935;">2</div>
+        </div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;height:8px;"><div style="background:#2196f3;height:100%;border-radius:4px;width:60%;"></div></div>
+      <div style="font-size:12px;color:#888;text-align:right;margin-top:4px;">진행률 60%</div>
+    </div>
+
+    <!-- 액션 버튼 -->
+    <div class="action-area">
+      <div class="action-buttons">
+        <button class="btn-start" style="opacity:0.5;cursor:not-allowed;" disabled>&#9654; 시작</button>
+        <button class="btn-pause">&#10074;&#10074; 중지</button>
+        <button class="btn-resume" style="font-size:14px;padding:10px 24px;opacity:0.5;cursor:not-allowed;" disabled>&#8634; 재시작</button>
+        <button class="btn-complete">&#10003; 완료</button>
+        <button class="btn-downtime" id="btnDowntime" onclick="startDowntime()">&#9888; 비가동 확인</button>
+        <button class="btn-other-out" id="btnOtherOut" onclick="toggleOtherOutForm()">&#128230; 기타출고</button>
+        <button class="btn-lot-label" id="btnLotLabel" onclick="toggleLotIssueForm()">&#127991; LOT 발행</button>
+      </div>
+      <!-- 비가동 진행 중 상태 표시 -->
+      <div id="dtRunning" style="display:none;justify-content:center;align-items:center;gap:12px;margin-top:12px;">
+        <div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:20px;padding:8px 20px;font-size:14px;font-weight:700;color:#e53935;animation:pulse 1.2s infinite;">&#9679; 비가동 중 &nbsp;<span id="dtElapsed">00:00</span></div>
+        <button style="background:#333;color:#fff;border:none;border-radius:6px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;" onclick="stopDowntime()">&#9632; 비가동 종료</button>
+      </div>
+      <!-- 비가동 종료 후 메모 입력 -->
+      <div id="dtStopConfirm" style="display:none;background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:12px 16px;margin-top:10px;text-align:left;">
+        <div style="font-weight:600;color:#c62828;margin-bottom:8px;">&#10003; 비가동 종료 &mdash; <span id="dtStopDuration"></span></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="dtStopMemo" placeholder="간단한 비고 (선택)" style="flex:1;padding:6px 10px;border:1px solid #ddd;border-radius:5px;font-size:12px;background:#fff;">
+          <button style="background:#e53935;color:#fff;border:none;border-radius:5px;padding:7px 16px;font-size:12px;cursor:pointer;" onclick="saveDowntimeSimple()">저장</button>
+          <button style="background:#fff;border:1px solid #ddd;border-radius:5px;padding:7px 12px;font-size:12px;cursor:pointer;" onclick="cancelStopDowntime()">취소</button>
+        </div>
+        <div style="font-size:11px;color:#888;margin-top:6px;">&#9432; 비가동 유형(대·중분류)은 <strong>생산일보</strong>에서 상세 입력합니다.</div>
+      </div>
+      <div class="action-hint" style="margin-top:12px;">상태에 따라 활성 버튼 변경: WAITING→시작, IN_PROGRESS→중지/완료/비가동 확인/기타출고, PAUSED→재시작/비가동 확인</div>
+
+      <!-- 기타출고 등록 폼 (생산 중 수시 입력) -->
+      <div id="otherOutForm" style="display:none;background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:12px 16px;margin-top:10px;text-align:left;">
+        <div style="font-weight:600;color:#e65100;margin-bottom:10px;">&#128230; 기타출고 등록</div>
+        <div style="display:grid;grid-template-columns:80px 100px 1fr;gap:8px;align-items:end;margin-bottom:8px;">
+          <div>
+            <div style="font-size:11px;color:#666;margin-bottom:3px;">수량 *</div>
+            <input type="number" id="otherOutQty" placeholder="0" min="0" style="width:100%;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;box-sizing:border-box;">
+          </div>
+          <div>
+            <div style="font-size:11px;color:#666;margin-bottom:3px;">유형</div>
+            <select id="otherOutType" style="width:100%;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+              <option value="샘플">샘플</option>
+              <option value="테스트">테스트</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:11px;color:#666;margin-bottom:3px;">비고 (선택)</div>
+            <input type="text" id="otherOutNote" placeholder="예: QC팀 샘플 요청, 고객사 테스트 품" style="width:100%;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;box-sizing:border-box;">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button style="background:#f57c00;color:#fff;border:none;border-radius:5px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;" onclick="saveOtherOut()">저장</button>
+          <button style="background:#fff;border:1px solid #ddd;border-radius:5px;padding:6px 12px;font-size:12px;cursor:pointer;" onclick="toggleOtherOutForm()">취소</button>
+        </div>
+        <div style="font-size:11px;color:#888;margin-top:8px;">&#9432; 생산 진행 중 언제든지 등록 가능. 완료 처리 시 누적 수량이 자동 반영됩니다.</div>
+      </div>
+
+      <!-- 금일 비가동 기록 미니 로그 -->
+      <div style="margin-top:8px;text-align:left;">
+        <div style="font-size:11px;color:#888;font-weight:600;margin-bottom:4px;">&#9632; 금일 비가동 기록</div>
+        <div id="dtSimpleLog" style="background:#fff;border:1px solid #eee;border-radius:5px;padding:6px 10px;font-size:12px;color:#aaa;font-style:italic;min-height:28px;">기록 없음</div>
+      </div>
+
+      <!-- 기타출고 누적 기록 -->
+      <div style="margin-top:8px;text-align:left;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:11px;color:#888;font-weight:600;">&#128230; 기타출고 기록</span>
+          <span id="otherOutTotal" style="font-size:11px;background:#fff3e0;color:#e65100;border:1px solid #ffe082;border-radius:10px;padding:1px 8px;display:none;">누적 0개</span>
+        </div>
+        <div id="otherOutLog" style="background:#fff;border:1px solid #eee;border-radius:5px;padding:6px 10px;font-size:12px;color:#aaa;font-style:italic;min-height:28px;">기록 없음</div>
+      </div>
+
+      <!-- LOT 라벨 발행 폼 (생산 중 수시 발행) -->
+      <div id="lotIssueForm" style="display:none;background:#e0f2f1;border:1px solid #80cbc4;border-radius:8px;padding:12px 16px;margin-top:10px;text-align:left;">
+        <div style="font-weight:600;color:#00695c;margin-bottom:10px;">&#127991; LOT 라벨 발행</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <div style="font-size:11px;color:#555;margin-bottom:3px;">발행 수량 <span style="color:#e53935;">*</span></div>
+            <input type="number" id="lotIssueQty" placeholder="0" min="1"
+              style="width:110px;padding:6px 10px;border:1.5px solid #80cbc4;border-radius:5px;font-size:13px;font-weight:600;text-align:right;">
+          </div>
+          <span style="font-size:13px;color:#555;padding-bottom:8px;">개</span>
+          <button onclick="issueLotLabel()"
+            style="background:#00897b;color:#fff;border:none;border-radius:6px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;">
+            &#127991; 발행 + 라벨 출력
+          </button>
+          <button onclick="toggleLotIssueForm()"
+            style="background:#fff;border:1px solid #b2dfdb;border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;">취소</button>
+        </div>
+        <div style="font-size:11px;color:#00695c;background:#b2dfdb;border-radius:4px;padding:6px 10px;line-height:1.7;">
+          &#9432; 발행 즉시 고유 LOT 번호가 채번됩니다. 하나의 작업지시에 LOT가 여러 개 생성됩니다.<br>
+          재고 반영은 <strong>최종 완료 처리 시</strong>에 이루어집니다.
+        </div>
+      </div>
+
+      <!-- 발행된 LOT 목록 -->
+      <div style="margin-top:8px;text-align:left;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:11px;color:#888;font-weight:600;">&#127991; 발행된 LOT</span>
+          <span id="lotIssuedBadge" style="font-size:11px;background:#e0f2f1;color:#00695c;border:1px solid #80cbc4;border-radius:10px;padding:1px 8px;display:none;">0건 · 0개</span>
+        </div>
+        <div id="lotIssuedLog" style="background:#fff;border:1px solid #eee;border-radius:5px;padding:6px 10px;font-size:12px;color:#aaa;font-style:italic;min-height:28px;">발행 없음</div>
+      </div>
+    </div>
+
+    <!-- 자재투입 / 포장사양 버튼 -->
+    <div style="padding:16px 20px;border-bottom:1px solid #eee;">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="toggleMaterialScan()">&#128230; 자재 투입 (스캔)</button>
+        <button class="btn-pack-spec" onclick="showPackagingSpec()" title="포장 사양 사진 전체화면 보기">
+          &#128247; 포장사양
+        </button>
+      </div>
+      <div style="font-size:10px;color:#888;margin-bottom:6px;">
+        &#9432; <strong style="color:#1565c0;">자재 투입</strong> 버튼: 자재식별표(SL-, 반제품) 또는 원자재 LOT(LOT-) 바코드를 스캔하여 투입 수량을 등록합니다.
+      </div>
+
+      <!-- 자재 스캔 폼 -->
+      <div class="material-scan-form" id="materialScanForm">
+        <div style="font-weight:700;color:#0d47a1;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          &#128247; 자재식별표 / 원자재 LOT 스캔
+          <span style="font-size:10px;background:#bbdefb;color:#0d47a1;padding:1px 6px;border-radius:3px;font-weight:700;">SL- 반제품 &middot; LOT- 원자재</span>
+        </div>
+        <div class="mat-scan-row">
+          <input type="text" class="mat-scan-input" id="matScanInput" placeholder="바코드 스캔 (예: SL-20260406-001 또는 LOT-20260329-002)">
+          <button class="btn" onclick="simulateMatScan()">조회 (목업)</button>
+          <button class="btn" onclick="toggleMaterialScan()">닫기</button>
+        </div>
+
+        <!-- 스캔된 자재 정보 + 투입 수량 입력 -->
+        <div class="mat-info-card" id="matInfoCard">
+          <div class="mat-info-row"><span class="lbl">자재 구분</span><span class="val" id="matType">&mdash;</span></div>
+          <div class="mat-info-row"><span class="lbl">자재명 / 코드</span><span class="val" id="matName">&mdash;</span></div>
+          <div class="mat-info-row"><span class="lbl">LOT</span><span class="val" style="font-family:monospace;" id="matLot">&mdash;</span></div>
+          <div class="mat-info-row"><span class="lbl">가용 재고</span><span class="val" id="matStock">&mdash;</span></div>
+          <div class="mat-info-row"><span class="lbl">유통기한</span><span class="val" id="matExpiry">&mdash;</span></div>
+          <div class="mat-info-row"><span class="lbl">위치</span><span class="val" id="matLoc">&mdash;</span></div>
+          <div style="border-top:1px dashed #bbdefb;margin:8px 0;"></div>
+          <div class="mat-scan-row">
+            <span style="font-size:12px;color:#555;font-weight:600;">투입 수량</span>
+            <input type="number" class="mat-qty-input" id="matQtyInput" placeholder="0" min="0" step="0.1">
+            <span id="matUnit" style="font-size:12px;color:#555;">kg</span>
+            <button class="btn-confirm-input" onclick="confirmMatInput()">&#10003; 투입 확정</button>
+          </div>
+          <div style="font-size:10px;color:#0d47a1;background:#fff;border-radius:4px;padding:6px 10px;margin-top:8px;line-height:1.7;">
+            &#9432; 확정 시 해당 수량만큼 재고가 <strong style="color:#4527a0;">&#128274; 할당(ALLOCATED)</strong> 상태로 변경됩니다.
+            다른 작업지시에서 사용할 수 없으며, 최종 완료 처리 시 <strong style="color:#2e7d32;">소비(CONSUMED)</strong>로 차감 확정됩니다.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 자재 투입 목록 -->
+    <div style="padding:16px 20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <h4 style="font-size:14px;font-weight:600;">&#128203; 자재 투입 목록</h4>
+        <span id="matInputBadge" style="font-size:11px;background:#ede7f6;color:#4527a0;padding:2px 10px;border-radius:10px;font-weight:700;">3건 할당됨</span>
+      </div>
+      <table class="mat-input-table">
+        <thead>
+          <tr>
+            <th style="width:60px;">구분</th>
+            <th>자재명 (코드)</th>
+            <th>LOT</th>
+            <th style="text-align:right;">투입수량</th>
+            <th>상태</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="matInputList">
+          <tr>
+            <td><span class="mat-type-badge semi">반제품</span></td>
+            <td>딸기퓨레 (SEMI-001)</td>
+            <td style="font-family:monospace;font-size:11px;">SL-20260406-001</td>
+            <td style="text-align:right;font-weight:700;">200 kg</td>
+            <td><span class="alloc-badge">&#128274; 할당됨</span></td>
+            <td><button class="btn-cancel-input" onclick="cancelMatInput(this)">&times; 취소</button></td>
+          </tr>
+          <tr>
+            <td><span class="mat-type-badge raw">원자재</span></td>
+            <td>설탕 (RAW-003)</td>
+            <td style="font-family:monospace;font-size:11px;">LOT-20260329-002</td>
+            <td style="text-align:right;font-weight:700;">18 kg</td>
+            <td><span class="alloc-badge">&#128274; 할당됨</span></td>
+            <td><button class="btn-cancel-input" onclick="cancelMatInput(this)">&times; 취소</button></td>
+          </tr>
+          <tr>
+            <td><span class="mat-type-badge raw">원자재</span></td>
+            <td>구연산 (RAW-005)</td>
+            <td style="font-family:monospace;font-size:11px;">LOT-20260320-001</td>
+            <td style="text-align:right;font-weight:700;">2.5 kg</td>
+            <td><span class="alloc-badge">&#128274; 할당됨</span></td>
+            <td><button class="btn-cancel-input" onclick="cancelMatInput(this)">&times; 취소</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size:10px;color:#555;margin-top:8px;background:#f5f5f5;border-radius:4px;padding:8px 12px;line-height:1.8;">
+        &#128218; <strong>재고 상태 흐름</strong>:
+        <span style="color:#2e7d32;font-weight:600;">가용 (AVAILABLE)</span> &rarr;
+        <span style="color:#4527a0;font-weight:600;">&#128274; 할당 (ALLOCATED)</span>
+        <span style="color:#888;">[자재 투입 확정]</span> &rarr;
+        <span style="color:#1b5e20;font-weight:600;">&#10003; 소비 (CONSUMED)</span>
+        <span style="color:#888;">[최종 완료 처리]</span><br>
+        <strong>LOT 체인</strong>: 원자재 LOT &rarr; 계량 배치 (WB-) &rarr; 반제품 LOT (SL-) &rarr; 완제품 LOT (LOT-). 각 단계의 ID가 <code>parent_lot_id</code>로 연결되어 출하 후 역추적 가능.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 공정 완료 입력 화면 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>"공정 완료"</strong> 클릭 시 나타나는 입력 영역 &#9660;</div>
+
+  <div class="complete-form">
+    <h4>공정 완료 - 수량 입력</h4>
+    <!-- LOT 발행 수량 자동 반영 노트 -->
+    <div class="lot-auto-fill-note" id="lotAutoFillNote">
+      &#127991; LOT 발행 수량 합계 <strong id="lotSumVal">0</strong>개가 양품수량에 자동 반영됐습니다. 직접 수정 가능합니다.
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>양품수량 *</label>
+        <input type="number" id="completeGoodQty" value="296">
+      </div>
+      <div class="form-group">
+        <label>불량수량</label>
+        <input type="number" value="2">
+      </div>
+    </div>
+    <!-- 기타출고 누적 요약 (생산 중 등록된 내역 자동 반영) -->
+    <div id="completeOtherOutBox" style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:600;color:#e65100;">&#128230; 기타출고 누적</span>
+        <span id="completeOtherOutBadge" style="font-size:11px;background:#f57c00;color:#fff;border-radius:10px;padding:1px 10px;">총 2개</span>
+      </div>
+      <div id="completeOtherOutDetail" style="font-size:12px;color:#555;line-height:1.7;">
+        <div>샘플 2개 &mdash; QC팀 샘플 요청</div>
+      </div>
+      <div style="font-size:11px;color:#888;margin-top:6px;border-top:1px dashed #ffe082;padding-top:6px;">&#9432; 생산 중 등록한 기타출고 내역입니다. 추가 등록은 <strong>취소 후 기타출고 버튼</strong>에서 하세요.</div>
+    </div>
+    <div style="font-size:12px;color:#555;margin-bottom:12px;">
+      작업수량: 300 = 양품 296 + 불량 2 + 기타출고 2 <span style="color:#4caf50;">&#10003; 일치</span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
+      <button class="btn">취소</button>
+      <button class="btn-complete">완료 처리</button>
+    </div>
+  </div>
+
+  <!-- ===== 최종공정 완료 시 입고창고 선택 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>최종공정 + 완제품</strong> 완료 시 (<code>requires_warehouse=true</code>) &#9660;</div>
+
+  <div class="complete-form" style="background:#fff8e1;border-color:#ffcc80;">
+    <h4 style="color:#e65100;">최종공정 완료 - 생산입고</h4>
+    <!-- LOT 발행 수량 자동 반영 노트 (최종공정) -->
+    <div class="lot-auto-fill-note" id="lotAutoFillNoteFinal">
+      &#127991; LOT 발행 수량 합계 <strong id="lotSumValFinal">0</strong>개가 양품수량에 자동 반영됐습니다. 직접 수정 가능합니다.
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>양품수량 *</label>
+        <input type="number" id="finalCompleteGoodQty" value="295">
+      </div>
+      <div class="form-group">
+        <label>불량수량</label>
+        <input type="number" value="5">
+      </div>
+    </div>
+    <!-- 기타출고 누적 요약 (생산 중 등록된 내역 자동 반영) -->
+    <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:600;color:#e65100;">&#128230; 기타출고 누적</span>
+        <span style="font-size:11px;background:#f57c00;color:#fff;border-radius:10px;padding:1px 10px;">총 2개</span>
+      </div>
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        <div>샘플 2개 &mdash; QC팀 샘플 요청</div>
+      </div>
+      <div style="font-size:11px;color:#888;margin-top:6px;border-top:1px dashed #ffc107;padding-top:6px;">&#9432; 생산 중 등록한 기타출고 내역입니다. 추가 등록은 <strong>취소 후 기타출고 버튼</strong>에서 하세요.</div>
+    </div>
+    <!-- 입고창고: 품질창고 자동 지정 -->
+    <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:6px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <span style="font-size:12px;font-weight:600;color:#1565c0;">&#128230; 입고창고 (자동 지정)</span>
+        <span style="background:#1976d2;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;">품질창고</span>
+      </div>
+      <div style="font-size:11px;color:#555;">최종 라우팅 완료 시 LOT는 <strong>품질창고</strong>로 자동 입고됩니다. 품질검사 합격 후 아래 라우팅 설정 창고로 자동 이동됩니다.</div>
+    </div>
+    <!-- 합격 후 이동 창고: 라우팅 output_warehouse 읽기전용 표시 -->
+    <div style="background:#f3e5f5;border:1px solid #ce93d8;border-radius:6px;padding:10px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <span style="font-size:12px;font-weight:600;color:#6a1b9a;">&#128194; 합격 후 이동 창고 (라우팅 설정값 · 읽기전용)</span>
+        <span style="background:#7b1fa2;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;">출하창고</span>
+        <span style="font-size:10px;color:#aaa;">RoutingProcess.output_warehouse</span>
+      </div>
+      <div style="font-size:11px;color:#6a1b9a;">MDM 라우팅의 최종공정에 설정된 <code style="background:#ede7f6;padding:1px 4px;border-radius:3px;">output_warehouse</code> 값을 자동 참조합니다. 변경이 필요하면 MDM &gt; 라우팅 관리에서 수정하세요.</div>
+    </div>
+    <div style="font-size:11px;background:#fff3e0;border:1px solid #ffe082;border-radius:4px;padding:8px 12px;margin-bottom:12px;line-height:1.7;">
+      &#10003; 완료 처리 흐름:<br>
+      &nbsp;&nbsp; 양품 293개 → <strong>품질창고</strong> 자동 입고 + LOT 생성<br>
+      &nbsp;&nbsp; 품질검사 <span style="color:#4caf50;font-weight:600;">합격</span> → <strong>출하창고</strong> 자동 이동 (라우팅 output_warehouse 기준 · 출하 가능)<br>
+      &nbsp;&nbsp; 품질검사 <span style="color:#e53935;font-weight:600;">불량</span> → <strong>불량창고</strong> 이동 (출하 차단)<br>
+      &nbsp;&nbsp; 기타출고 2개 → 별도 출하 처리
+    </div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button class="btn">취소</button>
+      <button class="btn-complete">완료 + 품질창고 입고</button>
+    </div>
+  </div>
+
+  <!-- ===== 자재투입 화면 (AUTO 모드) ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>자재투입</strong> 화면 (AUTO 모드 - <code>material_input_mode=AUTO</code>) &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:20px;">
+    <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;">자재투입 미리보기 - WO-20260208-002</h3>
+    <div class="info-grid" style="margin-bottom:16px;">
+      <span class="label">작업지시</span><span class="value">WO-20260208-002</span>
+      <span class="label">품목</span><span class="value">완제품A (프로틴 음료 1L)</span>
+      <span class="label">생산수량</span><span class="value">200개</span>
+      <span class="label">모드</span><span class="value"><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">AUTO (FIFO)</span></span>
+    </div>
+
+    <table style="width:100%;border:1px solid #eee;border-radius:6px;overflow:hidden;">
+      <thead>
+        <tr>
+          <th>자재</th>
+          <th class="amount">필요수량</th>
+          <th class="amount">가용재고 <span style="font-size:10px;font-weight:400;color:#e53935;">(불량창고 제외)</span></th>
+          <th>충분</th>
+          <th>FIFO 배분 <span style="font-size:10px;font-weight:400;color:#888;">(불량창고 재고 제외)</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>사과 농축액</strong> (RAW-001)</td>
+          <td class="amount">200</td>
+          <td class="amount">850</td>
+          <td style="color:#4caf50;">&#10003;</td>
+          <td style="font-size:11px;">LOT-20260201-001: 200</td>
+        </tr>
+        <tr>
+          <td><strong>정제수</strong> (RAW-002)</td>
+          <td class="amount">400</td>
+          <td class="amount">1,200</td>
+          <td style="color:#4caf50;">&#10003;</td>
+          <td style="font-size:11px;">LOT-20260201-001: 400</td>
+        </tr>
+        <tr>
+          <td><strong>설탕</strong> (RAW-003)</td>
+          <td class="amount">20</td>
+          <td class="amount">30</td>
+          <td style="color:#4caf50;">&#10003;</td>
+          <td style="font-size:11px;">LOT-20260128-001: 20</td>
+        </tr>
+        <tr>
+          <td><strong>PET병 1L</strong> (PKG-001)</td>
+          <td class="amount">200</td>
+          <td class="amount">5,000</td>
+          <td style="color:#4caf50;">&#10003;</td>
+          <td style="font-size:11px;">LOT-20260205-001: 200</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+      <div style="font-size:12px;color:#555;">
+        출고 창고: <strong>원재료 창고</strong> &middot;
+        전체 자재 충분: <span style="color:#4caf50;font-weight:600;">&#10003; YES</span>
+        &middot; <span style="color:#e53935;font-size:11px;">&#9888; 가용재고·FIFO 배분은 불량창고 재고를 제외한 수치입니다.</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn">취소</button>
+        <button class="btn btn-primary">자재투입 확정</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 자재투입 - 자재 부족 + 타 창고 안내 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>자재투입</strong> 시 <strong>선택 창고에 재고 부족</strong>한 경우 (타 창고 안내) &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:20px;">
+    <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;">자재투입 미리보기 - WO-0001</h3>
+    <div class="info-grid" style="margin-bottom:16px;">
+      <span class="label">작업지시</span><span class="value">WO-0001</span>
+      <span class="label">품목</span><span class="value">초코브라우니 (6입)</span>
+      <span class="label">생산수량</span><span class="value">2개</span>
+      <span class="label">모드</span><span class="value"><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">AUTO (FIFO)</span></span>
+    </div>
+
+    <table style="width:100%;border:1px solid #eee;border-radius:6px;overflow:hidden;">
+      <thead>
+        <tr>
+          <th>자재</th>
+          <th class="amount">필요수량</th>
+          <th class="amount">가용재고 <span style="font-size:10px;font-weight:400;color:#e53935;">(불량창고 제외)</span></th>
+          <th>충분</th>
+          <th>LOT 배분 (다중 선택 가능)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- 부족 자재: 다중 LOT 선택 확장 행 -->
+        <tr style="background:#fff3e0;">
+          <td>
+            <strong>브라우니반죽</strong> (ITEM-0014)
+            <div style="font-size:11px;color:#e65100;margin-top:3px;">&#9888; 현재 창고 재고 부족 — 여러 창고의 LOT를 선택해 수량을 충족하세요</div>
+          </td>
+          <td class="amount">1.20</td>
+          <td class="amount" style="color:#e53935;">0 <span style="font-size:10px;">(현창고)</span></td>
+          <td style="color:#e53935;">&#10007; 부족</td>
+          <td>
+            <!-- 선택된 LOT 목록 (다중) -->
+            <div id="lot-select-ITEM0014" style="font-size:11px;">
+              <div style="color:#888;margin-bottom:5px;">선택된 LOT: <strong style="color:#e53935;">0 / 1.20 필요</strong></div>
+              <!-- LOT 선택 행 1 -->
+              <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;background:#fff;border:1px solid #ffe082;border-radius:4px;padding:4px 6px;">
+                <select style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;flex:1;">
+                  <option value="">창고 선택</option>
+                  <option value="raw" selected>원재료창고 (가용 50.0)</option>
+                  <option value="sub">부자재창고 (가용 0)</option>
+                </select>
+                <select style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;flex:2;">
+                  <option value="">LOT 선택</option>
+                  <option value="L2601" selected>L260110-014 · 50.0kg · 2026-01-10</option>
+                </select>
+                <input type="number" value="1.20" min="0" step="0.01" style="width:60px;font-size:11px;padding:2px 5px;border:1px solid #ddd;border-radius:3px;text-align:right;">
+                <button onclick="this.closest('div').remove()" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:14px;line-height:1;">&#215;</button>
+              </div>
+              <!-- + LOT 추가 버튼 -->
+              <button onclick="addLotRow('ITEM0014')" style="font-size:11px;color:#1976d2;background:none;border:1px dashed #90caf9;border-radius:4px;padding:2px 10px;cursor:pointer;width:100%;margin-top:2px;">+ LOT 추가 (다른 창고 또는 LOT)</button>
+              <div style="margin-top:4px;font-size:10px;color:#888;">선택 합계: <strong style="color:#2e7d32;">1.20</strong> / 필요: 1.20 &nbsp;<span style="color:#4caf50;">&#10003; 충족</span></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>OPP투명포장지</strong> (ITEM-0029)</td>
+          <td class="amount">1.00</td>
+          <td class="amount">20.0</td>
+          <td style="color:#4caf50;">&#10003;</td>
+          <td style="font-size:11px;">L260227012: 1.00 (자동 배분)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 다중 LOT 선택 안내 배너 -->
+    <div style="margin-top:12px;padding:10px 14px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;font-size:12px;color:#2e7d32;">
+      <strong>&#10003; 부족 자재 다중 LOT 선택</strong><br>
+      <span style="color:#555;">현재 창고에 재고가 부족한 자재는 <strong>여러 창고의 LOT를 복수 선택</strong>하여 필요 수량을 충족할 수 있습니다. "+ LOT 추가" 버튼으로 LOT를 계속 추가하세요. 불량창고 LOT는 목록에서 제외됩니다.</span>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+      <div style="font-size:12px;color:#555;">
+        출고 창고: <strong>포장자재창고 (기본) + 원재료창고 (LOT 선택)</strong> &middot;
+        전체 자재 충분: <span style="color:#4caf50;font-weight:600;">&#10003; YES (LOT 선택 후)</span>
+        &middot; <span style="color:#e53935;font-size:11px;">&#9888; 불량창고 재고 제외</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn">취소</button>
+        <button class="btn btn-primary">자재투입 확정</button>
+      </div>
+    </div>
+  </div>
+  <!-- ===== 자재투입 화면 (MANUAL 모드) ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>자재투입</strong> 화면 (MANUAL 모드 - <code>material_input_mode=MANUAL</code>) &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:20px;">
+    <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;">자재투입 (수동) - WO-20260208-002</h3>
+
+    <div style="background:#f3e5f5;border:1px solid #ce93d8;border-radius:6px;padding:12px;font-size:12px;color:#7b1fa2;margin-bottom:16px;">
+      <strong>수동 모드:</strong> LOT을 직접 선택하거나 바코드 스캔으로 입력합니다.
+    </div>
+
+    <!-- 바코드 입력 -->
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;padding:12px;background:#fafafa;border-radius:6px;">
+      <span style="font-size:12px;font-weight:600;">바코드 스캔:</span>
+      <input type="text" placeholder="LOT 번호를 스캔하세요" style="flex:1;padding:8px 12px;border:2px solid #1976d2;border-radius:6px;font-size:14px;">
+      <button class="btn btn-primary">추가</button>
+    </div>
+
+    <!-- 자재별 LOT 선택 -->
+    <div style="margin-bottom:16px;">
+      <h4 style="font-size:13px;font-weight:600;margin-bottom:8px;">사과 농축액 (RAW-001) - 필요: 200</h4>
+      <table style="width:100%;border:1px solid #eee;border-radius:6px;overflow:hidden;font-size:12px;">
+        <thead><tr><th><input type="checkbox"></th><th>LOT번호</th><th>가용</th><th>제조일</th><th>유효기간</th><th style="width:80px;">사용수량</th></tr></thead>
+        <tbody>
+          <tr><td><input type="checkbox" checked></td><td><strong>LOT-20260201-001</strong></td><td>300</td><td>2026-02-01</td><td>2026-08-01</td><td><input type="number" value="200" style="width:70px;padding:4px;border:1px solid #ddd;border-radius:4px;"></td></tr>
+          <tr><td><input type="checkbox"></td><td>LOT-20260205-001</td><td>350</td><td>2026-02-05</td><td>2026-08-05</td><td><input type="number" value="" style="width:70px;padding:4px;border:1px solid #ddd;border-radius:4px;"></td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:right;font-size:11px;color:#555;margin-top:4px;">선택 합계: 200 / 필요: 200 <span style="color:#4caf50;">&#10003;</span></div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn">취소</button>
+      <button class="btn btn-primary">자재투입 확정</button>
+    </div>
+  </div>
+</div>
+
+<!-- 비가동 모달 제거 — POP에서는 타이머 방식으로 시간만 기록. 유형 분류는 생산일보에서 입력. -->
+
+<!-- ★ 포장사양 전체화면 뷰어 오버레이 (2026-04-06 신규) -->
+<div class="packspec-overlay hidden" id="packspecOverlay">
+  <div class="packspec-toolbar">
+    <div>
+      <div class="ps-title">&#128247; 포장 사양 사진</div>
+      <div class="ps-sub" id="psItemName">완제품A (프로틴 음료 1L) &middot; ITEM-0004</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="psCounter" style="color:#aaa;font-size:13px;">1 / 4</span>
+      <button class="ps-close" onclick="closePackagingSpec()">&#10005; 닫기 (ESC)</button>
+    </div>
+  </div>
+
+  <div class="packspec-main">
+    <button class="packspec-nav prev" onclick="psNav(-1)">&#8249;</button>
+    <img id="psMainImg"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='520' viewBox='0 0 700 520'%3E%3Crect width='700' height='520' fill='%231a1a2e'/%3E%3Crect x='60' y='30' width='580' height='440' rx='16' fill='%23e8eaf6' opacity='.93'/%3E%3Crect x='90' y='55' width='200' height='300' rx='10' fill='%237986cb' opacity='.65'/%3E%3Crect x='310' y='55' width='300' height='130' rx='8' fill='%23fff' opacity='.88'/%3E%3Crect x='310' y='200' width='300' height='90' rx='8' fill='%23fff' opacity='.78'/%3E%3Crect x='310' y='305' width='300' height='110' rx='8' fill='%23fff' opacity='.68'/%3E%3Crect x='90' y='370' width='200' height='56' rx='6' fill='%235c6bc0' opacity='.55'/%3E%3Ctext x='350' y='490' font-size='22' fill='%23333' text-anchor='middle' font-weight='bold'%3E프로틴 음료 1L &mdash; 전면 포장 사양%3C/text%3E%3C/svg%3E"
+      alt="포장사양">
+    <button class="packspec-nav next" onclick="psNav(1)">&#8250;</button>
+  </div>
+
+  <div class="packspec-label" id="psLabel">전면</div>
+
+  <div class="packspec-thumbs" id="psThumbs">
+    <div class="ps-thumb active" onclick="psGoTo(0)">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23e8eaf6'/%3E%3Crect x='6' y='8' width='48' height='42' rx='4' fill='%237986cb' opacity='.6'/%3E%3C/svg%3E" alt="전면">
+    </div>
+    <div class="ps-thumb" onclick="psGoTo(1)">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23e8f5e9'/%3E%3Crect x='6' y='8' width='48' height='42' rx='4' fill='%234caf50' opacity='.5'/%3E%3C/svg%3E" alt="후면">
+    </div>
+    <div class="ps-thumb" onclick="psGoTo(2)">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23fff3e0'/%3E%3Crect x='6' y='8' width='48' height='42' rx='4' fill='%23ff9800' opacity='.45'/%3E%3C/svg%3E" alt="영양성분표">
+    </div>
+    <div class="ps-thumb" onclick="psGoTo(3)">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='%23fce4ec'/%3E%3Crect x='6' y='8' width='48' height='42' rx='4' fill='%23e91e63' opacity='.35'/%3E%3C/svg%3E" alt="측면">
+    </div>
+  </div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────
+   비가동 타이머 (POP 현장 — 시간만 기록)
+   ⚠ 비가동 확인 클릭 → 타이머 시작
+   ■ 비가동 종료 클릭 → 경과시간 저장
+   유형 분류(대·중분류)는 생산일보에서 상세 입력
+   ────────────────────────────────────────── */
+var _dtStartTs = null, _dtEndTs = null, _dtTimerInterval = null;
+
+function startDowntime() {
+  _dtStartTs = new Date();
+  var btn = document.getElementById('btnDowntime');
+  if (btn) btn.style.display = 'none';
+  document.getElementById('dtRunning').style.display = 'flex';
+  _dtTimerInterval = setInterval(function() {
+    var sec = Math.floor((new Date() - _dtStartTs) / 1000);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    document.getElementById('dtElapsed').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }, 1000);
+}
+
+function stopDowntime() {
+  clearInterval(_dtTimerInterval);
+  _dtEndTs = new Date();
+  var dur = Math.max(1, Math.round((_dtEndTs - _dtStartTs) / 60000));
+  document.getElementById('dtRunning').style.display = 'none';
+  document.getElementById('dtStopDuration').textContent = dur + '\ubd84';
+  document.getElementById('dtStopConfirm').style.display = 'block';
+}
+
+function saveDowntimeSimple() {
+  var memo = document.getElementById('dtStopMemo').value.trim();
+  var dur = Math.max(1, Math.round((_dtEndTs - _dtStartTs) / 60000));
+  var log = document.getElementById('dtSimpleLog');
+  if (!log.querySelector('div')) { log.innerHTML = ''; log.style.color='#333'; log.style.fontStyle=''; }
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #f5f5f5;font-size:12px;';
+  row.innerHTML = '<span style="color:#e53935;">&#9632;</span>' +
+    '<span style="color:#888;white-space:nowrap;">' + _fmtHHMM(_dtStartTs) + '~' + _fmtHHMM(_dtEndTs) + '</span>' +
+    '<span style="font-weight:600;">' + dur + '\ubd84</span>' +
+    (memo ? '<span style="color:#555;">' + memo + '</span>' : '') +
+    '<span style="color:#bbb;font-size:10px;margin-left:auto;">\uc720\ud615: \uc0dd\uc0b0\uc77c\ubcf4\uc5d0\uc11c \uc785\ub825</span>';
+  log.insertBefore(row, log.firstChild);
+  document.getElementById('dtStopConfirm').style.display = 'none';
+  var btn = document.getElementById('btnDowntime');
+  if (btn) btn.style.display = '';
+  document.getElementById('dtStopMemo').value = '';
+  _dtStartTs = null; _dtEndTs = null; _dtTimerInterval = null;
+}
+
+function cancelStopDowntime() {
+  document.getElementById('dtStopConfirm').style.display = 'none';
+  document.getElementById('dtRunning').style.display = 'flex';
+  _dtTimerInterval = setInterval(function() {
+    var sec = Math.floor((new Date() - _dtStartTs) / 1000);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    document.getElementById('dtElapsed').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }, 1000);
+}
+
+function _fmtHHMM(d) {
+  var h = d.getHours(), m = d.getMinutes();
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+
+/* ──────────────────────────────────────────
+   부족 자재 다중 LOT 선택 (+ LOT 추가 버튼)
+   부족 재고 자재에 대해 여러 창고·LOT를 복수 선택하여 필요수량 충족
+   불량창고 LOT는 목록에 포함하지 않음
+   ────────────────────────────────────────── */
+function addLotRow(itemId) {
+  var wrap = document.getElementById('lot-select-' + itemId);
+  if (!wrap) return;
+  var addBtn = wrap.querySelector('button[onclick^="addLotRow"]');
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:4px;align-items:center;margin-bottom:4px;background:#fff;border:1px solid #ffe082;border-radius:4px;padding:4px 6px;';
+  row.innerHTML =
+    '<select style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;flex:1;">' +
+    '  <option value="">창고 선택</option>' +
+    '  <option value="raw">원재료창고 (가용 50.0)</option>' +
+    '  <option value="sub">부자재창고 (가용 0)</option>' +
+    '</select>' +
+    '<select style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;flex:2;">' +
+    '  <option value="">LOT 선택</option>' +
+    '  <option value="L2601">L260110-014 · 50.0kg · 2026-01-10</option>' +
+    '</select>' +
+    '<input type="number" placeholder="0" min="0" step="0.01" style="width:60px;font-size:11px;padding:2px 5px;border:1px solid #ddd;border-radius:3px;text-align:right;">' +
+    '<button onclick="this.closest(\'div\').remove()" style="background:none;border:none;color:#aaa;cursor:pointer;font-size:14px;line-height:1;">&#215;</button>';
+  wrap.insertBefore(row, addBtn);
+}
+
+/* ──────────────────────────────────────────
+   기타출고 수시 등록 (생산 진행 중 언제든지)
+   📦 기타출고 버튼 → 폼 토글 → 저장 시 누적 로그 추가
+   완료 폼의 기타출고 요약에 자동 반영
+   ────────────────────────────────────────── */
+var _otherOutList = []; // {qty, type, note, time}
+
+function toggleOtherOutForm() {
+  var form = document.getElementById('otherOutForm');
+  if (!form) return;
+  var isShowing = form.style.display !== 'none';
+  form.style.display = isShowing ? 'none' : 'block';
+  if (!isShowing) {
+    document.getElementById('otherOutQty').focus();
+  }
+}
+
+function saveOtherOut() {
+  var qtyEl = document.getElementById('otherOutQty');
+  var typeEl = document.getElementById('otherOutType');
+  var noteEl = document.getElementById('otherOutNote');
+  var qty = parseInt(qtyEl ? qtyEl.value : 0, 10);
+  if (!qty || qty <= 0) { alert('수량을 입력하세요.'); return; }
+  var type = typeEl ? typeEl.value : '샘플';
+  var note = noteEl ? noteEl.value.trim() : '';
+  var now = new Date();
+  _otherOutList.push({ qty: qty, type: type, note: note, time: now });
+
+  /* 누적 로그 업데이트 */
+  var log = document.getElementById('otherOutLog');
+  if (log) {
+    if (_otherOutList.length === 1) { log.innerHTML = ''; log.style.color = '#333'; log.style.fontStyle = ''; }
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #f5f5f5;font-size:12px;';
+    row.innerHTML = '<span style="color:#f57c00;">&#128230;</span>' +
+      '<span style="color:#888;white-space:nowrap;">' + _fmtHHMM(now) + '</span>' +
+      '<span style="background:#fff3e0;color:#e65100;padding:1px 6px;border-radius:8px;font-size:11px;">' + type + '</span>' +
+      '<span style="font-weight:600;">' + qty + '\uac1c</span>' +
+      (note ? '<span style="color:#555;">' + note + '</span>' : '');
+    log.insertBefore(row, log.firstChild);
+  }
+
+  /* 누적 배지 업데이트 */
+  var totalQty = _otherOutList.reduce(function(s, r) { return s + r.qty; }, 0);
+  var totalBadge = document.getElementById('otherOutTotal');
+  if (totalBadge) { totalBadge.textContent = '\ub204\uc801 ' + totalQty + '\uac1c'; totalBadge.style.display = ''; }
+
+  /* 완료 폼 요약 업데이트 */
+  var badge = document.getElementById('completeOtherOutBadge');
+  if (badge) badge.textContent = '\uc6d0 ' + totalQty + '\uac1c';
+  var detail = document.getElementById('completeOtherOutDetail');
+  if (detail) {
+    detail.innerHTML = '';
+    _otherOutList.forEach(function(r) {
+      var div = document.createElement('div');
+      div.textContent = r.type + ' ' + r.qty + '\uac1c' + (r.note ? ' \u2014 ' + r.note : '') + ' (' + _fmtHHMM(r.time) + ')';
+      detail.appendChild(div);
+    });
+  }
+
+  /* 폼 초기화 및 닫기 */
+  if (qtyEl) qtyEl.value = '';
+  if (noteEl) noteEl.value = '';
+  if (typeEl) typeEl.value = '샘플';
+  toggleOtherOutForm();
+}
+
+/* ──────────────────────────────────────────
+   포장사양 전체화면 뷰어 (2026-04-06 신규)
+   실제 구현: GET /api/masterdata/items/{item_id}/packaging-images
+   ────────────────────────────────────────── */
+var psImages = [
+  { label: '전면', url: '' },
+  { label: '후면', url: '' },
+  { label: '영양성분표', url: '' },
+  { label: '측면', url: '' }
+];
+var psCurrentIdx = 0;
+
+function showPackagingSpec() {
+  /* 와이어프레임 목업: 실제 구현 시 item_id로 API 호출
+     GET /api/masterdata/items/{item_id}/packaging-images
+     → images 배열로 psImages 채운 뒤 overlay 표시 */
+  psCurrentIdx = 0;
+  psUpdateView();
+  document.getElementById('packspecOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePackagingSpec() {
+  document.getElementById('packspecOverlay').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function psNav(dir) {
+  psCurrentIdx = (psCurrentIdx + dir + psImages.length) % psImages.length;
+  psUpdateView();
+}
+
+function psGoTo(idx) {
+  psCurrentIdx = idx;
+  psUpdateView();
+}
+
+function psUpdateView() {
+  var item = psImages[psCurrentIdx];
+  document.getElementById('psLabel').textContent = item.label;
+  document.getElementById('psCounter').textContent = (psCurrentIdx + 1) + ' / ' + psImages.length;
+  /* 썸네일 active 상태 */
+  var thumbs = document.querySelectorAll('.ps-thumb');
+  thumbs.forEach(function(t, i) { t.classList.toggle('active', i === psCurrentIdx); });
+}
+
+/* ESC 키로 닫기 */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closePackagingSpec();
+  if (e.key === 'ArrowLeft') psNav(-1);
+  if (e.key === 'ArrowRight') psNav(1);
+});
+
+/* ──────────────────────────────────────────
+   BOM 특이사항 티커
+   실제 구현:
+     - 현재 선택/진행중 작업지시의 item_id 기준 BOM 특이사항 조회
+     - 작업지시 품목이 반제품(SEMI)이면 1단계 하위 BOM의 특이사항 표시
+     - GET /api/masterdata/bom/notes?item_id={item_id}
+     - notes 배열: 2개 이상이면 2초마다 순환
+   ────────────────────────────────────────── */
+var bomNotes = [
+  '\uc815\uc81c\uc218\ub294 RO \uc815\uc218 \ucc98\ub9ac \ud544\uc218 \u2014 \uc218\ub3c4\uc218 \ud22c\uc785 \ubd88\uac00',
+  '\uc0ac\uacfc\ub18d\ucd95\uc561 \ud22c\uc785 \ud6c4 pH 3.8\u00b10.2 \ubc18\ub4dc\uc2dc \ud655\uc778 \ud6c4 \ub2e4\uc74c \uacf5\uc815 \uc9c4\ud589'
+];
+var bomTickerIdx = 0;
+(function startBomTicker() {
+  if (!bomNotes.length) return;
+  function tick() {
+    document.getElementById('bomTickerText').textContent = bomNotes[bomTickerIdx];
+    if (bomNotes.length > 1) {
+      document.getElementById('bomTickerNav').textContent = (bomTickerIdx + 1) + '/' + bomNotes.length;
+    } else {
+      document.getElementById('bomTickerNav').textContent = '';
+    }
+  }
+  tick();
+  if (bomNotes.length > 1) {
+    setInterval(function() {
+      bomTickerIdx = (bomTickerIdx + 1) % bomNotes.length;
+      tick();
+    }, 2000);
+  }
+})();
+
+/* ──────────────────────────────────────────
+   LOT 라벨 발행 (2026-04-17 신규)
+   - 발행 즉시 고유 LOT 번호 채번
+   - 하나의 작업지시에 여러 LOT 허용
+   - 발행 수량 합계 → 양품수량 자동 반영
+   - 재고 반영은 최종 완료 처리 시
+   - 이미 발행된 LOT 재출력 가능
+   ────────────────────────────────────────── */
+var _lotList = [];
+var _lotSeq = 20; /* 와이어프레임 목업: 실제 구현 시 DB 채번 */
+
+function _genLotNo() {
+  var d = new Date();
+  var ymd = d.getFullYear().toString()
+    + ('0' + (d.getMonth() + 1)).slice(-2)
+    + ('0' + d.getDate()).slice(-2);
+  _lotSeq++;
+  return 'LOT-' + ymd + '-' + ('000' + _lotSeq).slice(-3);
+}
+
+function toggleLotIssueForm() {
+  var form = document.getElementById('lotIssueForm');
+  if (!form) return;
+  var isVisible = form.style.display !== 'none';
+  form.style.display = isVisible ? 'none' : 'block';
+  if (!isVisible) {
+    var qtyEl = document.getElementById('lotIssueQty');
+    if (qtyEl) { qtyEl.value = ''; qtyEl.focus(); }
+  }
+}
+
+function issueLotLabel() {
+  var qtyEl = document.getElementById('lotIssueQty');
+  var qty = parseInt(qtyEl ? qtyEl.value : 0, 10);
+  if (!qty || qty < 1) { alert('발행 수량을 입력해주세요.'); return; }
+
+  var lotNo = _genLotNo();
+  var now = new Date();
+  var timeStr = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+
+  _lotList.push({ lotNo: lotNo, qty: qty, time: timeStr });
+
+  /* LOT 목록 렌더링 */
+  var log = document.getElementById('lotIssuedLog');
+  if (log) {
+    if (_lotList.length === 1) log.innerHTML = '';
+    var row = document.createElement('div');
+    row.className = 'lot-issued-row';
+    row.id = 'lot-row-' + lotNo.replace(/[^a-zA-Z0-9]/g, '_');
+    row.innerHTML =
+      '<span class="lot-no-chip">' + lotNo + '</span>' +
+      '<span class="lot-qty-chip">' + qty + '개</span>' +
+      '<span class="lot-time-chip">' + timeStr + '</span>' +
+      '<button class="btn-reprint" onclick="reprintLot(\'' + lotNo + '\',' + qty + ')">재출력</button>';
+    log.appendChild(row);
+  }
+
+  /* 배지 업데이트 */
+  var badge = document.getElementById('lotIssuedBadge');
+  if (badge) {
+    var totalQty = _lotList.reduce(function(s, l) { return s + l.qty; }, 0);
+    badge.textContent = _lotList.length + '건 · ' + totalQty + '개';
+    badge.style.display = 'inline';
+    _syncLotQtyToCompleteForm(totalQty);
+  }
+
+  /* 폼 닫기 & 수량 초기화 */
+  if (qtyEl) qtyEl.value = '';
+  toggleLotIssueForm();
+
+  /* 목업: 실제 구현 시 라벨 프린터 API 호출
+     POST /api/production/lot-labels  { work_order_id, lot_no, quantity } */
+  alert('LOT 발행 완료\n\n번호: ' + lotNo + '\n수량: ' + qty + '개\n\n라벨 출력 중...(목업)');
+}
+
+function _syncLotQtyToCompleteForm(totalQty) {
+  /* 공정 완료 양품수량 */
+  var g1 = document.getElementById('completeGoodQty');
+  if (g1) g1.value = totalQty;
+  var n1 = document.getElementById('lotAutoFillNote');
+  if (n1) {
+    document.getElementById('lotSumVal').textContent = totalQty;
+    n1.style.display = 'block';
+  }
+  /* 최종공정 완료 양품수량 */
+  var g2 = document.getElementById('finalCompleteGoodQty');
+  if (g2) g2.value = totalQty;
+  var n2 = document.getElementById('lotAutoFillNoteFinal');
+  if (n2) {
+    document.getElementById('lotSumValFinal').textContent = totalQty;
+    n2.style.display = 'block';
+  }
+}
+
+/* ──────────────────────────────────────────
+   자재 투입 (2026-04-17 신규)
+   - 자재식별표(SL-) 또는 원자재 LOT(LOT-) 스캔
+   - 투입 수량 입력 → 재고 ALLOCATED 전환
+   - 최종 완료 시 ALLOCATED → CONSUMED 차감
+   - 실제 구현: POST /api/stock/allocate
+   ────────────────────────────────────────── */
+function toggleMaterialScan() {
+  var form = document.getElementById('materialScanForm');
+  if (!form) return;
+  form.classList.toggle('active');
+  if (form.classList.contains('active')) {
+    var input = document.getElementById('matScanInput');
+    if (input) { input.value = ''; input.focus(); }
+    var card = document.getElementById('matInfoCard');
+    if (card) card.classList.remove('show');
+  }
+}
+
+function simulateMatScan() {
+  var code = (document.getElementById('matScanInput').value || '').trim();
+  if (!code) { alert('바코드를 스캔하세요'); return; }
+  var card = document.getElementById('matInfoCard');
+
+  /* 목업 데이터 — 실제 구현: GET /api/stock/lots/{code}
+     응답 필드: lot_type(SEMI/RAW), item_name, item_code, available_qty,
+     allocated_qty, unit, expiry_date, location, parent_lot_ids[] */
+  if (code.toUpperCase().startsWith('SL-')) {
+    document.getElementById('matType').innerHTML = '<span class="mat-type-badge semi">반제품 (자재식별표)</span>';
+    document.getElementById('matName').textContent = '딸기퓨레 (SEMI-001)';
+    document.getElementById('matLot').textContent = code;
+    document.getElementById('matStock').innerHTML = '<span style="color:#2e7d32;">250 kg</span> <span style="color:#888;font-size:10px;">(할당 50kg 제외, 원본 배치 300kg)</span>';
+    document.getElementById('matExpiry').textContent = '2026-07-05';
+    document.getElementById('matLoc').textContent = '반제품창고 A-01';
+    document.getElementById('matUnit').textContent = 'kg';
+  } else if (code.toUpperCase().startsWith('LOT-')) {
+    document.getElementById('matType').innerHTML = '<span class="mat-type-badge raw">원자재</span>';
+    document.getElementById('matName').textContent = '설탕 (RAW-003)';
+    document.getElementById('matLot').textContent = code;
+    document.getElementById('matStock').innerHTML = '<span style="color:#2e7d32;">200 kg</span> <span style="color:#888;font-size:10px;">(가용 — 다른 WO 할당 없음)</span>';
+    document.getElementById('matExpiry').textContent = '2027-03-29';
+    document.getElementById('matLoc').textContent = '원자재창고 B-03';
+    document.getElementById('matUnit').textContent = 'kg';
+  } else {
+    alert('올바른 바코드 형식이 아닙니다.\n\n- 반제품 자재식별표: SL-YYYYMMDD-XXX\n- 원자재 LOT: LOT-YYYYMMDD-XXX');
+    return;
+  }
+  card.classList.add('show');
+  var qtyEl = document.getElementById('matQtyInput');
+  if (qtyEl) { qtyEl.value = ''; qtyEl.focus(); }
+}
+
+function confirmMatInput() {
+  var qty = parseFloat(document.getElementById('matQtyInput').value);
+  if (!qty || qty <= 0) { alert('투입 수량을 입력하세요 (0보다 큰 값)'); return; }
+  var lot = document.getElementById('matLot').textContent;
+  var name = document.getElementById('matName').textContent;
+  var unit = document.getElementById('matUnit').textContent;
+  var typeHtml = document.getElementById('matType').innerHTML;
+  /* 목업: 실제 구현 시 가용재고 vs 투입수량 검증 */
+
+  var tbody = document.getElementById('matInputList');
+  var tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td>' + typeHtml + '</td>' +
+    '<td>' + name + '</td>' +
+    '<td style="font-family:monospace;font-size:11px;">' + lot + '</td>' +
+    '<td style="text-align:right;font-weight:700;">' + qty + ' ' + unit + '</td>' +
+    '<td><span class="alloc-badge">&#128274; 할당됨</span></td>' +
+    '<td><button class="btn-cancel-input" onclick="cancelMatInput(this)">&times; 취소</button></td>';
+  tbody.appendChild(tr);
+
+  /* 목업: 실제 구현 시
+     POST /api/stock/allocate
+     { lot_code, qty, unit, work_order_id, user_id }
+     → 재고 상태 AVAILABLE → ALLOCATED 전환 + allocation 로그 기록 */
+  alert('[목업] 자재 투입 확정\n\n' + name + ' / ' + lot + '\n투입 수량: ' + qty + unit + '\n\n재고 상태: AVAILABLE → 🔒 ALLOCATED\n(해당 수량은 다른 WO에서 사용 불가)');
+
+  /* 폼 초기화 */
+  document.getElementById('matScanInput').value = '';
+  document.getElementById('matQtyInput').value = '';
+  document.getElementById('matInfoCard').classList.remove('show');
+  _updateMatBadge();
+  setTimeout(function() {
+    var el = document.getElementById('matScanInput');
+    if (el) el.focus();
+  }, 100);
+}
+
+function cancelMatInput(btn) {
+  if (!confirm('이 자재 투입을 취소하시겠습니까?\n재고 할당이 해제되어 다시 가용 상태로 복구됩니다.')) return;
+  var tr = btn.closest('tr');
+  tr.remove();
+  /* 목업: 실제 구현 시
+     POST /api/stock/deallocate
+     { allocation_id } → ALLOCATED → AVAILABLE 복구 */
+  _updateMatBadge();
+}
+
+function _updateMatBadge() {
+  var rows = document.querySelectorAll('#matInputList tr').length;
+  var badge = document.getElementById('matInputBadge');
+  if (badge) badge.textContent = rows + '건 할당됨';
+}
+
+function reprintLot(lotNo, qty) {
+  var panelId = 'reprint-panel-' + lotNo.replace(/[^a-zA-Z0-9]/g, '_');
+  var existing = document.getElementById(panelId);
+  /* 이미 열려 있으면 닫기 */
+  if (existing) { existing.parentNode.removeChild(existing); return; }
+
+  var rowId = 'lot-row-' + lotNo.replace(/[^a-zA-Z0-9]/g, '_');
+  var row = document.getElementById(rowId);
+  if (!row) return;
+
+  var panel = document.createElement('div');
+  panel.id = panelId;
+  panel.style.cssText = 'background:#f1f8f7;border:1px dashed #80cbc4;border-radius:6px;padding:10px 14px;margin:4px 0 4px 0;font-size:11px;color:#004d40;line-height:1.8;';
+  panel.innerHTML =
+    '<div style="font-weight:700;margin-bottom:4px;">🏷️ 라벨 미리보기 (재출력)</div>' +
+    '<div style="font-family:monospace;background:#fff;border:1px solid #b2dfdb;border-radius:4px;padding:8px 12px;line-height:2;">' +
+      '<strong>' + lotNo + '</strong><br>' +
+      '수량: ' + qty + '개<br>' +
+      '품목: 프로틴 농축 음료 250mL<br>' +
+      '작업지시: WO-20260417-001' +
+    '</div>' +
+    '<button onclick="reprintLot(\'' + lotNo + '\',' + qty + ')" ' +
+      'style="margin-top:8px;background:#00897b;color:#fff;border:none;border-radius:4px;padding:5px 14px;font-size:11px;cursor:pointer;">' +
+      '🖨 출력 (목업)' +
+    '</button>' +
+    '<button onclick="reprintLot(\'' + lotNo + '\',' + qty + ')" ' +
+      'style="margin-top:8px;margin-left:6px;background:#fff;border:1px solid #b2dfdb;border-radius:4px;padding:5px 12px;font-size:11px;cursor:pointer;">' +
+      '닫기' +
+    '</button>';
+
+  row.parentNode.insertBefore(panel, row.nextSibling);
+}
+</script>
+</body>
+</html>

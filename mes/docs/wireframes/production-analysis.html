@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>생산 분석 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Wireframe Note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-dummy-note { background: #f9fbe7; border: 1px solid #f0f4c3; border-radius: 6px; padding: 10px 14px; font-size: 11px; color: #827717; margin-top: 8px; }
+  .api-dummy-note strong { color: #558b2f; }
+
+  /* Filter Bar */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 140px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+
+  /* 빠른선택 칩 */
+  .quick-chips { display: inline-flex; gap: 4px; }
+  .quick-chip { padding: 5px 11px; border: 1px solid #ddd; border-radius: 14px; background: #fff; font-size: 11px; cursor: pointer; color: #555; }
+  .quick-chip:hover { background: #f5f5f5; }
+  .quick-chip.active { background: #333; color: #fff; border-color: #333; }
+
+  /* 집계 단위 토글 */
+  .gran-toggle { display: inline-flex; gap: 0; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; }
+  .gran-toggle button { padding: 5px 12px; border: none; background: #fff; font-size: 11px; cursor: pointer; color: #555; }
+  .gran-toggle button:not(:last-child) { border-right: 1px solid #eee; }
+  .gran-toggle button.active { background: #1976d2; color: #fff; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .view-content { display: none; }
+  .view-content.active { display: block; }
+
+  /* Summary */
+  .summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card .sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .summary-card.ok .value { color: #2e7d32; }
+  .summary-card.warn .value { color: #f57c00; }
+  .summary-card.danger .value { color: #c62828; }
+
+  /* Charts */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .chart-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .chart-card-sub { font-size: 11px; color: #888; margin-bottom: 16px; }
+
+  .h-bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .h-bar-row { display: flex; align-items: center; gap: 10px; }
+  .h-bar-label { font-size: 11px; color: #555; width: 140px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-bar-track { flex: 1; height: 20px; background: #f5f5f5; border-radius: 3px; overflow: hidden; }
+  .h-bar-fill { height: 100%; border-radius: 3px; }
+  .h-bar-value { font-size: 11px; font-weight: 600; color: #555; min-width: 64px; text-align: right; }
+
+  /* SVG Line Chart */
+  .line-chart-wrap { width: 100%; height: 220px; position: relative; }
+  .line-chart-wrap svg { width: 100%; height: 100%; }
+  .line-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 11px; color: #555; }
+  .line-legend .lg-item { display: flex; align-items: center; gap: 5px; }
+  .line-legend .lg-dot { width: 10px; height: 3px; border-radius: 2px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 9px 10px; font-size: 12px; border-bottom: 1px solid #f5f5f5; }
+  tr:hover td { background: #f8f9ff; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Yield badges */
+  .yield-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .yield-badge.good { background: #e8f5e9; color: #2e7d32; }
+  .yield-badge.warn { background: #fff3e0; color: #e65100; }
+  .yield-badge.bad { background: #ffebee; color: #c62828; }
+
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 모니터링</div>
+      <h1>생산 분석</h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-sm">&#128190; 엑셀 다운로드</button>
+      <button class="btn btn-sm">&#128438; 인쇄</button>
+    </div>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 목업 데이터입니다. 차트는 실제 구현 시 Chart.js / D3.js 등으로 교체 예정.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 생산 분석 v1
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          <strong>탭 2개로 구성된 생산 분석 대시보드</strong><br>
+          ① 기간별 생산추이 (품목별·공정별 생산량 + 추이 차트)<br>
+          ② 수율 관리 (작업지시별 부자재 수율, 품목별 수율, 주간/월별 추이)<br>
+          데이터 소스: 작업지시(work_orders) + 생산실적(production_records) + BOM 소요/실적
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p>
+          <code>/monitoring/production-analysis</code><br>
+          탭: <code>production-trend</code> / <code>yield</code><br>
+          기간 필터: 빠른선택(최근 7/30일·이번 달·최근 3개월) + 시작일/종료일<br>
+          집계 단위: <code>day</code> / <code>week</code> / <code>month</code>
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>양품 수율 공식</strong>: <code>수율 = (양품수량 ÷ 투입수량) × 100%</code>. 손실(LOSS)·불량 모두 차감 후 양품 기준</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>부자재 수율</strong>: 작업지시별로 BOM 소요 부자재의 양품 수율 추적. 부자재 손실 분석에 활용</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>품목별 수율</strong>: 품목 기준 평균 수율(완제품 산출량 ÷ 원자재+부자재 투입량)</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>수율 임계값</strong>: 98%↑ 정상(녹색) / 95~98% 주의(노랑) / 95% 미만 경고(빨강). 임계값은 시스템 설정에서 조정 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>기간별 생산량은 <code>production_records.qty_good</code> 합계 기준 (양품수량). 불량은 별도 집계</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>탭 전환: 기간별 생산추이 / 수율 관리 (필터바는 공통)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>빠른선택 칩 클릭 시 시작일/종료일 자동 설정 + 즉시 검색</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>집계 단위 토글(일/주/월) 변경 시 X축 라벨 + 차트 데이터 재계산</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>차트는 외부 라이브러리 없이 CSS/SVG 더미 (개발 시 Chart.js 등으로 교체)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>수율 표는 임계값 기준 행 색상 구분(yield-badge: good/warn/bad)</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>기간별 생산추이</td><td><span class="method get">GET</span></td><td><code>/api/monitoring/production-trend</code></td><td>start_date, end_date, granularity (day/week/month). 품목별·공정별·기간별 집계</td></tr>
+            <tr><td>품목별 수율</td><td><span class="method get">GET</span></td><td><code>/api/monitoring/yield/by-item</code></td><td>품목별 평균 수율 + 추이</td></tr>
+            <tr><td>부자재 수율</td><td><span class="method get">GET</span></td><td><code>/api/monitoring/yield/by-submaterial</code></td><td>작업지시별 부자재 수율 목록</td></tr>
+            <tr><td>수율 추이</td><td><span class="method get">GET</span></td><td><code>/api/monitoring/yield/trend</code></td><td>주간/월간 평균 수율 추이</td></tr>
+          </tbody>
+        </table>
+        <div class="api-dummy-note"><strong>&#9888; 더미</strong> &mdash; 위 API는 더미입니다. 백엔드 미연동 상태. 개발팀 확인 후 실제 엔드포인트로 교체.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Bar (공통) -->
+  <div class="filter-bar">
+    <span class="filter-label">빠른선택</span>
+    <div class="quick-chips">
+      <button class="quick-chip">최근 7일</button>
+      <button class="quick-chip active">최근 30일</button>
+      <button class="quick-chip">이번 달</button>
+      <button class="quick-chip">최근 3개월</button>
+    </div>
+    <span class="filter-label" style="margin-left:8px;">기간</span>
+    <input type="date" value="2026-03-30">
+    <span style="color:#aaa;">~</span>
+    <input type="date" value="2026-04-29">
+    <span class="filter-label" style="margin-left:8px;">집계</span>
+    <div class="gran-toggle">
+      <button>일별</button>
+      <button class="active">주별</button>
+      <button>월별</button>
+    </div>
+    <span class="filter-label" style="margin-left:8px;">품목분류</span>
+    <select>
+      <option>전체</option>
+      <option>완제품</option>
+      <option>반제품</option>
+      <option>원자재</option>
+    </select>
+    <span class="filter-label">공정</span>
+    <select>
+      <option>전체</option>
+      <option>혼합</option>
+      <option>계량</option>
+      <option>충진</option>
+      <option>포장</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('production-trend')">기간별 생산추이</div>
+    <div class="tab" onclick="switchTab('yield')">수율 관리</div>
+  </div>
+
+  <!-- ===== 탭1: 기간별 생산추이 ===== -->
+  <div class="view-content active" id="tab-production-trend">
+
+    <!-- 요약 카드 -->
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="label">총 생산수량 (양품)</div>
+        <div class="value">12,450 <span style="font-size:14px;color:#888;">KG</span></div>
+        <div class="sub">최근 30일 합계</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">일평균 생산량</div>
+        <div class="value">415 <span style="font-size:14px;color:#888;">KG</span></div>
+        <div class="sub">가동일 기준</div>
+      </div>
+      <div class="summary-card ok">
+        <div class="label">최대 일생산</div>
+        <div class="value">680 <span style="font-size:14px;color:#888;">KG</span></div>
+        <div class="sub">2026-04-15 (수)</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">가동일수</div>
+        <div class="value">26 <span style="font-size:14px;color:#888;">일</span></div>
+        <div class="sub">/ 30일 (휴일·정지 4일)</div>
+      </div>
+    </div>
+
+    <!-- 추이 라인 차트 -->
+    <div class="chart-card" style="margin-bottom:16px;">
+      <div class="chart-card-title">기간별 생산량 추이</div>
+      <div class="chart-card-sub">집계 단위: 주별 &middot; 단위: KG</div>
+      <div class="line-chart-wrap">
+        <svg viewBox="0 0 700 200" preserveAspectRatio="none">
+          <!-- 격자 -->
+          <line x1="40" y1="20" x2="40" y2="180" stroke="#eee" stroke-width="1"/>
+          <line x1="40" y1="180" x2="690" y2="180" stroke="#eee" stroke-width="1"/>
+          <line x1="40" y1="60" x2="690" y2="60" stroke="#f5f5f5" stroke-width="1" stroke-dasharray="2,3"/>
+          <line x1="40" y1="100" x2="690" y2="100" stroke="#f5f5f5" stroke-width="1" stroke-dasharray="2,3"/>
+          <line x1="40" y1="140" x2="690" y2="140" stroke="#f5f5f5" stroke-width="1" stroke-dasharray="2,3"/>
+          <!-- Y축 라벨 -->
+          <text x="35" y="183" font-size="9" fill="#aaa" text-anchor="end">0</text>
+          <text x="35" y="143" font-size="9" fill="#aaa" text-anchor="end">1k</text>
+          <text x="35" y="103" font-size="9" fill="#aaa" text-anchor="end">2k</text>
+          <text x="35" y="63" font-size="9" fill="#aaa" text-anchor="end">3k</text>
+          <text x="35" y="23" font-size="9" fill="#aaa" text-anchor="end">4k</text>
+          <!-- 데이터 라인 (양품) -->
+          <polyline fill="none" stroke="#1976d2" stroke-width="2" points="100,140 220,110 340,80 460,55 580,90 680,70"/>
+          <circle cx="100" cy="140" r="3.5" fill="#1976d2"/>
+          <circle cx="220" cy="110" r="3.5" fill="#1976d2"/>
+          <circle cx="340" cy="80" r="3.5" fill="#1976d2"/>
+          <circle cx="460" cy="55" r="3.5" fill="#1976d2"/>
+          <circle cx="580" cy="90" r="3.5" fill="#1976d2"/>
+          <circle cx="680" cy="70" r="3.5" fill="#1976d2"/>
+          <!-- 데이터 라인 (불량) -->
+          <polyline fill="none" stroke="#e65100" stroke-width="2" stroke-dasharray="4,3" points="100,175 220,170 340,168 460,172 580,165 680,170"/>
+          <!-- X축 라벨 -->
+          <text x="100" y="195" font-size="9" fill="#888" text-anchor="middle">W14</text>
+          <text x="220" y="195" font-size="9" fill="#888" text-anchor="middle">W15</text>
+          <text x="340" y="195" font-size="9" fill="#888" text-anchor="middle">W16</text>
+          <text x="460" y="195" font-size="9" fill="#888" text-anchor="middle">W17</text>
+          <text x="580" y="195" font-size="9" fill="#888" text-anchor="middle">W18</text>
+          <text x="680" y="195" font-size="9" fill="#888" text-anchor="middle">W19</text>
+        </svg>
+      </div>
+      <div class="line-legend">
+        <div class="lg-item"><span class="lg-dot" style="background:#1976d2;"></span> 양품 생산량 (KG)</div>
+        <div class="lg-item"><span class="lg-dot" style="background:#e65100;"></span> 불량 수량 (KG)</div>
+      </div>
+    </div>
+
+    <!-- 품목별 / 공정별 가로 막대 차트 -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-card-title">품목별 생산량 (Top 10)</div>
+        <div class="chart-card-sub">기간 내 양품 기준 / 단위: KG</div>
+        <div class="h-bar-chart">
+          <div class="h-bar-row"><div class="h-bar-label">WPI 분리유청단백 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:90%;background:#1976d2;"></div></div><div class="h-bar-value">3,420</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">WPC 농축유청단백 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:78%;background:#1976d2;"></div></div><div class="h-bar-value">2,960</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">카제인 프로틴 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:62%;background:#1976d2;"></div></div><div class="h-bar-value">2,350</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">식물성 프로틴 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:48%;background:#1976d2;"></div></div><div class="h-bar-value">1,820</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">벌크업 가이너 2kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:36%;background:#1976d2;"></div></div><div class="h-bar-value">1,360</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">다이어트 프로틴 750g</div><div class="h-bar-track"><div class="h-bar-fill" style="width:22%;background:#1976d2;"></div></div><div class="h-bar-value">820</div></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">공정별 생산량</div>
+        <div class="chart-card-sub">공정 처리량 기준 / 단위: KG</div>
+        <div class="h-bar-chart">
+          <div class="h-bar-row"><div class="h-bar-label">계량 (P-01)</div><div class="h-bar-track"><div class="h-bar-fill" style="width:95%;background:#43a047;"></div></div><div class="h-bar-value">12,950</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">혼합 (P-02)</div><div class="h-bar-track"><div class="h-bar-fill" style="width:90%;background:#43a047;"></div></div><div class="h-bar-value">12,650</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">숙성 (P-03)</div><div class="h-bar-track"><div class="h-bar-fill" style="width:88%;background:#43a047;"></div></div><div class="h-bar-value">12,580</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">충진 (P-04)</div><div class="h-bar-track"><div class="h-bar-fill" style="width:86%;background:#43a047;"></div></div><div class="h-bar-value">12,490</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">포장 (P-05)</div><div class="h-bar-track"><div class="h-bar-fill" style="width:84%;background:#43a047;"></div></div><div class="h-bar-value">12,450</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상세 테이블 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>품목 × 기간 상세</h3>
+        <span class="result-count">6품목 / 6주</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>품목코드</th>
+            <th>품목명</th>
+            <th class="amount">W14</th>
+            <th class="amount">W15</th>
+            <th class="amount">W16</th>
+            <th class="amount">W17</th>
+            <th class="amount">W18</th>
+            <th class="amount">W19</th>
+            <th class="amount">합계</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>PROD-001</td><td><strong>WPI 분리유청단백 1kg</strong></td><td class="amount">450</td><td class="amount">580</td><td class="amount">620</td><td class="amount">680</td><td class="amount">540</td><td class="amount">550</td><td class="amount"><strong>3,420</strong></td></tr>
+          <tr><td>PROD-002</td><td><strong>WPC 농축유청단백 1kg</strong></td><td class="amount">410</td><td class="amount">490</td><td class="amount">520</td><td class="amount">560</td><td class="amount">490</td><td class="amount">490</td><td class="amount"><strong>2,960</strong></td></tr>
+          <tr><td>PROD-003</td><td><strong>카제인 프로틴 1kg</strong></td><td class="amount">320</td><td class="amount">380</td><td class="amount">410</td><td class="amount">450</td><td class="amount">390</td><td class="amount">400</td><td class="amount"><strong>2,350</strong></td></tr>
+          <tr><td>PROD-004</td><td><strong>식물성 프로틴 1kg</strong></td><td class="amount">240</td><td class="amount">300</td><td class="amount">310</td><td class="amount">350</td><td class="amount">310</td><td class="amount">310</td><td class="amount"><strong>1,820</strong></td></tr>
+          <tr><td>PROD-005</td><td><strong>벌크업 가이너 2kg</strong></td><td class="amount">180</td><td class="amount">220</td><td class="amount">230</td><td class="amount">260</td><td class="amount">230</td><td class="amount">240</td><td class="amount"><strong>1,360</strong></td></tr>
+          <tr><td>PROD-006</td><td><strong>다이어트 프로틴 750g</strong></td><td class="amount">110</td><td class="amount">140</td><td class="amount">140</td><td class="amount">160</td><td class="amount">130</td><td class="amount">140</td><td class="amount"><strong>820</strong></td></tr>
+          <tr style="background:#fafafa;font-weight:600;"><td colspan="2">합계</td><td class="amount">1,710</td><td class="amount">2,110</td><td class="amount">2,230</td><td class="amount">2,460</td><td class="amount">2,090</td><td class="amount">2,130</td><td class="amount"><strong>12,730</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 수율 관리 ===== -->
+  <div class="view-content" id="tab-yield">
+
+    <!-- 요약 카드 -->
+    <div class="summary-row">
+      <div class="summary-card ok">
+        <div class="label">평균 양품 수율</div>
+        <div class="value">96.8 <span style="font-size:14px;color:#888;">%</span></div>
+        <div class="sub">기간 평균 / 목표 98%</div>
+      </div>
+      <div class="summary-card warn">
+        <div class="label">평균 부자재 수율</div>
+        <div class="value">94.2 <span style="font-size:14px;color:#888;">%</span></div>
+        <div class="sub">BOM 소요 대비 양품</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">분석 작업지시</div>
+        <div class="value">128 <span style="font-size:14px;color:#888;">건</span></div>
+        <div class="sub">기간 내 완료 WO</div>
+      </div>
+      <div class="summary-card danger">
+        <div class="label">총 손실량</div>
+        <div class="value">412 <span style="font-size:14px;color:#888;">KG</span></div>
+        <div class="sub">투입 - 양품 - 불량</div>
+      </div>
+    </div>
+
+    <!-- 수율 추이 차트 + 품목별 수율 -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-card-title">주간별 평균 수율 추이</div>
+        <div class="chart-card-sub">집계 단위: 주별 &middot; 목표선: 98%</div>
+        <div class="line-chart-wrap">
+          <svg viewBox="0 0 700 200" preserveAspectRatio="none">
+            <!-- 격자 -->
+            <line x1="40" y1="20" x2="40" y2="180" stroke="#eee" stroke-width="1"/>
+            <line x1="40" y1="180" x2="690" y2="180" stroke="#eee" stroke-width="1"/>
+            <!-- 목표선 98% -->
+            <line x1="40" y1="55" x2="690" y2="55" stroke="#43a047" stroke-width="1.5" stroke-dasharray="6,3"/>
+            <text x="685" y="50" font-size="9" fill="#43a047" text-anchor="end">목표 98%</text>
+            <!-- Y축 라벨 -->
+            <text x="35" y="183" font-size="9" fill="#aaa" text-anchor="end">90%</text>
+            <text x="35" y="138" font-size="9" fill="#aaa" text-anchor="end">93%</text>
+            <text x="35" y="93" font-size="9" fill="#aaa" text-anchor="end">96%</text>
+            <text x="35" y="48" font-size="9" fill="#aaa" text-anchor="end">99%</text>
+            <!-- 양품 수율 라인 -->
+            <polyline fill="none" stroke="#1976d2" stroke-width="2" points="100,75 220,80 340,70 460,60 580,85 680,72"/>
+            <circle cx="100" cy="75" r="3.5" fill="#1976d2"/>
+            <circle cx="220" cy="80" r="3.5" fill="#1976d2"/>
+            <circle cx="340" cy="70" r="3.5" fill="#1976d2"/>
+            <circle cx="460" cy="60" r="3.5" fill="#1976d2"/>
+            <circle cx="580" cy="85" r="3.5" fill="#1976d2"/>
+            <circle cx="680" cy="72" r="3.5" fill="#1976d2"/>
+            <!-- 부자재 수율 라인 -->
+            <polyline fill="none" stroke="#f57c00" stroke-width="2" points="100,110 220,115 340,108 460,95 580,120 680,105"/>
+            <circle cx="100" cy="110" r="3.5" fill="#f57c00"/>
+            <circle cx="220" cy="115" r="3.5" fill="#f57c00"/>
+            <circle cx="340" cy="108" r="3.5" fill="#f57c00"/>
+            <circle cx="460" cy="95" r="3.5" fill="#f57c00"/>
+            <circle cx="580" cy="120" r="3.5" fill="#f57c00"/>
+            <circle cx="680" cy="105" r="3.5" fill="#f57c00"/>
+            <!-- X축 라벨 -->
+            <text x="100" y="195" font-size="9" fill="#888" text-anchor="middle">W14</text>
+            <text x="220" y="195" font-size="9" fill="#888" text-anchor="middle">W15</text>
+            <text x="340" y="195" font-size="9" fill="#888" text-anchor="middle">W16</text>
+            <text x="460" y="195" font-size="9" fill="#888" text-anchor="middle">W17</text>
+            <text x="580" y="195" font-size="9" fill="#888" text-anchor="middle">W18</text>
+            <text x="680" y="195" font-size="9" fill="#888" text-anchor="middle">W19</text>
+          </svg>
+        </div>
+        <div class="line-legend">
+          <div class="lg-item"><span class="lg-dot" style="background:#1976d2;"></span> 양품 수율 (%)</div>
+          <div class="lg-item"><span class="lg-dot" style="background:#f57c00;"></span> 부자재 수율 (%)</div>
+          <div class="lg-item"><span class="lg-dot" style="background:#43a047;"></span> 목표선</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">품목별 평균 수율</div>
+        <div class="chart-card-sub">기간 평균 / 임계값 98%↑ 정상 · 95~98% 주의 · 95%↓ 경고</div>
+        <div class="h-bar-chart">
+          <div class="h-bar-row"><div class="h-bar-label">WPI 분리유청단백 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:98%;background:#43a047;"></div></div><div class="h-bar-value">98.4%</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">WPC 농축유청단백 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:97%;background:#43a047;"></div></div><div class="h-bar-value">97.8%</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">카제인 프로틴 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:96%;background:#f57c00;"></div></div><div class="h-bar-value">96.2%</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">식물성 프로틴 1kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:96%;background:#f57c00;"></div></div><div class="h-bar-value">95.9%</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">벌크업 가이너 2kg</div><div class="h-bar-track"><div class="h-bar-fill" style="width:94%;background:#e53935;"></div></div><div class="h-bar-value">94.1%</div></div>
+          <div class="h-bar-row"><div class="h-bar-label">다이어트 프로틴 750g</div><div class="h-bar-track"><div class="h-bar-fill" style="width:93%;background:#e53935;"></div></div><div class="h-bar-value">92.7%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 작업지시별 부자재 수율 표 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>작업지시별 부자재 수율</h3>
+        <span class="result-count">10건 / 128건 (최근 완료 순)</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>WO 번호</th>
+            <th>완료일</th>
+            <th>품목</th>
+            <th>부자재</th>
+            <th class="amount">투입수량</th>
+            <th class="amount">양품수량</th>
+            <th class="amount">손실</th>
+            <th>수율</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>WO-20260428-003</td><td>2026-04-28</td><td>WPI 분리유청단백 1kg</td><td>코코아 분말</td><td class="amount">120 KG</td><td class="amount">117.6 KG</td><td class="amount">2.4 KG</td><td><span class="yield-badge good">98.0%</span></td></tr>
+          <tr><td>WO-20260428-002</td><td>2026-04-28</td><td>WPC 농축유청단백 1kg</td><td>비타민 프리믹스</td><td class="amount">80 KG</td><td class="amount">75.6 KG</td><td class="amount">4.4 KG</td><td><span class="yield-badge warn">94.5%</span></td></tr>
+          <tr><td>WO-20260427-005</td><td>2026-04-27</td><td>카제인 프로틴 1kg</td><td>말토덱스트린</td><td class="amount">200 KG</td><td class="amount">196.8 KG</td><td class="amount">3.2 KG</td><td><span class="yield-badge good">98.4%</span></td></tr>
+          <tr><td>WO-20260427-004</td><td>2026-04-27</td><td>식물성 프로틴 1kg</td><td>코코아 분말</td><td class="amount">150 KG</td><td class="amount">141.0 KG</td><td class="amount">9.0 KG</td><td><span class="yield-badge bad">94.0%</span></td></tr>
+          <tr><td>WO-20260427-003</td><td>2026-04-27</td><td>벌크업 가이너 2kg</td><td>감미료</td><td class="amount">60 KG</td><td class="amount">57.6 KG</td><td class="amount">2.4 KG</td><td><span class="yield-badge good">96.0%</span></td></tr>
+          <tr><td>WO-20260426-002</td><td>2026-04-26</td><td>다이어트 프로틴 750g</td><td>향료</td><td class="amount">40 KG</td><td class="amount">36.4 KG</td><td class="amount">3.6 KG</td><td><span class="yield-badge bad">91.0%</span></td></tr>
+          <tr><td>WO-20260426-001</td><td>2026-04-26</td><td>WPI 분리유청단백 1kg</td><td>코코아 분말</td><td class="amount">100 KG</td><td class="amount">98.0 KG</td><td class="amount">2.0 KG</td><td><span class="yield-badge good">98.0%</span></td></tr>
+          <tr><td>WO-20260425-004</td><td>2026-04-25</td><td>WPC 농축유청단백 1kg</td><td>말토덱스트린</td><td class="amount">90 KG</td><td class="amount">86.4 KG</td><td class="amount">3.6 KG</td><td><span class="yield-badge warn">96.0%</span></td></tr>
+          <tr><td>WO-20260425-003</td><td>2026-04-25</td><td>카제인 프로틴 1kg</td><td>비타민 프리믹스</td><td class="amount">110 KG</td><td class="amount">107.8 KG</td><td class="amount">2.2 KG</td><td><span class="yield-badge good">98.0%</span></td></tr>
+          <tr><td>WO-20260424-002</td><td>2026-04-24</td><td>식물성 프로틴 1kg</td><td>말토덱스트린</td><td class="amount">80 KG</td><td class="amount">76.8 KG</td><td class="amount">3.2 KG</td><td><span class="yield-badge warn">96.0%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const tabs = ['production-trend','yield'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.view-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+/* 빠른선택 칩 */
+document.querySelectorAll('.quick-chip').forEach(function(c) {
+  c.addEventListener('click', function() {
+    document.querySelectorAll('.quick-chip').forEach(function(x){ x.classList.remove('active'); });
+    c.classList.add('active');
+  });
+});
+
+/* 집계 단위 토글 */
+document.querySelectorAll('.gran-toggle button').forEach(function(b) {
+  b.addEventListener('click', function() {
+    document.querySelectorAll('.gran-toggle button').forEach(function(x){ x.classList.remove('active'); });
+    b.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

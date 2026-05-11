@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작업지시관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 380px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.planned { background: #f5f5f5; color: #888; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+
+  .type-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .type-badge.plan { background: #ede7f6; color: #5e35b1; }
+  .type-badge.item { background: #fff3e0; color: #e65100; }
+  .type-badge.order { background: #e0f2f1; color: #00695c; }
+
+  /* Checkbox in table */
+  .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+
+  /* Action bar at bottom of table */
+  .table-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; }
+  .table-actions .selected-info { font-size: 12px; color: #666; }
+  .table-actions .selected-info strong { color: #333; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* BOM Tree in detail */
+  .bom-tree { font-size: 12px; }
+  .bom-node { padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .bom-node.root { border-color: #333; background: #fafafa; }
+  .bom-node.child { margin-left: 24px; border-left: 2px solid #ddd; }
+  .bom-node.grandchild { margin-left: 48px; border-left: 2px solid #eee; }
+  .bom-node .node-name { font-weight: 500; }
+  .bom-node .node-qty { color: #888; }
+
+  /* Material Status */
+  .material-status { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #eee; border-radius: 6px; background: #fafafa; font-size: 12px; }
+  .material-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .material-dot.done { background: #4caf50; }
+  .material-dot.pending { background: #ff9800; }
+  .material-dot.none { background: #e0e0e0; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* 소요자재 현재고 조회 */
+  .btn-info { background: #e3f2fd; color: #1565c0; border-color: #90caf9; }
+  .btn-info:hover { background: #bbdefb; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 10px; width: 900px; max-width: 96vw; max-height: 90vh; overflow: auto; box-shadow: 0 8px 40px rgba(0,0,0,.2); }
+  .modal.lg { width: 960px; }
+  .modal-header { background: #1976d2; color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-radius: 10px 10px 0 0; }
+  .modal-header h3 { font-size: 15px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; opacity: .8; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid #eee; background: #fafafa; display: flex; align-items: center; gap: 8px; justify-content: flex-end; border-radius: 0 0 10px 10px; }
+  .modal-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .modal-table th { padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  .modal-table td { padding: 8px 10px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  .modal-table .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .modal-table tr.product-group td { background: #f5f5f5; font-weight: 600; font-size: 12px; color: #333; padding: 6px 10px; }
+  .stock-ok { color: #2e7d32; font-weight: 600; }
+  .stock-short { color: #c62828; font-weight: 600; }
+  .stock-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .stock-badge.ok { background: #e8f5e9; color: #2e7d32; }
+  .stock-badge.short { background: #ffebee; color: #c62828; }
+  .api-dummy-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 10px 14px; font-size: 11px; color: #666; margin-top: 16px; }
+  .api-dummy-note strong { color: #e65100; }
+  .alloc-qty { color: #e65100; font-variant-numeric: tabular-nums; }
+  .incoming-qty { color: #1565c0; font-variant-numeric: tabular-nums; }
+  .col-sub { font-weight: 400; color: #bbb; font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>작업지시관리</h1>
+    </div>
+  </div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 작업지시관리
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>생산지시 항목에서 작업지시를 생성하고 관리(CRUD)하는 화면.<br>
+          BOM 구조 기반 다단계 작업지시, 다중 선택 생성 지원.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/production/work-orders</code><br>
+          상태: PLANNED(대기) &rarr; IN_PROGRESS(진행중, POP 시작 시) &rarr; COMPLETED(완료)<br>
+          &emsp;&emsp;&emsp; WAITING(하위작업대기) &rarr; PLANNED &rarr; IN_PROGRESS &rarr; COMPLETED<br>
+          생산유형: PLAN(계획) / ITEM(품목) / ORDER(수주)<br>
+          BOM 레벨: 0=최상위, 하위 반제품은 별도 작업지시 생성</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>생산지시 항목 조회</td><td><span class="method get">GET</span></td><td><code>/api/production/work-orders/production-order-items</code></td><td>작업지시 생성 대상 (잔여수량 &gt; 0)</td></tr>
+            <tr><td>생산지시 항목 상세</td><td><span class="method get">GET</span></td><td><code>/api/production/work-orders/production-order-items/{id}</code></td><td>작업지시 생성 탭 우측 패널용</td></tr>
+            <tr><td>작업지시 목록</td><td><span class="method get">GET</span></td><td><code>/api/production/work-orders/</code></td><td>필터: item_code, item_name, status, exclude_status, production_order_code, due_date_from, due_date_to</td></tr>
+            <tr><td>작업지시 생성</td><td><span class="method post">POST</span></td><td><code>/api/production/work-orders/</code></td><td>production_order_item_id 필수</td></tr>
+            <tr><td>작업지시 상세</td><td><span class="method get">GET</span></td><td><code>/api/production/work-orders/{id}/detail</code></td><td>공정 목록, 하위 작업지시, 연결 정보 포함</td></tr>
+            <tr><td>소요자재 현재고 조회</td><td><span class="method post">POST</span></td><td><code>/api/production/material-stock-check</code></td><td>선택한 생산지시 항목의 BOM 기반 소요자재 vs 현재고·가용재고 비교 (더미)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>생산지시 항목의 <strong>remaining_quantity &gt; 0</strong>인 경우만 작업지시 생성 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>다단계 BOM: 하위 반제품 작업지시가 먼저 완료되어야 상위 진행 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>작업지시 생성 시 BOM/라우팅 기반 WorkOrderProcess 자동 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span> <span>작업지시 초기 상태: PLANNED(대기). POP에서 첫 공정 시작 시 IN_PROGRESS(진행중)로 전환</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span> <span>다단계 BOM: 하위 있으면 WAITING(하위작업대기) &rarr; 하위 완료 시 PLANNED &rarr; POP 시작 시 IN_PROGRESS</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>프론트 구현 포인트</h5>
+
+        <p style="font-size:11px;font-weight:600;color:#888;margin-bottom:6px;margin-top:2px;">&#9654; 작업지시 생성 탭 — 목록 인터랙션</p>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>생산지시 항목 다중 선택(체크박스) &rarr; 일괄 작업지시 생성. 헤더 체크박스로 전체 선택/해제 지원.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>행 영역 클릭(체크박스 직접 클릭 포함) 시 체크 토글 — <code>click</code> 이벤트에서 <code>e.target.type === 'checkbox'</code> 분기 처리 필요.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>하단 액션 바 "N건 선택됨 · 잔여수량 합계" — 체크박스 <code>change</code> 이벤트마다 <code>data-remain</code> 속성값을 합산하여 실시간 갱신.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>잔여수량(<code>remaining_quantity</code>) 컬럼 — 생산지시 발행 현황 파악 용도. <code>remaining_quantity &gt; 0</code>인 항목만 이 탭에 노출.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>우측 상세 패널 — 행 클릭 시 <code>production-order-items/{id}</code> API 호출 후 BOM 트리 + 기존 작업지시 목록 렌더링.</span></div>
+
+        <p style="font-size:11px;font-weight:600;color:#888;margin-bottom:6px;margin-top:14px;">&#9654; 소요자재 현재고 조회 모달</p>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>모달 동적 렌더링:</strong> 버튼 클릭 시 테이블 <code>tbody tr[data-po]</code> 를 위→아래 순서로 순회하여 체크된 항목만 BOM 섹션으로 누적 빌드. DOM 생성 전까지 <code>innerHTML</code> 교체 방식 사용.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>생산지시별 product-group 헤더:</strong> 선택 순번 + 품목명 + 생산지시번호 + 잔여수량을 구분행으로 표시. 동일 품목도 생산지시번호가 다르면 별도 섹션 출력.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>생산요구량 계산:</strong> <code>BOM소요량(per) × 잔여수량(prodQty)</code>. 실서버에서는 <code>POST /api/production/material-stock-check</code> 응답의 <code>required_qty</code> 필드 사용.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>가용재고 계산:</strong> <code>현재고 − 작업지시(WO) 할당량 + 발주 입고예정량</code>. 작업지시(WO) 할당은 PLANNED·IN_PROGRESS 상태 기준, 발주 입고예정은 CONFIRMED 이상 미입고 잔량 기준.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>누적소요량 컬럼:</strong> 자재명 + 단위를 키로 선택한 생산지시 순서대로 <code>reqQty</code>를 누산. 2번째 생산지시 이후 행에는 이번 증가분 <code>(+N)</code>을 서브 텍스트로 표시. 누적값이 가용재고 초과 시 셀을 빨간색으로 강조.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>부족여부 배지:</strong> 해당 생산지시의 생산요구량 기준 가용재고 비교. 누적 기준이 아닌 PO별 단위 비교 — 부족 시 <code>short</code>(빨간), 충분 시 <code>ok</code>(초록) 배지 및 차이값 표시.</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>하단 부족 요약:</strong> 부족 자재가 있으면 "[PO번호] 자재명 −N단위" 목록 표시(주황 배경). 모두 충분이면 "전체 재고 충분" 초록 박스 표시. 선택 변경마다 재렌더링.</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>[담당자]</strong> 작업지시 생성 탭 테이블에서 유형이 <code>수주</code>인 행만 담당자 컬럼에 값 표시 (<code>assigned_user.name</code>). 품목·계획 유형 행은 <code>—</code> 렌더링. 렌더링 분기 기준: 응답 데이터의 <code>production_order_type === 'ORDER'</code> 여부로 판단.</span></div>
+
+        <p style="font-size:11px;font-weight:600;color:#888;margin-bottom:6px;margin-top:14px;">&#9654; 실서버 연동 전환 시 유의사항</p>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>현재 BOM 더미 데이터(<code>mockBom</code> 객체)는 와이어프레임용. 실 연동 시 버튼 클릭 → <code>POST /api/production/material-stock-check</code> 호출 → 응답 기반 렌더링으로 교체.</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>응답 예상 구조: <code>{ items: [{ production_order_item_id, item_code, item_name, required_qty, materials: [{ material_code, material_name, unit, bom_per_unit, required_qty, current_stock, allocated_qty, po_incoming_qty, available_qty, shortage }] }] }</code></span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>누적소요량은 프론트에서 응답 배열 순서대로 계산(서버 계산 불필요). 자재명+단위 기준으로 동일 자재를 식별하되, 실 연동 시에는 <code>material_code</code>를 키로 사용 권장.</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>상세 API 응답 &rarr; 화면 영역 매핑 &nbsp;<code>GET /api/production/work-orders/{id}/detail</code></h5>
+        <table class="api-table">
+          <thead><tr><th>화면 영역</th><th>화면 라벨</th><th>응답 필드</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 헤더</td></tr>
+            <tr><td></td><td>작업지시번호</td><td><code>code</code></td><td></td></tr>
+            <tr><td></td><td>품목명 &middot; 수량</td><td><code>item_name</code>, <code>quantity</code></td><td></td></tr>
+            <tr><td></td><td>상태 뱃지</td><td><code>status</code> / <code>status_label</code></td><td>status: enum 값, status_label: 한글</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 기본 정보</td></tr>
+            <tr><td></td><td>생산지시</td><td><code>production_order_code</code></td><td></td></tr>
+            <tr><td></td><td>수주번호</td><td><code>sales_order_code</code></td><td>수주기반만 값 있음, 계획기반은 <code>null</code></td></tr>
+            <tr><td></td><td>거래처</td><td><code>business_partner_name</code></td><td>수주기반만 값 있음</td></tr>
+            <tr><td></td><td>품목코드</td><td><code>item_code</code></td><td></td></tr>
+            <tr><td></td><td>라우팅</td><td><code>routing_name</code>, <code>routing_code</code></td><td>화면에서 조합 표시 (예: "프로틴 음료 라인 (RT-001)")</td></tr>
+            <tr><td></td><td>BOM</td><td><code>bom_name</code>, <code>bom_level</code></td><td>BOM 없으면 <code>null</code></td></tr>
+            <tr><td></td><td>작업예정일</td><td><code>due_date</code></td><td><code>"2026-02-10"</code> (date)</td></tr>
+            <tr><td></td><td>완료일시</td><td><code>completed_at</code></td><td><code>"2026-02-10T15:30:00Z"</code> (datetime, 완료 전 <code>null</code>)</td></tr>
+            <tr><td></td><td>수량</td><td><code>quantity</code></td><td></td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 자재투입 현황</td></tr>
+            <tr><td></td><td>투입 여부 (dot 색상)</td><td><code>material_issued</code></td><td><code>true</code> = 초록, <code>false</code> = 회색</td></tr>
+            <tr><td></td><td>투입 일시</td><td><code>material_issued_at</code></td><td>datetime 또는 <code>null</code></td></tr>
+            <tr><td></td><td>투입 자재 상세</td><td colspan="2">별도 API: <code>GET /api/production/pop/work-orders/{id}/issued-materials</code></td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 하위 작업지시 (BOM)</td></tr>
+            <tr><td></td><td>하위 목록</td><td><code>child_work_orders[]</code></td><td>각 항목: <code>id</code>, <code>code</code>, <code>item_name</code>, <code>quantity</code>, <code>status</code>, <code>status_label</code></td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 공정 목록</td></tr>
+            <tr><td></td><td>공정 목록</td><td><code>processes[]</code></td><td>각 항목: <code>id</code>, <code>process_name</code>, <code>sequence</code>, <code>is_final_step</code>, <code>status</code>/<code>status_label</code>, <code>quantity</code>, <code>good_quantity</code>, <code>defect_quantity</code>, <code>completed_quantity</code></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;">
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>조건부 null 필드:</strong> <code>sales_order_code</code>, <code>business_partner_name</code>은 수주기반일 때만 값 있음 / <code>bom_name</code>은 BOM이 있을 때만 / <code>material_issued_at</code>은 투입 완료 시에만</span></div>
+        </div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>생산지시 항목 상세 API 응답 &rarr; 화면 영역 매핑 &nbsp;<code>GET /api/production/work-orders/production-order-items/{id}</code></h5>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">&#9654; "작업지시 생성" 탭 &rarr; 좌측 행 클릭 시 우측 패널에 표시. <strong>주의: ProductionOrderItem ID를 사용</strong> (WorkOrder ID가 아님)</p>
+        <table class="api-table">
+          <thead><tr><th>화면 영역</th><th>화면 라벨</th><th>응답 필드</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 기본 정보</td></tr>
+            <tr><td></td><td>유형</td><td><code>production_type</code> / <code>production_type_label</code></td><td>"수주기반" 또는 "계획기반"</td></tr>
+            <tr><td></td><td>수주번호</td><td><code>sales_order_code</code></td><td>수주기반만 값 있음</td></tr>
+            <tr><td></td><td>거래처</td><td><code>business_partner_name</code></td><td>수주기반만 값 있음</td></tr>
+            <tr><td></td><td>품목</td><td><code>item_name</code>, <code>item_code</code></td><td></td></tr>
+            <tr><td></td><td>규격</td><td><code>item_specification</code></td><td></td></tr>
+            <tr><td></td><td>지시수량</td><td><code>quantity</code></td><td>생산지시 수량</td></tr>
+            <tr><td></td><td>발행수량</td><td><code>ordered_quantity</code></td><td>bom_level=0 작업지시 합계</td></tr>
+            <tr><td></td><td>잔여수량</td><td><code>remaining_quantity</code></td><td>quantity - ordered_quantity</td></tr>
+            <tr><td></td><td>납기일</td><td><code>due_date</code></td><td>생산지시의 납기일</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 기존 작업지시</td></tr>
+            <tr><td></td><td>작업지시 목록</td><td><code>existing_work_orders[]</code></td><td>각 항목: <code>id</code>, <code>code</code>, <code>item_name</code>, <code>quantity</code>, <code>bom_level</code>, <code>status</code>/<code>status_label</code></td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; BOM 구조</td></tr>
+            <tr><td></td><td>BOM 트리</td><td><code>bom_nodes[]</code></td><td>각 항목: <code>id</code>, <code>material_name</code>, <code>required_quantity</code>, <code>level</code> (0=루트)</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;">
+          <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong>중요:</strong> 이 엔드포인트의 <code>{id}</code>는 <strong>ProductionOrderItem.id</strong>입니다. 작업지시 목록 탭의 <code>/work-orders/{id}/detail</code>과 혼동하지 마세요.</span></div>
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><code>existing_work_orders</code>가 빈 배열이면 "발행된 작업지시 없음" 표시</span></div>
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><code>bom_nodes</code>가 빈 배열이면 BOM 섹션 숨김 또는 "BOM 미등록" 표시</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: 작업지시 생성 / 작업지시 목록 -->
+  <div class="tabs">
+    <div class="tab active">작업지시 생성 <span class="count">8</span></div>
+    <div class="tab">작업지시 목록 <span class="count">31</span></div>
+  </div>
+
+  <!-- ===== 탭1: 작업지시 생성 ===== -->
+  <div id="tab-create">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목코드/품목명">
+      <span class="filter-label">생산지시</span>
+      <input type="text" placeholder="생산지시번호">
+      <span class="filter-label">유형</span>
+      <select>
+        <option>전체</option>
+        <option>계획기반</option>
+        <option>품목기반</option>
+        <option>수주기반</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <!-- 좌: 생산지시 항목 목록 (체크박스 선택) -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>생산지시 항목 (작업지시 미발행 / 잔여 수량 있음)</h3>
+          <span style="font-size:12px;color:#888;">8건</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="poItemTable">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" class="cb" id="cbAll"></th>
+                <th>생산지시번호</th>
+                <th>유형</th>
+                <th>품목코드</th>
+                <th>품목명</th>
+                <th>규격</th>
+                <th class="amount">지시수량</th>
+                <th class="amount">발행수량</th>
+                <th class="amount" style="color:#1976d2;">잔여수량</th>
+                <th>상태</th>
+                <th>담당자</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected" data-po="PO-20260205-001" data-remain="200">
+                <td><input type="checkbox" class="cb" checked></td>
+                <td><strong>PO-20260205-001</strong></td>
+                <td><span class="type-badge order">수주</span></td>
+                <td>PROD-001</td>
+                <td>완제품A (프로틴 음료 1L)</td>
+                <td>1L x 12입</td>
+                <td class="amount">500</td>
+                <td class="amount">300</td>
+                <td class="amount" style="color:#1976d2;font-weight:600;">200</td>
+                <td><span class="status-badge in-progress">확정</span></td>
+                <td>김영업</td>
+              </tr>
+              <tr class="selected" data-po="PO-20260205-002" data-remain="300">
+                <td><input type="checkbox" class="cb" checked></td>
+                <td><strong>PO-20260205-002</strong></td>
+                <td><span class="type-badge order">수주</span></td>
+                <td>PROD-002</td>
+                <td>완제품B (베리 프로틴 셰이크 500ml)</td>
+                <td>500ml x 24입</td>
+                <td class="amount">300</td>
+                <td class="amount">0</td>
+                <td class="amount" style="color:#1976d2;font-weight:600;">300</td>
+                <td><span class="status-badge in-progress">확정</span></td>
+                <td>이영업</td>
+              </tr>
+              <tr data-po="PO-20260206-001" data-remain="200">
+                <td><input type="checkbox" class="cb"></td>
+                <td><strong>PO-20260206-001</strong></td>
+                <td><span class="type-badge item">품목</span></td>
+                <td>PROD-003</td>
+                <td>완제품C (프로틴 스프레드 250g)</td>
+                <td>250g x 20입</td>
+                <td class="amount">200</td>
+                <td class="amount">0</td>
+                <td class="amount" style="color:#1976d2;font-weight:600;">200</td>
+                <td><span class="status-badge in-progress">확정</span></td>
+                <td style="color:#ccc;">—</td>
+              </tr>
+              <tr data-po="PO-20260207-001" data-remain="800">
+                <td><input type="checkbox" class="cb"></td>
+                <td><strong>PO-20260207-001</strong></td>
+                <td><span class="type-badge order">수주</span></td>
+                <td>PROD-001</td>
+                <td>완제품A (프로틴 음료 1L)</td>
+                <td>1L x 12입</td>
+                <td class="amount">800</td>
+                <td class="amount">0</td>
+                <td class="amount" style="color:#1976d2;font-weight:600;">800</td>
+                <td><span class="status-badge in-progress">확정</span></td>
+                <td>박영업</td>
+              </tr>
+              <tr data-po="PO-20260206-002" data-remain="200">
+                <td><input type="checkbox" class="cb"></td>
+                <td><strong>PO-20260206-002</strong></td>
+                <td><span class="type-badge plan">계획</span></td>
+                <td>PROD-005</td>
+                <td>완제품E (망고스무디 300ml)</td>
+                <td>300ml x 20입</td>
+                <td class="amount">400</td>
+                <td class="amount">200</td>
+                <td class="amount" style="color:#1976d2;font-weight:600;">200</td>
+                <td><span class="status-badge in-progress">확정</span></td>
+                <td style="color:#ccc;">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-actions">
+          <div class="selected-info" id="selectionInfo">
+            <strong>2건</strong> 선택됨 &nbsp;&middot;&nbsp; 잔여수량 합계: <strong>500개</strong>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-info" onclick="openMaterialStockModal()">&#128202; 소요자재 현재고 조회</button>
+            <button class="btn btn-primary">선택 항목으로 작업지시 생성</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우: 선택 항목 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>선택 항목 상세</h3>
+          <div class="sub">클릭한 행의 상세 정보</div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="detail-section">
+          <h4>PO-20260205-001 상세</h4>
+          <div class="info-grid">
+            <span class="label">유형</span>
+            <span class="value"><span class="type-badge order">수주기반</span></span>
+            <span class="label">수주번호</span>
+            <span class="value"><a href="#" class="link">SO-20260204-001</a></span>
+            <span class="label">거래처</span>
+            <span class="value">OO식품</span>
+            <span class="label">품목</span>
+            <span class="value">완제품A (프로틴 음료 1L)</span>
+            <span class="label">규격</span>
+            <span class="value">1L x 12입</span>
+            <span class="label">지시수량</span>
+            <span class="value">500개</span>
+            <span class="label">발행수량</span>
+            <span class="value">300개</span>
+            <span class="label">잔여수량</span>
+            <span class="value" style="color:#1976d2;font-weight:600;">200개</span>
+            <span class="label">납기일</span>
+            <span class="value">2026-02-14</span>
+          </div>
+        </div>
+
+        <!-- 기존 작업지시 -->
+        <div class="detail-section">
+          <h4>기존 작업지시 (1건)</h4>
+          <div class="bom-tree">
+            <div class="bom-node root">
+              <div>
+                <div class="node-name">WO-20260206-001</div>
+                <div style="font-size:11px;color:#888;">완제품A &middot; 300개 &middot; <span class="status-badge in-progress" style="font-size:10px;">진행중</span></div>
+              </div>
+              <a href="#" class="link">작업현황 &rarr;</a>
+            </div>
+            <div class="bom-node child">
+              <div>
+                <div class="node-name">WO-20260206-002 (반제품)</div>
+                <div style="font-size:11px;color:#888;">사과원액 농축 &middot; 300개 &middot; <span class="status-badge completed" style="font-size:10px;">완료</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOM 정보 -->
+        <div class="detail-section">
+          <h4>BOM 구조 (작업지시 생성 시 참고)</h4>
+          <div class="bom-tree">
+            <div class="bom-node root">
+              <span class="node-name">완제품A (프로틴 음료 1L)</span>
+              <span class="node-qty">1개</span>
+            </div>
+            <div class="bom-node child">
+              <span class="node-name">반제품 (사과원액 농축)</span>
+              <span class="node-qty">1개 &rarr; 하위 작업지시 자동생성</span>
+            </div>
+            <div class="bom-node grandchild">
+              <span class="node-name">원재료 (사과 농축액)</span>
+              <span class="node-qty">0.5L</span>
+            </div>
+            <div class="bom-node grandchild">
+              <span class="node-name">원재료 (정제수)</span>
+              <span class="node-qty">0.5L</span>
+            </div>
+            <div class="bom-node child">
+              <span class="node-name">포장재 (PET병 1L)</span>
+              <span class="node-qty">1개</span>
+            </div>
+            <div class="bom-node child">
+              <span class="node-name">포장재 (라벨)</span>
+              <span class="node-qty">1매</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 작업지시 목록 (관리) ===== -->
+  <div style="margin-top:40px; padding-top:30px; border-top:3px dashed #ddd;">
+    <div style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">
+      &#9660; 아래는 <strong>"작업지시 목록" 탭</strong> 선택 시 화면 &#9660;
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목코드/품목명">
+      <span class="filter-label">생산지시</span>
+      <input type="text" placeholder="생산지시번호">
+      <span class="filter-label">상태</span>
+      <select>
+        <option>전체</option>
+        <option>대기</option>
+        <option>하위작업대기</option>
+        <option>진행중</option>
+        <option>완료</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <div class="table-section">
+        <div class="table-header">
+          <h3>작업지시 목록</h3>
+          <span style="font-size:12px;color:#888;">31건 (하위 포함)</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>작업지시번호</th>
+                <th>품목명</th>
+                <th>규격</th>
+                <th>생산지시</th>
+                <th class="amount">수량</th>
+                <th>작업예정일</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected">
+                <td><strong>WO-20260206-001</strong></td>
+                <td>완제품A (프로틴 음료 1L)</td>
+                <td>1L x 12입</td>
+                <td>PO-20260205-001</td>
+                <td class="amount">300</td>
+                <td>2026-02-10</td>
+                <td><span class="status-badge in-progress">진행중</span></td>
+              </tr>
+              <tr style="background:#fafafa;">
+                <td style="padding-left:32px;color:#888;">
+                  <span style="color:#ccc;">└─</span> WO-20260206-002
+                </td>
+                <td style="color:#666;font-size:12px;">반제품 (사과원액 농축)</td>
+                <td style="color:#888;font-size:12px;">-</td>
+                <td style="color:#888;font-size:12px;">PO-20260205-001</td>
+                <td class="amount" style="color:#666;font-size:12px;">300</td>
+                <td style="color:#888;font-size:12px;">2026-02-08</td>
+                <td><span class="status-badge completed">완료</span></td>
+              </tr>
+              <tr>
+                <td><strong>WO-20260206-003</strong></td>
+                <td>완제품B (베리 프로틴 셰이크 500ml)</td>
+                <td>500ml x 24입</td>
+                <td>PO-20260205-002</td>
+                <td class="amount">200</td>
+                <td>2026-02-12</td>
+                <td><span class="status-badge in-progress">진행중</span></td>
+              </tr>
+              <tr>
+                <td><strong>WO-20260208-001</strong></td>
+                <td>완제품D (프로틴 셰이크 2L)</td>
+                <td>2L x 6입</td>
+                <td>PO-20260207-002</td>
+                <td class="amount">150</td>
+                <td>2026-02-14</td>
+                <td><span class="status-badge planned">대기</span></td>
+              </tr>
+              <tr>
+                <td><strong>WO-20260203-001</strong></td>
+                <td>완제품E (망고스무디 300ml)</td>
+                <td>300ml x 20입</td>
+                <td>PO-20260207-002</td>
+                <td class="amount">200</td>
+                <td>2026-02-08</td>
+                <td><span class="status-badge completed">완료</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 우: 작업지시 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>WO-20260206-001</h3>
+          <div class="sub">
+            완제품A (프로틴 음료 1L) &middot; 300개 &middot;
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">생산지시</span>
+            <span class="value"><a href="#" class="link">PO-20260205-001</a></span>
+            <span class="label">수주번호</span>
+            <span class="value"><a href="#" class="link">SO-20260204-001</a></span>
+            <span class="label">거래처</span>
+            <span class="value">OO식품</span>
+            <span class="label">품목코드</span>
+            <span class="value">PROD-001</span>
+            <span class="label">라우팅</span>
+            <span class="value">프로틴 음료 라인 (RT-001)</span>
+            <span class="label">BOM</span>
+            <span class="value">프로틴 음료 1L BOM (2단계)</span>
+            <span class="label">작업예정일</span>
+            <span class="value">2026-02-10</span>
+            <span class="label">수량</span>
+            <span class="value">300개</span>
+          </div>
+        </div>
+
+        <!-- 자재투입 현황 -->
+        <div class="detail-section">
+          <h4>자재투입 현황</h4>
+          <div class="material-status">
+            <div class="material-dot done"></div>
+            <div>
+              <div style="font-weight:600;">투입 완료</div>
+              <div style="font-size:11px;color:#888;">사과원액 300kg, 정제수 600L, 설탕 30kg</div>
+              <div style="font-size:11px;color:#aaa;">2026-02-06 08:30</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOM 하위 작업지시 -->
+        <div class="detail-section">
+          <h4>하위 작업지시 (BOM)</h4>
+          <div class="bom-tree">
+            <div class="bom-node child">
+              <div>
+                <div class="node-name">WO-20260206-002</div>
+                <div style="font-size:11px;color:#888;">반제품 (사과원액 농축) &middot; 300개</div>
+              </div>
+              <span class="status-badge completed" style="font-size:10px;">완료</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 액션 -->
+        <div class="detail-section" style="display:flex;gap:8px;">
+          <a href="#" class="btn" style="flex:1;text-align:center;text-decoration:none;color:#1976d2;">작업현황 보기 &rarr;</a>
+          <button class="btn" style="flex:1;">수정</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 모달: 소요자재 현재고 조회 ===== -->
+<div class="modal-overlay hidden" id="materialStockModalWO">
+  <div class="modal lg">
+    <div class="modal-header">
+      <h3>&#128202; 소요자재 현재고 조회</h3>
+      <button class="modal-close" onclick="hideModal('materialStockModalWO')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- 선택 항목 헤더 — JS로 채워짐 -->
+      <div id="matStockHeader" style="background:#f8f9ff;border:1px solid #e3f2fd;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
+
+      <!-- 가용재고 계산 공식 (고정) -->
+      <div style="background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#2e7d32;line-height:1.8;">
+        <strong>가용재고 계산 기준</strong><br>
+        <span style="font-size:11px;color:#388e3c;">
+          가용재고 = 현재고
+          &nbsp;<span style="color:#e65100;font-weight:600;">− 작업지시(WO) 할당량</span>&nbsp;(진행중·접수 작업지시에 배정된 소요자재)
+          &nbsp;<span style="color:#1565c0;font-weight:600;">+ 발주 입고예정량</span>&nbsp;(발주 등록 후 미입고 잔량)
+          &nbsp;<span style="color:#1b5e20;font-weight:600;">− 누적소요량</span>&nbsp;(선택한 작업지시(WO)의 BOM 소요량 상단부터 순서대로 누산)
+        </span>
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid #c8e6c9;font-size:11px;color:#555;">
+          ※ 동일 자재가 여러 작업지시에 걸쳐 사용될 경우 위에서 아래로 내려갈수록 가용재고가 감소하며, 음수(−)가 되는 시점부터 <span style="color:#c62828;font-weight:600;">부족</span>으로 표시됩니다.
+        </div>
+      </div>
+
+      <!-- BOM 테이블 — tbody는 JS로 채워짐 -->
+      <div style="overflow-x:auto;">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th>완제품</th>
+              <th>소요자재명</th>
+              <th>단위</th>
+              <th class="amount">BOM소요량<br><span class="col-sub">(단위/개)</span></th>
+              <th class="amount">생산요구량</th>
+              <th class="amount" style="background:#e8f5e9;color:#1b5e20;border-left:2px solid #a5d6a7;">누적소요량<br><span class="col-sub" style="color:#81c784;">자재별 합산</span></th>
+              <th class="amount">현재고</th>
+              <th class="amount" style="color:#e65100;">작업지시(WO)<br><span class="col-sub">할당 (−)</span></th>
+              <th class="amount" style="color:#1565c0;">발주<br><span class="col-sub">입고예정 (+)</span></th>
+              <th class="amount" style="color:#1b5e20;">가용재고<br><span class="col-sub" style="color:#81c784;">누적소요 반영</span></th>
+              <th style="text-align:center;">부족여부</th>
+            </tr>
+          </thead>
+          <tbody id="matStockTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- 부족 요약 — JS로 채워짐 -->
+      <div id="matStockSummary" style="border-radius:6px;padding:10px 14px;margin-top:12px;font-size:12px;display:none;"></div>
+
+      <!-- 계산 기준 설명 (고정) -->
+      <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:6px;padding:10px 14px;margin-top:8px;font-size:11px;color:#1565c0;">
+        <strong>발주 입고예정 반영 기준:</strong> 발주상태 <code>CONFIRMED</code> 이상이고 미입고 잔량 기준. 입고 확정 전 발주분도 포함.<br>
+        <strong>작업지시(WO) 할당 기준:</strong> 상태 <code>PLANNED</code>(접수) · <code>IN_PROGRESS</code>(확정) 작업지시의 BOM 기반 소요자재 총량.
+      </div>
+      <div class="api-dummy-note">
+        <strong>[더미 API]</strong> 실제 연동 시: <code>POST /api/production/material-stock-check</code><br>
+        요청: <code>{ "production_order_item_ids": [1, 2], "deduct_production_orders": true, "include_purchase_orders": true }</code><br>
+        응답 필드: <code>current_stock</code> · <code>allocated_qty</code> (작업지시(WO) 할당량) · <code>po_incoming_qty</code> (발주 입고예정량) · <code>available_qty</code> (가용재고) · <code>shortage</code> (부족수량)<br>
+        <span style="color:#888;">백엔드 구현 완료 후 api-dummy-note → api-table로 교체</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('materialStockModalWO')">닫기</button>
+      <a href="stock-manage.html" class="btn btn-info" style="text-decoration:none;display:inline-flex;align-items:center;">재고관리 화면으로 이동 &rsaquo;</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── 모달 기본 헬퍼 ── */
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id)  { document.getElementById(id).classList.add('hidden'); }
+
+/* ── BOM 더미 데이터 (생산지시번호별) ── */
+var mockBom = {
+  'PO-20260205-001': {
+    itemCode: 'PROD-001', itemName: '완제품A (프로틴 음료 1L)', prodQty: 200, unit: '개',
+    materials: [
+      { name: '사과농축액',  unit: 'L',   per: 0.55, stock: 80.0,  alloc: 44.0, poIn: 200.0 },
+      { name: '정제수',      unit: 'L',   per: 0.45, stock: 200.0, alloc: 36.0, poIn: 100.0 },
+      { name: 'PET병 (1L)', unit: 'EA',  per: 1,    stock: 80,    alloc: 80,   poIn: 600   },
+      { name: '라벨 (A형)', unit: 'EA',  per: 1,    stock: 200,   alloc: 80,   poIn: 400   }
+    ]
+  },
+  'PO-20260205-002': {
+    itemCode: 'PROD-002', itemName: '완제품B (베리 프로틴 셰이크 500ml)', prodQty: 300, unit: '개',
+    materials: [
+      { name: '포도농축액',     unit: 'L',  per: 0.40, stock: 150.0, alloc: 24.0, poIn: 0   },
+      { name: '정제수',         unit: 'L',  per: 0.60, stock: 200.0, alloc: 36.0, poIn: 100.0 },
+      { name: 'PET병 (500ml)', unit: 'EA', per: 1,    stock: 200,   alloc: 60,   poIn: 400  },
+      { name: '라벨 (B형)',    unit: 'EA', per: 1,    stock: 100,   alloc: 60,   poIn: 300  }
+    ]
+  },
+  'PO-20260206-001': {
+    itemCode: 'PROD-003', itemName: '완제품C (프로틴 스프레드 250g)', prodQty: 200, unit: '개',
+    materials: [
+      { name: '딸기원액',      unit: 'KG', per: 0.15, stock: 50.0,  alloc: 9.0,  poIn: 0   },
+      { name: '설탕',          unit: 'KG', per: 0.08, stock: 100.0, alloc: 4.8,  poIn: 0   },
+      { name: '유리병 (250g)', unit: 'EA', per: 1,    stock: 180,   alloc: 60,   poIn: 200 }
+    ]
+  },
+  'PO-20260207-001': {
+    itemCode: 'PROD-001', itemName: '완제품A (프로틴 음료 1L)', prodQty: 800, unit: '개',
+    materials: [
+      { name: '사과농축액',  unit: 'L',  per: 0.55, stock: 80.0,  alloc: 44.0, poIn: 200.0 },
+      { name: '정제수',      unit: 'L',  per: 0.45, stock: 200.0, alloc: 36.0, poIn: 100.0 },
+      { name: 'PET병 (1L)', unit: 'EA', per: 1,    stock: 80,    alloc: 80,   poIn: 600   },
+      { name: '라벨 (A형)', unit: 'EA', per: 1,    stock: 200,   alloc: 80,   poIn: 400   }
+    ]
+  },
+  'PO-20260206-002': {
+    itemCode: 'PROD-005', itemName: '완제품E (망고스무디 300ml)', prodQty: 200, unit: '개',
+    materials: [
+      { name: '망고퓨레',      unit: 'KG', per: 0.20, stock: 30.0,  alloc: 12.0, poIn: 50.0  },
+      { name: '정제수',        unit: 'L',  per: 0.50, stock: 200.0, alloc: 36.0, poIn: 100.0 },
+      { name: 'PET병 (300ml)', unit: 'EA', per: 1,    stock: 150,   alloc: 30,   poIn: 300   },
+      { name: '라벨 (E형)',   unit: 'EA', per: 1,    stock: 50,    alloc: 30,   poIn: 200   }
+    ]
+  }
+};
+
+/* ── 숫자 포맷 헬퍼 ── */
+function fmtN(n) {
+  var v = Math.round(n * 10) / 10;
+  return v % 1 === 0 ? v.toLocaleString('ko-KR') : v.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+/* ── 소요자재 현재고 조회 모달 열기 ── */
+function openMaterialStockModal() {
+  var table = document.getElementById('poItemTable');
+  if (!table) return;
+
+  /* 1. 테이블 순서로 체크된 PO 수집 */
+  var rows = table.querySelectorAll('tbody tr[data-po]');
+  var selected = [];
+  rows.forEach(function(row) {
+    var cb = row.querySelector('input[type="checkbox"]');
+    if (cb && cb.checked) selected.push(row.getAttribute('data-po'));
+  });
+
+  if (selected.length === 0) {
+    alert('생산지시 항목을 1건 이상 선택하세요.');
+    return;
+  }
+
+  /* 2. 헤더 — "N건 선택 (PO-001 · PO-002…)" */
+  var headerParts = selected.map(function(po) {
+    var d = mockBom[po];
+    return d ? d.itemName + ' × ' + fmtN(d.prodQty) + d.unit + ' <span style="color:#aaa;font-size:10px;">(' + po + ')</span>' : po;
+  });
+  document.getElementById('matStockHeader').innerHTML =
+    '<span style="color:#888;">선택 생산지시 항목</span>' +
+    '<strong style="font-size:14px;">' + selected.length + '건</strong>' +
+    '<span style="color:#666;font-size:11px;">' + headerParts.join(' &nbsp;·&nbsp; ') + '</span>';
+
+  /* 3. 테이블 바디 — 생산지시 순서로 product-group + BOM 행 누적 */
+  var shortageList = [];
+  var html = '';
+  var cumQty = {};   /* 자재별 누적소요량: key = 자재명 + '|' + 단위 */
+
+  selected.forEach(function(poCode, idx) {
+    var d = mockBom[poCode];
+    if (!d) return;
+
+    /* product-group 구분 헤더 */
+    html += '<tr class="product-group">' +
+      '<td colspan="11">' +
+        '<span style="color:#888;font-size:10px;margin-right:6px;">' + (idx + 1) + '</span>' +
+        d.itemName +
+        ' &nbsp;<span style="color:#888;font-size:11px;">— ' + poCode + '</span>' +
+        ' &nbsp;· 잔여수량 <strong>' + fmtN(d.prodQty) + d.unit + '</strong>' +
+      '</td>' +
+    '</tr>';
+
+    /* BOM 자재 행 */
+    d.materials.forEach(function(m, mi) {
+      var reqQty    = m.per * d.prodQty;
+      var baseAvail = m.stock - m.alloc + m.poIn;  /* 기본 가용재고 (누적 미반영) */
+
+      /* 누적소요량 계산 */
+      var matKey = m.name + '|' + m.unit;
+      cumQty[matKey] = (cumQty[matKey] || 0) + reqQty;
+      var cum = cumQty[matKey];
+
+      /* 가용재고 = 기본 가용재고 − 누적소요량 */
+      var availAfterCum = baseAvail - cum;
+      var short = availAfterCum < 0;
+      var diff  = Math.abs(availAfterCum);
+
+      if (short) shortageList.push({ po: poCode, name: m.name, unit: m.unit, shortage: diff });
+
+      html += '<tr>' +
+        '<td style="color:#888;font-size:11px;">' + (mi === 0 ? d.itemCode : '') + '</td>' +
+        '<td>' + (mi === 0 ? '<strong>' + m.name + '</strong>' : m.name) + '</td>' +
+        '<td>' + m.unit + '</td>' +
+        '<td class="amount">' + m.per + '</td>' +
+        '<td class="amount">' + fmtN(reqQty) + '</td>' +
+        /* ── 누적소요량 컬럼 ── */
+        '<td class="amount" style="background:#f1f8e9;border-left:2px solid #c5e1a5;font-weight:700;' +
+          (short ? 'color:#c62828;' : 'color:#1b5e20;') + '">' +
+          fmtN(cum) +
+          (idx > 0 ? '<span style="font-size:9px;font-weight:400;color:#aaa;margin-left:3px;">(+' + fmtN(reqQty) + ')</span>' : '') +
+        '</td>' +
+        /* ── 현재고 / 할당 / 입고예정 ── */
+        '<td class="amount">' + fmtN(m.stock) + '</td>' +
+        '<td class="amount alloc-qty">' + fmtN(m.alloc) + '</td>' +
+        '<td class="amount incoming-qty">' + (m.poIn > 0 ? fmtN(m.poIn) : '<span style="color:#bbb;">—</span>') + '</td>' +
+        /* ── 가용재고 (누적소요량 반영) ── */
+        '<td class="amount ' + (short ? 'stock-short' : 'stock-ok') + '" style="font-weight:700;">' +
+          (availAfterCum < 0 ? '−' + fmtN(diff) : fmtN(availAfterCum)) +
+        '</td>' +
+        '<td style="text-align:center;"><span class="stock-badge ' + (short ? 'short' : 'ok') + '">' +
+          (short ? '부족 −' + fmtN(diff) : '충분 +' + fmtN(diff)) +
+        '</span></td>' +
+      '</tr>';
+    });
+  });
+
+  document.getElementById('matStockTbody').innerHTML = html;
+
+  /* 4. 부족 요약 */
+  var summaryEl = document.getElementById('matStockSummary');
+  if (shortageList.length > 0) {
+    var listHtml = shortageList.map(function(s) {
+      return '<span style="color:#555;">&#8226; [' + s.po + '] ' + s.name + ' &minus;' + fmtN(s.shortage) + s.unit + '</span>';
+    }).join('<br>');
+    summaryEl.style.background = '#fff3e0';
+    summaryEl.style.border = '1px solid #ffe0b2';
+    summaryEl.innerHTML =
+      '<strong style="color:#e65100;">&#9888; 부족 소요자재 ' + shortageList.length + '종 발생</strong>' +
+      ' &nbsp;<span style="color:#888;font-size:11px;">(발주 입고예정량 반영 후 기준)</span><br>' +
+      listHtml +
+      '<br><span style="color:#888;font-size:11px;margin-top:4px;display:block;">' +
+        '&rarr; 추가 발주 또는 생산일정 조정 권장.' +
+      '</span>';
+  } else {
+    summaryEl.style.background = '#e8f5e9';
+    summaryEl.style.border = '1px solid #a5d6a7';
+    summaryEl.innerHTML = '<strong style="color:#2e7d32;">&#10003; 전체 소요자재 재고 충분</strong>' +
+      ' &nbsp;<span style="color:#888;font-size:11px;">— 선택한 모든 생산지시의 소요자재가 가용재고 범위 내에 있습니다.</span>';
+  }
+  summaryEl.style.display = '';
+
+  /* 5. 모달 열기 */
+  document.getElementById('materialStockModalWO').classList.remove('hidden');
+}
+
+/* ── 체크박스 인터랙션 ── */
+document.addEventListener('DOMContentLoaded', function() {
+  var table = document.getElementById('poItemTable');
+  if (!table) return;
+
+  /* 개별 행 클릭 → 체크박스 토글 */
+  table.querySelectorAll('tbody tr[data-po]').forEach(function(row) {
+    row.addEventListener('click', function(e) {
+      if (e.target.type === 'checkbox') return;
+      var cb = row.querySelector('input[type="checkbox"]');
+      cb.checked = !cb.checked;
+      row.classList.toggle('selected', cb.checked);
+      updateSelectionInfo();
+    });
+    var cb = row.querySelector('input[type="checkbox"]');
+    if (cb) {
+      cb.addEventListener('change', function() {
+        row.classList.toggle('selected', cb.checked);
+        updateSelectionInfo();
+      });
+    }
+  });
+
+  /* 전체 선택 체크박스 */
+  var cbAll = document.getElementById('cbAll');
+  if (cbAll) {
+    cbAll.addEventListener('change', function() {
+      table.querySelectorAll('tbody tr[data-po] input[type="checkbox"]').forEach(function(cb) {
+        cb.checked = cbAll.checked;
+        cb.closest('tr').classList.toggle('selected', cbAll.checked);
+      });
+      updateSelectionInfo();
+    });
+  }
+
+  updateSelectionInfo();
+});
+
+function updateSelectionInfo() {
+  var table = document.getElementById('poItemTable');
+  if (!table) return;
+  var checked = table.querySelectorAll('tbody tr[data-po] input[type="checkbox"]:checked');
+  var totalQty = 0;
+  checked.forEach(function(cb) {
+    totalQty += parseInt(cb.closest('tr').getAttribute('data-remain') || '0', 10);
+  });
+  var infoEl = document.getElementById('selectionInfo');
+  if (infoEl) {
+    infoEl.innerHTML = '<strong>' + checked.length + '건</strong> 선택됨 &nbsp;&middot;&nbsp; 잔여수량 합계: <strong>' + totalQty.toLocaleString('ko-KR') + '개</strong>';
+  }
+}
+</script>
+</body>
+</html>

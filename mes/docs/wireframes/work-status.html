@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작업현황 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* View Toggle (메인 뷰 전환) */
+  .view-tabs { display: flex; gap: 0; margin-bottom: 20px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .view-tab { flex: 1; padding: 14px; text-align: center; cursor: pointer; border-right: 1px solid #e0e0e0; transition: all .15s; }
+  .view-tab:last-child { border-right: none; }
+  .view-tab:hover { background: #f8f9ff; }
+  .view-tab.active { background: #333; color: #fff; }
+  .view-tab .tab-title { font-size: 14px; font-weight: 600; }
+  .view-tab .tab-desc { font-size: 11px; opacity: .7; margin-top: 2px; }
+
+  /* Summary Row */
+  .summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card .sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .summary-card.total { border-left: 3px solid #333; }
+  .summary-card.progress { border-left: 3px solid #2196f3; }
+  .summary-card.waiting { border-left: 3px solid #ff9800; }
+  .summary-card.done { border-left: 3px solid #4caf50; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+
+  /* Status badges */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.paused { background: #fce4ec; color: #c62828; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+
+  /* ============================
+     VIEW 1: 품목별 뷰
+     ============================ */
+  .item-group { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+  .item-group-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #fafafa; border-bottom: 1px solid #eee; cursor: pointer; }
+  .item-group-header:hover { background: #f0f0f0; }
+  .item-group-header .item-info { display: flex; align-items: center; gap: 12px; }
+  .item-group-header .item-name { font-size: 14px; font-weight: 600; }
+  .item-group-header .item-code { font-size: 12px; color: #888; }
+  .item-group-header .item-meta { display: flex; gap: 16px; font-size: 12px; color: #666; }
+
+  /* Progress Bar */
+  .progress-container { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+  .progress-bar { flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .progress-bar .fill { height: 100%; border-radius: 4px; }
+  .fill.green { background: #4caf50; }
+  .fill.blue { background: #2196f3; }
+  .fill.orange { background: #ff9800; }
+  .progress-pct { font-size: 12px; font-weight: 600; min-width: 40px; text-align: right; }
+
+  /* Work order rows inside item group */
+  .wo-list { padding: 0; }
+  .wo-row { display: grid; grid-template-columns: 160px 1fr 100px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f5f5f5; gap: 16px; }
+  .wo-row:last-child { border-bottom: none; }
+  .wo-row:hover { background: #f8f9ff; }
+  .wo-code { font-size: 13px; font-weight: 500; }
+  .wo-sub { font-size: 11px; color: #888; }
+
+  /* Inline Process Steps */
+  .process-inline { display: flex; align-items: center; gap: 2px; }
+  .step-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; border: 2px solid; }
+  .step-dot.waiting { border-color: #e0e0e0; color: #bbb; background: #fff; }
+  .step-dot.in-progress { border-color: #2196f3; color: #2196f3; background: #e3f2fd; }
+  .step-dot.paused { border-color: #ef5350; color: #ef5350; background: #ffebee; }
+  .step-dot.completed { border-color: #4caf50; color: #fff; background: #4caf50; }
+  .step-arrow { color: #ddd; font-size: 10px; }
+  .step-arrow.done { color: #4caf50; }
+  .step-label { font-size: 9px; color: #888; text-align: center; margin-top: 2px; }
+  .step-wrapper { display: flex; flex-direction: column; align-items: center; }
+
+  /* ============================
+     VIEW 2: 공정별 뷰
+     ============================ */
+  .process-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .process-column { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .process-column-header { padding: 12px 16px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  .process-column-header .name { font-size: 14px; font-weight: 600; }
+  .process-column-header .count-badges { display: flex; gap: 4px; }
+  .count-badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+  .count-badge.prog { background: #e3f2fd; color: #1565c0; }
+  .count-badge.wait { background: #fff3e0; color: #e65100; }
+  .count-badge.comp { background: #e8f5e9; color: #2e7d32; }
+
+  .process-card-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; }
+  .process-card { border: 1px solid #eee; border-radius: 6px; padding: 10px; cursor: pointer; transition: all .1s; }
+  .process-card:hover { border-color: #bbb; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .process-card .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .process-card .card-title { font-size: 12px; font-weight: 600; }
+  .process-card .card-item { font-size: 11px; color: #666; }
+  .process-card .card-bottom { display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-top: 6px; }
+
+  /* ============================
+     VIEW 3: 작업지시별 뷰 (타임라인)
+     ============================ */
+  .wo-timeline { display: flex; flex-direction: column; gap: 12px; }
+  .wo-timeline-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+  .wo-timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .wo-timeline-header .left { display: flex; align-items: center; gap: 12px; }
+  .wo-timeline-header .wo-title { font-size: 15px; font-weight: 600; }
+  .wo-timeline-header .wo-meta { font-size: 12px; color: #888; }
+
+  .timeline-bar { display: flex; height: 40px; border-radius: 6px; overflow: hidden; background: #f0f0f0; }
+  .timeline-segment { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #fff; min-width: 30px; }
+  .timeline-segment.completed { background: #4caf50; }
+  .timeline-segment.in-progress { background: #2196f3; }
+  .timeline-segment.paused { background: #ef5350; }
+  .timeline-segment.waiting { background: #e0e0e0; color: #999; }
+
+  .timeline-labels { display: flex; margin-top: 4px; }
+  .timeline-label { font-size: 10px; color: #888; text-align: center; }
+
+  .section-divider { padding: 20px 0 10px; font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #eee; margin-bottom: 10px; }
+
+  /* Visibility toggle for views */
+  .view-content { display: none; }
+  .view-content.active { display: block; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* ============================
+     품질검사 모니터링 (48h 장시간 공정)
+     ============================ */
+  .bio-alert-section { background: #f3e5f5; border: 1.5px solid #ce93d8; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .bio-alert-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .bio-alert-header .bio-icon { font-size: 16px; }
+  .bio-alert-header h3 { font-size: 14px; font-weight: 700; color: #6a1b9a; flex: 1; }
+  .bio-alert-header .bio-count-badge { background: #7b1fa2; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 600; }
+  .bio-monitor-list { display: flex; flex-direction: column; gap: 10px; }
+  .bio-monitor-card { background: #fff; border: 1px solid #e1bee7; border-radius: 6px; padding: 14px 16px; }
+  .bio-monitor-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .bio-monitor-title { font-size: 13px; font-weight: 600; color: #333; }
+  .bio-monitor-sub { font-size: 11px; color: #888; margin-top: 2px; }
+  .bio-monitor-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 12px; }
+  .bio-time-item .tl { font-size: 10px; color: #888; margin-bottom: 3px; }
+  .bio-time-item .tv { font-size: 13px; font-weight: 600; color: #333; }
+  .bio-time-item .tv.highlight { color: #6a1b9a; }
+  .bio-time-item .tv.remaining { color: #e65100; }
+  .bio-progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .bio-progress-wrap .bio-prog-label { font-size: 11px; color: #888; white-space: nowrap; }
+  .bio-progress-bar { flex: 1; height: 10px; background: #f0f0f0; border-radius: 5px; overflow: hidden; }
+  .bio-progress-fill { height: 100%; background: linear-gradient(90deg, #9c27b0, #ce93d8); border-radius: 5px; transition: width .3s; }
+  .bio-progress-pct { font-size: 12px; font-weight: 700; color: #7b1fa2; min-width: 36px; text-align: right; }
+
+  /* 품목별 뷰 - 품질검사 스텝 아래 타이머 */
+  .step-dot.bio-test { border-color: #9c27b0; color: #7b1fa2; background: #f3e5f5; }
+  .long-process-note { font-size: 9px; color: #7b1fa2; margin-top: 3px; text-align: center; max-width: 62px; line-height: 1.3; white-space: nowrap; }
+
+  /* 공정별 칸반 - 품질검사 컬럼 */
+  .process-column.bio-col { border: 1.5px solid #ce93d8; }
+  .process-column.bio-col .process-column-header { background: #f3e5f5; border-bottom: 1px solid #e1bee7; }
+  .process-column.bio-col .process-column-header .name { color: #6a1b9a; }
+  .process-card.bio-card { border: 1px solid #e1bee7; background: #fdf5ff; }
+  .bio-card-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #ede0ff; }
+  .bio-card-time-item .bt-label { font-size: 9px; color: #999; margin-bottom: 2px; }
+  .bio-card-time-item .bt-value { font-size: 11px; font-weight: 600; color: #6a1b9a; }
+  .bio-prog-mini { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .bio-prog-mini .bar { flex: 1; height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .bio-prog-mini .fill { height: 100%; background: #9c27b0; border-radius: 3px; }
+  .bio-prog-mini .pct { font-size: 10px; color: #7b1fa2; font-weight: 700; }
+  .bio-prog-mini .rem { font-size: 10px; color: #888; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>작업현황</h1>
+    </div>
+    <div style="font-size:12px;color:#888;">
+      마지막 갱신: 2026-02-08 14:30 &nbsp;
+      <button class="btn" style="padding:4px 10px;">새로고침</button>
+    </div>
+  </div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 작업현황
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>작업지시 공정(WorkOrderProcess) 진행상황을 모니터링하는 화면.<br>
+          4가지 뷰 전환: 품목별 / 공정별 / 작업지시별 / 품질검사 모니터링.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/production/work-orders/status</code><br>
+          조회 대상: <strong>WorkOrderProcess</strong><br>
+          상태: WAITING &rarr; IN_PROGRESS &rarr; PAUSED &rarr; COMPLETED</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>공정 목록 조회</td><td><span class="method get">GET</span></td><td><code>/api/production/work-orders/processes</code></td><td>WorkOrderProcess 목록 (수량 필드 포함: quantity, good_quantity, defect_quantity, completed_quantity, work_order_quantity, work_order_status, bom_level)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>is_final_step=true인 공정이 완료되면 작업지시 완료 처리</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>생산지시번호, 수주번호 연결 정보로 추적 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>공정 상태 변경은 POP 화면에서만 가능 (현황은 읽기전용)</span></div>
+        <div class="rule"><span class="dot" style="background:#9c27b0;"></span> <span><strong>품질검사 공정</strong>: <code>process_type = "BIO_TEST"</code> 또는 공정명에 "미생물"이 포함된 경우 장시간 공정 UI 특별 처리 필요. <code>scheduled_start_at</code> / <code>scheduled_end_at</code> / <code>actual_start_at</code> 필드로 경과·잔여 시간 계산. 48h 공정이므로 실시간 폴링 (30초 간격 권장)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>3가지 뷰 전환 탭 (단일 API, 프론트엔드에서 그룹핑 처리)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>품목별(기본): 납기 추적 &mdash; 품목별 작업지시 그룹핑, 공정 인라인 스텝 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>공정별 칸반: 병목 식별 &mdash; 공정 컬럼별 카드 배치, 실시간 워크로드 파악</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>작업지시별: 개별 진행률 &mdash; 프로그레스 바로 간소화 (타임라인 세그먼트)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>공정 상태별 색상 배지 (WAITING=회색, IN_PROGRESS=파란, COMPLETED=녹색)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>자동 새로고침 또는 폴링으로 실시간 모니터링 권장</span></div>
+        <div class="rule"><span class="dot" style="background:#9c27b0;"></span> <span><strong>품질검사 모니터링 배너</strong>: <code>process_type="BIO_TEST" &amp;&amp; status="IN_PROGRESS"</code>인 공정 존재 시 페이지 상단에 항상 노출. 경과시간 = <code>now - actual_start_at</code>, 잔여시간 = <code>scheduled_end_at - now</code>, 진행률 = <code>경과/(scheduled_end_at - actual_start_at) * 100</code></span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 응답 필드 &rarr; 화면 영역 매핑 &nbsp;<code>GET /api/production/work-orders/processes</code></h5>
+        <p style="margin-bottom:8px;color:#888;">단일 API가 WorkOrderProcess 배열을 반환합니다. <strong>3가지 뷰 모두 동일한 데이터</strong>를 프론트에서 그룹핑하여 표시합니다.</p>
+        <table class="api-table">
+          <thead><tr><th>분류</th><th>응답 필드</th><th>설명</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 작업지시 식별 (그룹핑 키)</td></tr>
+            <tr><td>작업지시</td><td><code>work_order_id</code></td><td>작업지시 PK</td><td>같은 작업지시의 공정들을 그룹핑하는 키</td></tr>
+            <tr><td></td><td><code>work_order_code</code></td><td>작업지시번호</td><td>모든 뷰에서 표시</td></tr>
+            <tr><td></td><td><code>work_order_status</code> / <code>work_order_status_label</code></td><td>작업지시 상태</td><td>작업지시 단위 뱃지</td></tr>
+            <tr><td></td><td><code>work_order_quantity</code></td><td>작업지시 수량</td><td>품목별 뷰 "OOO개" 표시</td></tr>
+            <tr><td></td><td><code>work_order_due_date</code></td><td>작업예정일</td><td>타임라인 뷰 "예정" 표시</td></tr>
+            <tr><td></td><td><code>bom_level</code></td><td>BOM 레벨 (0=최상위)</td><td>하위 작업지시 들여쓰기 표시</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 품목 정보 (품목별 뷰 그룹핑 키)</td></tr>
+            <tr><td>품목</td><td><code>item_code</code></td><td>품목코드</td><td rowspan="3">품목별 뷰: <code>item_code</code>로 그룹핑 &rarr; 그룹 헤더에 품목명/코드/규격 표시</td></tr>
+            <tr><td></td><td><code>item_name</code></td><td>품목명</td></tr>
+            <tr><td></td><td><code>item_specification</code></td><td>규격</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 연결 정보</td></tr>
+            <tr><td>생산지시</td><td><code>production_order_code</code></td><td>생산지시번호</td><td>타임라인 뷰 우측 표시</td></tr>
+            <tr><td>유형</td><td><code>production_type</code> / <code>production_type_label</code></td><td>PLAN/ITEM/ORDER</td><td>필터, 뱃지 색상 분기</td></tr>
+            <tr><td>수주</td><td><code>sales_order_code</code></td><td>수주번호</td><td>수주기반만 값 있음 (계획기반은 <code>null</code>)</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 공정 정보 (개별 행 = 1 공정)</td></tr>
+            <tr><td>공정</td><td><code>id</code></td><td>작업지시공정 PK</td><td></td></tr>
+            <tr><td></td><td><code>process_id</code></td><td>공정 PK</td><td>공정별 뷰: <code>process_id</code>로 그룹핑 &rarr; 칸반 컬럼</td></tr>
+            <tr><td></td><td><code>process_code</code></td><td>공정코드</td><td></td></tr>
+            <tr><td></td><td><code>process_name</code></td><td>공정명</td><td>스텝 라벨, 칸반 컬럼명, 타임라인 세그먼트 텍스트</td></tr>
+            <tr><td></td><td><code>routing_name</code></td><td>라우팅명</td><td></td></tr>
+            <tr><td></td><td><code>sequence</code></td><td>공정 순서</td><td>스텝 순서 정렬 (1, 2, 3...)</td></tr>
+            <tr><td></td><td><code>is_final_step</code></td><td>최종공정 여부</td><td></td></tr>
+            <tr><td></td><td><code>status</code> / <code>status_label</code></td><td>공정 상태</td><td>스텝 dot 색상, 칸반 뱃지, 타임라인 세그먼트 색상</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 수량 정보</td></tr>
+            <tr><td>수량</td><td><code>quantity</code></td><td>공정 작업수량</td><td>칸반 카드 "양품: N / M"의 M</td></tr>
+            <tr><td></td><td><code>good_quantity</code></td><td>양품수량</td><td>칸반 카드, 타임라인 하단</td></tr>
+            <tr><td></td><td><code>defect_quantity</code></td><td>불량수량</td><td>칸반 카드, 타임라인 하단</td></tr>
+            <tr><td></td><td><code>completed_quantity</code></td><td>완료수량</td><td>타임라인 하단 (<code>good + defect</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section full">
+        <h5>프론트 그룹핑 가이드 (단일 API &rarr; 3가지 뷰)</h5>
+        <table class="api-table">
+          <thead><tr><th>뷰</th><th>1차 그룹핑 키</th><th>2차 그룹핑 키</th><th>정렬</th><th>화면 구조</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>품목별</strong></td>
+              <td><code>item_code</code></td>
+              <td><code>work_order_id</code></td>
+              <td><code>sequence</code> ASC</td>
+              <td>품목 헤더 &rarr; 작업지시 행 &rarr; 인라인 스텝(공정 dot)</td>
+            </tr>
+            <tr>
+              <td><strong>공정별 칸반</strong></td>
+              <td><code>process_name</code></td>
+              <td>&mdash;</td>
+              <td><code>work_order_code</code></td>
+              <td>공정 컬럼 &rarr; 작업지시 카드 (양품/불량 표시)</td>
+            </tr>
+            <tr>
+              <td><strong>작업지시별</strong></td>
+              <td><code>work_order_id</code></td>
+              <td>&mdash;</td>
+              <td><code>sequence</code> ASC</td>
+              <td>작업지시 카드 &rarr; 타임라인 바(공정별 세그먼트)</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;">
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>진행률 계산:</strong> 타임라인 세그먼트 폭 = <code>1 / 총 공정 수 * 100%</code>, 진행중 공정 텍스트 = <code>process_name + " " + Math.round(good_quantity / quantity * 100) + "%"</code></span></div>
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>요약 카드:</strong> 전체=배열 길이, 진행중=<code>status="IN_PROGRESS"</code> 건수, 대기=<code>"WAITING"</code>, 완료=<code>"COMPLETED"</code></span></div>
+          <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>상태 색상:</strong> <code>WAITING</code>=#e0e0e0, <code>IN_PROGRESS</code>=#2196f3, <code>PAUSED</code>=#ef5350, <code>COMPLETED</code>=#4caf50</span></div>
+        </div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>필터 파라미터</h5>
+        <table class="api-table">
+          <thead><tr><th>파라미터</th><th>타입</th><th>설명</th><th>와이어프레임 필터</th></tr></thead>
+          <tbody>
+            <tr><td><code>status</code></td><td>string</td><td>공정 상태 (WAITING/IN_PROGRESS/PAUSED/COMPLETED)</td><td>"상태" 셀렉트</td></tr>
+            <tr><td><code>production_type</code></td><td>string</td><td>유형 (PLAN/ORDER)</td><td>"유형" 셀렉트</td></tr>
+            <tr><td><code>production_order_code</code></td><td>string</td><td>생산지시번호 (부분 일치)</td><td></td></tr>
+            <tr><td><code>work_order_code</code></td><td>string</td><td>작업지시번호 (부분 일치)</td><td></td></tr>
+            <tr><td><code>item_code</code></td><td>string</td><td>품목코드 (부분 일치)</td><td rowspan="2">"품목" 입력 (코드 또는 이름)</td></tr>
+            <tr><td><code>item_name</code></td><td>string</td><td>품목명 (부분 일치)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card total">
+      <div class="label">전체 공정</div>
+      <div class="value">50</div>
+      <div class="sub">8개 작업지시</div>
+    </div>
+    <div class="summary-card progress">
+      <div class="label">진행중</div>
+      <div class="value">10</div>
+      <div class="sub">20% <span style="color:#7b1fa2;font-size:10px;">&#9679; 품질검사 2건 포함</span></div>
+    </div>
+    <div class="summary-card waiting">
+      <div class="label">대기</div>
+      <div class="value">16</div>
+      <div class="sub">32%</div>
+    </div>
+    <div class="summary-card done">
+      <div class="label">완료</div>
+      <div class="value">24</div>
+      <div class="sub">48%</div>
+    </div>
+  </div>
+
+  <!-- 뷰 전환 탭 -->
+  <div class="view-tabs">
+    <div class="view-tab active" onclick="switchView('item')">
+      <div class="tab-title">품목별</div>
+      <div class="tab-desc">품목 단위로 작업지시/공정 현황</div>
+    </div>
+    <div class="view-tab" onclick="switchView('process')">
+      <div class="tab-title">공정별</div>
+      <div class="tab-desc">공정 단위 칸반 보드</div>
+    </div>
+    <div class="view-tab" onclick="switchView('workorder')">
+      <div class="tab-title">작업지시별</div>
+      <div class="tab-desc">작업지시 단위 타임라인</div>
+    </div>
+    <div class="view-tab" onclick="switchView('quality')" style="border-left:2px solid #ce93d8;">
+      <div class="tab-title" style="color:#7b1fa2;">🔬 품질검사 모니터링</div>
+      <div class="tab-desc">48h 검사 진행 현황</div>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">품목</span>
+    <input type="text" placeholder="품목코드/품목명">
+    <span class="filter-label">상태</span>
+    <select>
+      <option>전체</option>
+      <option>대기</option>
+      <option>진행중</option>
+      <option>완료</option>
+    </select>
+    <span class="filter-label">유형</span>
+    <select>
+      <option>전체</option>
+      <option>계획기반</option>
+      <option>품목기반</option>
+      <option>수주기반</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- ===== VIEW 4: 품질검사 모니터링 ===== -->
+  <div class="view-content" id="view-quality">
+    <div class="bio-alert-section" style="margin-bottom:0;">
+      <div class="bio-alert-header">
+        <span class="bio-icon">🔬</span>
+        <h3>품질검사 진행중 모니터링</h3>
+        <span class="bio-count-badge">2건 진행중</span>
+      </div>
+      <div class="bio-monitor-list">
+
+        <!-- 품질검사 건 1 -->
+        <div class="bio-monitor-card">
+          <div class="bio-monitor-top">
+            <div>
+              <div class="bio-monitor-title">WO-20260329-004 &middot; 완제품D (벌크업 가이너 2kg)</div>
+              <div class="bio-monitor-sub">PO-20260328-002 &middot; 300병 &middot; 품질검사 (살모넬라·대장균·일반세균)</div>
+            </div>
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+          <div class="bio-monitor-times">
+            <div class="bio-time-item">
+              <div class="tl">검사 시작</div>
+              <div class="tv">03-29 (토) 14:00</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">종료 예정</div>
+              <div class="tv highlight">03-31 (월) 14:00</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">경과 시간</div>
+              <div class="tv">24시간 00분</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">남은 시간</div>
+              <div class="tv remaining">24시간 00분</div>
+            </div>
+          </div>
+          <div class="bio-progress-wrap">
+            <span class="bio-prog-label">진행률</span>
+            <div class="bio-progress-bar"><div class="bio-progress-fill" style="width:50%;"></div></div>
+            <span class="bio-progress-pct">50%</span>
+          </div>
+        </div>
+
+        <!-- 품질검사 건 2 -->
+        <div class="bio-monitor-card">
+          <div class="bio-monitor-top">
+            <div>
+              <div class="bio-monitor-title">WO-20260330-001 &middot; 완제품E (카제인 프로틴 200g)</div>
+              <div class="bio-monitor-sub">PO-20260329-001 &middot; 150개 &middot; 품질검사 (살모넬라·대장균·일반세균)</div>
+            </div>
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+          <div class="bio-monitor-times">
+            <div class="bio-time-item">
+              <div class="tl">검사 시작</div>
+              <div class="tv">03-30 (일) 06:00</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">종료 예정</div>
+              <div class="tv highlight">04-01 (화) 06:00</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">경과 시간</div>
+              <div class="tv">8시간 00분</div>
+            </div>
+            <div class="bio-time-item">
+              <div class="tl">남은 시간</div>
+              <div class="tv remaining">40시간 00분</div>
+            </div>
+          </div>
+          <div class="bio-progress-wrap">
+            <span class="bio-prog-label">진행률</span>
+            <div class="bio-progress-bar"><div class="bio-progress-fill" style="width:17%;"></div></div>
+            <span class="bio-progress-pct">17%</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW 1: 품목별 ===== -->
+  <div class="view-content active" id="view-item">
+    <!-- 품목 그룹 1 -->
+    <div class="item-group">
+      <div class="item-group-header">
+        <div class="item-info">
+          <div>
+            <span class="item-name">완제품A (프로틴 음료 1L)</span>
+            <span class="item-code">PROD-001 &middot; 1L x 12입</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="item-meta">
+            <span>작업지시 2건</span>
+            <span>총 500개</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar"><div class="fill blue" style="width:45%"></div></div>
+            <span class="progress-pct">45%</span>
+          </div>
+        </div>
+      </div>
+      <div class="wo-list">
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260206-001</div>
+            <div class="wo-sub">PO-20260205-001 &middot; 300개</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="원료투입 - 완료">&#10003;</div>
+              <div class="step-label">원료투입</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="혼합 - 완료">&#10003;</div>
+              <div class="step-label">혼합</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot in-progress" title="충전 - 진행중">&#9654;</div>
+              <div class="step-label">충전</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="포장 - 대기">4</div>
+              <div class="step-label">포장</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="검수 - 대기">5</div>
+              <div class="step-label">검수</div>
+            </div>
+          </div>
+          <div><span class="status-badge in-progress">진행중</span></div>
+        </div>
+
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260208-002</div>
+            <div class="wo-sub">PO-20260207-001 &middot; 200개</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot in-progress" title="원료투입 - 진행중">&#9654;</div>
+              <div class="step-label">원료투입</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="혼합 - 대기">2</div>
+              <div class="step-label">혼합</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="충전 - 대기">3</div>
+              <div class="step-label">충전</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="포장 - 대기">4</div>
+              <div class="step-label">포장</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="검수 - 대기">5</div>
+              <div class="step-label">검수</div>
+            </div>
+          </div>
+          <div><span class="status-badge in-progress">진행중</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 품목 그룹 2 -->
+    <div class="item-group">
+      <div class="item-group-header">
+        <div class="item-info">
+          <div>
+            <span class="item-name">완제품B (베리 프로틴 셰이크 500ml)</span>
+            <span class="item-code">PROD-002 &middot; 500ml x 24입</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="item-meta">
+            <span>작업지시 1건</span>
+            <span>총 200개</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar"><div class="fill green" style="width:75%"></div></div>
+            <span class="progress-pct">75%</span>
+          </div>
+        </div>
+      </div>
+      <div class="wo-list">
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260206-003</div>
+            <div class="wo-sub">PO-20260205-002 &middot; 200개</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot completed">&#10003;</div>
+              <div class="step-label">세척</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot completed">&#10003;</div>
+              <div class="step-label">착즙</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot completed">&#10003;</div>
+              <div class="step-label">충전</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot in-progress">&#9654;</div>
+              <div class="step-label">포장</div>
+            </div>
+          </div>
+          <div><span class="status-badge in-progress">진행중</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 품목 그룹 3 -->
+    <div class="item-group">
+      <div class="item-group-header">
+        <div class="item-info">
+          <div>
+            <span class="item-name">완제품C (프로틴 스프레드 250g)</span>
+            <span class="item-code">PROD-003 &middot; 250g x 20입</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="item-meta">
+            <span>작업지시 1건</span>
+            <span>총 200개</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar"><div class="fill orange" style="width:15%"></div></div>
+            <span class="progress-pct">15%</span>
+          </div>
+        </div>
+      </div>
+      <div class="wo-list">
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260207-001</div>
+            <div class="wo-sub">PO-20260206-001 &middot; 200개</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot completed">&#10003;</div>
+              <div class="step-label">세척</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot in-progress">&#9654;</div>
+              <div class="step-label">퓨레</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting">3</div>
+              <div class="step-label">혼합</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting">4</div>
+              <div class="step-label">충전</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting">5</div>
+              <div class="step-label">살균</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting">6</div>
+              <div class="step-label">포장</div>
+            </div>
+          </div>
+          <div><span class="status-badge waiting">대기</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 품목 그룹 4 — 품질검사 진행중 -->
+    <div class="item-group" style="border-color:#ce93d8;">
+      <div class="item-group-header" style="background:#f9f0ff;">
+        <div class="item-info">
+          <div>
+            <span class="item-name">완제품D (벌크업 가이너 2kg)</span>
+            <span class="item-code">PROD-004 &middot; 500ml x 12병</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="item-meta">
+            <span>작업지시 1건</span>
+            <span>총 300병</span>
+            <span style="color:#7b1fa2;font-weight:600;">🔬 품질검사 진행중</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar"><div class="fill" style="width:60%;background:#9c27b0;"></div></div>
+            <span class="progress-pct">60%</span>
+          </div>
+        </div>
+      </div>
+      <div class="wo-list">
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260329-004</div>
+            <div class="wo-sub">PO-20260328-002 &middot; 300병</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="원료투입 - 완료">&#10003;</div>
+              <div class="step-label">원료투입</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="1차가열살균 - 완료">&#10003;</div>
+              <div class="step-label">1차살균</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot bio-test" title="품질검사 - 진행중 (48h 공정)">&#9654;</div>
+              <div class="step-label">품질검사</div>
+              <div class="long-process-note">24h/48h 경과<br>~03-31 14:00</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="포장 - 대기">4</div>
+              <div class="step-label">포장</div>
+            </div>
+          </div>
+          <div><span class="status-badge in-progress">진행중</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 품목 그룹 5 — 품질검사 진행중 (초기) -->
+    <div class="item-group" style="border-color:#ce93d8;">
+      <div class="item-group-header" style="background:#f9f0ff;">
+        <div class="item-info">
+          <div>
+            <span class="item-name">완제품E (카제인 프로틴 200g)</span>
+            <span class="item-code">PROD-005 &middot; 200g x 20개</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="item-meta">
+            <span>작업지시 1건</span>
+            <span>총 150개</span>
+            <span style="color:#7b1fa2;font-weight:600;">🔬 품질검사 진행중</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar"><div class="fill" style="width:40%;background:#9c27b0;"></div></div>
+            <span class="progress-pct">40%</span>
+          </div>
+        </div>
+      </div>
+      <div class="wo-list">
+        <div class="wo-row">
+          <div>
+            <div class="wo-code">WO-20260330-001</div>
+            <div class="wo-sub">PO-20260329-001 &middot; 150개</div>
+          </div>
+          <div class="process-inline">
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="세척 - 완료">&#10003;</div>
+              <div class="step-label">세척</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot completed" title="혼합 - 완료">&#10003;</div>
+              <div class="step-label">혼합</div>
+            </div>
+            <span class="step-arrow done">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot bio-test" title="품질검사 - 진행중 (48h 공정)">&#9654;</div>
+              <div class="step-label">품질검사</div>
+              <div class="long-process-note">8h/48h 경과<br>~04-01 06:00</div>
+            </div>
+            <span class="step-arrow">&rarr;</span>
+            <div class="step-wrapper">
+              <div class="step-dot waiting" title="포장 - 대기">4</div>
+              <div class="step-label">포장</div>
+            </div>
+          </div>
+          <div><span class="status-badge in-progress">진행중</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== VIEW 2: 공정별 (칸반) ===== -->
+  <div class="view-content" id="view-process">
+    <div class="process-board">
+      <!-- 원료투입 -->
+      <div class="process-column">
+        <div class="process-column-header">
+          <span class="name">원료투입</span>
+          <div class="count-badges">
+            <span class="count-badge prog">진행 1</span>
+            <span class="count-badge comp">완료 3</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+          <div class="process-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260208-002</span>
+              <span class="status-badge in-progress">진행중</span>
+            </div>
+            <div class="card-item">완제품A (프로틴 음료 1L) &middot; 200개</div>
+            <div class="card-bottom">
+              <span>양품: 120 / 200</span>
+              <span>불량: 0</span>
+            </div>
+          </div>
+          <div class="process-card" style="opacity:.5;">
+            <div class="card-top">
+              <span class="card-title">WO-20260206-001</span>
+              <span class="status-badge completed">완료</span>
+            </div>
+            <div class="card-item">완제품A (프로틴 음료 1L) &middot; 300개</div>
+            <div class="card-bottom">
+              <span>양품: 300 / 300</span>
+              <span>불량: 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 혼합 -->
+      <div class="process-column">
+        <div class="process-column-header">
+          <span class="name">혼합</span>
+          <div class="count-badges">
+            <span class="count-badge wait">대기 1</span>
+            <span class="count-badge comp">완료 2</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+          <div class="process-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260208-002</span>
+              <span class="status-badge waiting">대기</span>
+            </div>
+            <div class="card-item">완제품A (프로틴 음료 1L) &middot; 200개</div>
+            <div class="card-bottom">
+              <span>이전 공정 진행중</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 충전 -->
+      <div class="process-column">
+        <div class="process-column-header">
+          <span class="name">충전</span>
+          <div class="count-badges">
+            <span class="count-badge prog">진행 1</span>
+            <span class="count-badge wait">대기 2</span>
+            <span class="count-badge comp">완료 1</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+          <div class="process-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260206-001</span>
+              <span class="status-badge in-progress">진행중</span>
+            </div>
+            <div class="card-item">완제품A (프로틴 음료 1L) &middot; 300개</div>
+            <div class="card-bottom">
+              <span>양품: 180 / 300</span>
+              <span>불량: 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 포장 -->
+      <div class="process-column">
+        <div class="process-column-header">
+          <span class="name">포장</span>
+          <div class="count-badges">
+            <span class="count-badge prog">진행 1</span>
+            <span class="count-badge wait">대기 3</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+          <div class="process-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260206-003</span>
+              <span class="status-badge in-progress">진행중</span>
+            </div>
+            <div class="card-item">완제품B (베리 프로틴 셰이크 500ml) &middot; 200개</div>
+            <div class="card-bottom">
+              <span>양품: 90 / 200</span>
+              <span>불량: 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 검수 -->
+      <div class="process-column">
+        <div class="process-column-header">
+          <span class="name">검수</span>
+          <div class="count-badges">
+            <span class="count-badge wait">대기 4</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+          <div style="padding:20px;text-align:center;color:#ccc;font-size:12px;">
+            대기 중인 공정 없음
+          </div>
+        </div>
+      </div>
+
+      <!-- 품질검사 (48h 장시간 공정) -->
+      <div class="process-column bio-col">
+        <div class="process-column-header">
+          <span class="name">🔬 품질검사</span>
+          <div class="count-badges">
+            <span class="count-badge prog">진행 2</span>
+          </div>
+        </div>
+        <div class="process-card-list">
+
+          <!-- 가이너 — 50% 경과 -->
+          <div class="process-card bio-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260329-004</span>
+              <span class="status-badge in-progress">진행중</span>
+            </div>
+            <div class="card-item">완제품D (벌크업 가이너 2kg) &middot; 300병</div>
+            <div class="bio-card-times">
+              <div class="bio-card-time-item">
+                <div class="bt-label">시작</div>
+                <div class="bt-value">03-29 14:00</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">종료 예정</div>
+                <div class="bt-value">03-31 14:00</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">경과</div>
+                <div class="bt-value">24시간</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">남은 시간</div>
+                <div class="bt-value" style="color:#e65100;">24시간</div>
+              </div>
+            </div>
+            <div class="bio-prog-mini">
+              <div class="bar"><div class="fill" style="width:50%;"></div></div>
+              <span class="pct">50%</span>
+              <span class="rem">(24h 남음)</span>
+            </div>
+          </div>
+
+          <!-- 카제인 프로틴 — 17% 경과 -->
+          <div class="process-card bio-card">
+            <div class="card-top">
+              <span class="card-title">WO-20260330-001</span>
+              <span class="status-badge in-progress">진행중</span>
+            </div>
+            <div class="card-item">완제품E (카제인 프로틴 200g) &middot; 150개</div>
+            <div class="bio-card-times">
+              <div class="bio-card-time-item">
+                <div class="bt-label">시작</div>
+                <div class="bt-value">03-30 06:00</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">종료 예정</div>
+                <div class="bt-value">04-01 06:00</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">경과</div>
+                <div class="bt-value">8시간</div>
+              </div>
+              <div class="bio-card-time-item">
+                <div class="bt-label">남은 시간</div>
+                <div class="bt-value" style="color:#e65100;">40시간</div>
+              </div>
+            </div>
+            <div class="bio-prog-mini">
+              <div class="bar"><div class="fill" style="width:17%;"></div></div>
+              <span class="pct">17%</span>
+              <span class="rem">(40h 남음)</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW 3: 작업지시별 (타임라인) ===== -->
+  <div class="view-content" id="view-workorder">
+    <div class="wo-timeline">
+      <!-- WO 1 -->
+      <div class="wo-timeline-card">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260206-001</span>
+            <span class="wo-meta">완제품A (프로틴 음료 1L) &middot; 300개</span>
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260205-001</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment completed" style="width:20%">원료투입</div>
+          <div class="timeline-segment completed" style="width:20%">혼합</div>
+          <div class="timeline-segment in-progress" style="width:20%">충전 60%</div>
+          <div class="timeline-segment waiting" style="width:20%">포장</div>
+          <div class="timeline-segment waiting" style="width:20%">검수</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>시작: 2026-02-06 08:00</span>
+          <span>양품: 180 / 불량: 2 / 완료: 182</span>
+          <span>예정: 2026-02-10</span>
+        </div>
+      </div>
+
+      <!-- WO 2 -->
+      <div class="wo-timeline-card">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260206-003</span>
+            <span class="wo-meta">완제품B (베리 프로틴 셰이크 500ml) &middot; 200개</span>
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260205-002</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment completed" style="width:25%">세척</div>
+          <div class="timeline-segment completed" style="width:25%">착즙</div>
+          <div class="timeline-segment completed" style="width:25%">충전</div>
+          <div class="timeline-segment in-progress" style="width:25%">포장 45%</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>시작: 2026-02-06 09:00</span>
+          <span>양품: 150 / 불량: 1 / 완료: 151</span>
+          <span>예정: 2026-02-12</span>
+        </div>
+      </div>
+
+      <!-- WO 3 -->
+      <div class="wo-timeline-card">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260208-002</span>
+            <span class="wo-meta">완제품A (프로틴 음료 1L) &middot; 200개</span>
+            <span class="status-badge in-progress">진행중</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260207-001</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment in-progress" style="width:20%">원료 60%</div>
+          <div class="timeline-segment waiting" style="width:20%">혼합</div>
+          <div class="timeline-segment waiting" style="width:20%">충전</div>
+          <div class="timeline-segment waiting" style="width:20%">포장</div>
+          <div class="timeline-segment waiting" style="width:20%">검수</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>시작: 2026-02-08 07:30</span>
+          <span>양품: 120 / 불량: 0 / 완료: 120</span>
+          <span>예정: 2026-02-14</span>
+        </div>
+      </div>
+
+      <!-- WO 4 (대기) -->
+      <div class="wo-timeline-card" style="opacity:.6;">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260207-001</span>
+            <span class="wo-meta">완제품C (프로틴 스프레드 250g) &middot; 200개</span>
+            <span class="status-badge waiting">대기</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260206-001</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment waiting" style="width:16.6%">세척</div>
+          <div class="timeline-segment waiting" style="width:16.6%">퓨레</div>
+          <div class="timeline-segment waiting" style="width:16.6%">혼합</div>
+          <div class="timeline-segment waiting" style="width:16.6%">충전</div>
+          <div class="timeline-segment waiting" style="width:16.6%">살균</div>
+          <div class="timeline-segment waiting" style="width:16.6%">포장</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>하위 작업지시 진행중 (2/3 완료)</span>
+          <span>예정: 2026-02-15</span>
+        </div>
+      </div>
+
+      <!-- WO 5 — 품질검사 50% (가이너) -->
+      <div class="wo-timeline-card" style="border: 1.5px solid #ce93d8;">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260329-004</span>
+            <span class="wo-meta">완제품D (벌크업 가이너 2kg) &middot; 300병</span>
+            <span class="status-badge in-progress">진행중</span>
+            <span style="background:#f3e5f5;color:#7b1fa2;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;">🔬 품질검사 48h</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260328-002</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment completed" style="width:25%">원료투입</div>
+          <div class="timeline-segment completed" style="width:25%">1차살균</div>
+          <div class="timeline-segment" style="width:25%;background:#9c27b0;">미생물 50%</div>
+          <div class="timeline-segment waiting" style="width:25%">포장</div>
+        </div>
+        <!-- 품질검사 공정 상세 타임라인 -->
+        <div style="background:#f9f0ff;border:1px solid #e1bee7;border-radius:6px;padding:10px 14px;margin-top:10px;">
+          <div style="font-size:11px;font-weight:600;color:#6a1b9a;margin-bottom:8px;">🔬 품질검사 공정 상세</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">시작</div>
+              <div style="font-size:12px;font-weight:600;color:#333;">03-29 (토) 14:00</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">종료 예정</div>
+              <div style="font-size:12px;font-weight:600;color:#6a1b9a;">03-31 (월) 14:00</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">경과</div>
+              <div style="font-size:12px;font-weight:600;color:#333;">24시간 00분</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">남은 시간</div>
+              <div style="font-size:12px;font-weight:600;color:#e65100;">24시간 00분</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;">
+              <div style="width:50%;height:100%;background:linear-gradient(90deg,#9c27b0,#ce93d8);border-radius:4px;"></div>
+            </div>
+            <span style="font-size:11px;font-weight:700;color:#7b1fa2;">50%</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>시작: 2026-03-29 08:00</span>
+          <span>검사항목: 살모넬라, 대장균, 일반세균수</span>
+          <span>포장 예정: 2026-03-31 16:00 이후</span>
+        </div>
+      </div>
+
+      <!-- WO 6 — 품질검사 17% (카제인 프로틴) -->
+      <div class="wo-timeline-card" style="border: 1.5px solid #ce93d8;">
+        <div class="wo-timeline-header">
+          <div class="left">
+            <span class="wo-title">WO-20260330-001</span>
+            <span class="wo-meta">완제품E (카제인 프로틴 200g) &middot; 150개</span>
+            <span class="status-badge in-progress">진행중</span>
+            <span style="background:#f3e5f5;color:#7b1fa2;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;">🔬 품질검사 48h</span>
+          </div>
+          <div style="font-size:12px;color:#888;">PO-20260329-001</div>
+        </div>
+        <div class="timeline-bar">
+          <div class="timeline-segment completed" style="width:25%">세척</div>
+          <div class="timeline-segment completed" style="width:25%">혼합</div>
+          <div class="timeline-segment" style="width:25%;background:#9c27b0;">미생물 17%</div>
+          <div class="timeline-segment waiting" style="width:25%">포장</div>
+        </div>
+        <!-- 품질검사 공정 상세 타임라인 -->
+        <div style="background:#f9f0ff;border:1px solid #e1bee7;border-radius:6px;padding:10px 14px;margin-top:10px;">
+          <div style="font-size:11px;font-weight:600;color:#6a1b9a;margin-bottom:8px;">🔬 품질검사 공정 상세</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">시작</div>
+              <div style="font-size:12px;font-weight:600;color:#333;">03-30 (일) 06:00</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">종료 예정</div>
+              <div style="font-size:12px;font-weight:600;color:#6a1b9a;">04-01 (화) 06:00</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">경과</div>
+              <div style="font-size:12px;font-weight:600;color:#333;">8시간 00분</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#999;margin-bottom:2px;">남은 시간</div>
+              <div style="font-size:12px;font-weight:600;color:#e65100;">40시간 00분</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;">
+              <div style="width:17%;height:100%;background:linear-gradient(90deg,#9c27b0,#ce93d8);border-radius:4px;"></div>
+            </div>
+            <span style="font-size:11px;font-weight:700;color:#7b1fa2;">17%</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:#888;">
+          <span>시작: 2026-03-30 06:00</span>
+          <span>검사항목: 살모넬라, 대장균, 일반세균수</span>
+          <span>포장 예정: 2026-04-01 08:00 이후</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function switchView(view) {
+  // Toggle tab active
+  document.querySelectorAll('.view-tab').forEach((t, i) => {
+    t.classList.toggle('active',
+      (view === 'item'      && i === 0) ||
+      (view === 'process'   && i === 1) ||
+      (view === 'workorder' && i === 2) ||
+      (view === 'quality'   && i === 3)
+    );
+    // 품질검사 탭 활성 시 보라색, 나머지는 기본
+    if (i === 3) {
+      t.style.background = (view === 'quality') ? '#7b1fa2' : '';
+      t.style.color = (view === 'quality') ? '#fff' : '';
+    }
+  });
+  // Toggle content
+  document.querySelectorAll('.view-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메인 대시보드 - SmartHACCP 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+  .header-right { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #888; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+
+  /* 히어로 카드 */
+  .hero-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 20px; text-align: center; }
+  .hero-score { font-size: 56px; font-weight: 800; line-height: 1; }
+  .hero-score.green { color: #4caf50; }
+  .hero-score.orange { color: #ff9800; }
+  .hero-score.red { color: #e53935; }
+  .hero-label { font-size: 14px; color: #888; margin-top: 4px; margin-bottom: 16px; }
+  .hero-sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .hero-mini { background: #fafafa; border-radius: 6px; padding: 12px; }
+  .hero-mini .m-value { font-size: 18px; font-weight: 700; }
+  .hero-mini .m-label { font-size: 11px; color: #888; margin-top: 2px; }
+  .hero-mini .m-weight { font-size: 10px; color: #bbb; }
+
+  /* 요약 카드 */
+  .dashboard-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .dash-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; }
+  .dash-card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .dash-card .value { font-size: 28px; font-weight: 700; }
+  .dash-card .sub { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .dash-card.ok { border-left: 3px solid #4caf50; }
+  .dash-card.warn { border-left: 3px solid #e53935; }
+  .dash-card.info { border-left: 3px solid #2196f3; }
+  .dash-card.orange { border-left: 3px solid #ff9800; }
+
+  /* 2열 레이아웃 */
+  .two-col { display: grid; grid-template-columns: 55fr 45fr; gap: 16px; margin-bottom: 20px; }
+  .two-col-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+  .panel-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  /* CCP 상태 카드 그리드 */
+  .ccp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .ccp-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fafafa; border-radius: 6px; font-size: 12px; }
+  .ccp-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .ccp-dot.green { background: #4caf50; }
+  .ccp-dot.yellow { background: #ff9800; }
+  .ccp-dot.red { background: #e53935; }
+  .ccp-name { font-weight: 600; color: #333; }
+  .ccp-status { font-size: 11px; color: #888; margin-left: auto; }
+
+  /* 테이블 */
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr:hover td { background: #f8f9ff; }
+
+  /* 프로그레스 바 */
+  .progress-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+  .progress-row:last-child { border-bottom: none; }
+  .progress-label { font-size: 12px; width: 140px; flex-shrink: 0; color: #555; }
+  .progress-bar { height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; flex: 1; }
+  .progress-bar .fill { height: 100%; border-radius: 4px; }
+  .fill.green { background: #4caf50; }
+  .fill.blue { background: #2196f3; }
+  .fill.orange { background: #ff9800; }
+  .fill.red { background: #e53935; }
+  .progress-pct { font-size: 12px; font-weight: 600; width: 40px; text-align: right; flex-shrink: 0; }
+
+  /* 상태 뱃지 */
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .status-badge.complete { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.pending { background: #fff3e0; color: #e65100; }
+  .status-badge.overdue { background: #fce4ec; color: #c62828; }
+  .status-badge.action { background: #e3f2fd; color: #1565c0; }
+
+  /* 체크리스트 */
+  .checklist-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  .checklist-item:last-child { border-bottom: none; }
+  .check-icon { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+  .check-icon.done { background: #4caf50; color: #fff; }
+  .check-icon.undone { background: #f0f0f0; color: #ccc; border: 1px solid #ddd; }
+  .checklist-text { color: #555; }
+  .checklist-text.done { color: #aaa; text-decoration: line-through; }
+  .checklist-time { margin-left: auto; color: #aaa; font-size: 11px; }
+
+  /* D-day */
+  .d-day { font-weight: 700; font-size: 12px; }
+  .d-day.urgent { color: #e53935; }
+  .d-day.soon { color: #ff9800; }
+  .d-day.safe { color: #4caf50; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a></div>
+      <h1>SmartHACCP 대시보드</h1>
+    </div>
+    <div class="header-right">
+      <span>2026-02-12 (수) 09:30 기준</span>
+      <button class="btn">&#8635; 새로고침</button>
+    </div>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- 개발 가이드 -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; SmartHACCP 대시보드
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>SmartHACCP 서비스 전체를 아우르는 종합 대시보드.<br>
+          HACCP 준수 점수, CCP 모니터링, 교육/서류/점검 현황 통합 뷰.<br>
+          ※ CCP 모니터링 전용 대시보드(<code>ccp-dashboard.html</code>)와 별도.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/dashboard</code><br>
+          CCP, 교육, 서류, 점검, 검교정 API를 조합.<br>
+          HACCP 점수는 가중 평균으로 프론트에서 계산.</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>CCP 점검일지</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records</code></td><td>오늘 날짜 필터로 CCP 점검 현황</td></tr>
+            <tr><td>교육 통계</td><td><span class="method get">GET</span></td><td><code>/api/education/educations/statistics</code></td><td>교육 이수 통계</td></tr>
+            <tr><td>교육 목록</td><td><span class="method get">GET</span></td><td><code>/api/education/educations</code></td><td>예정 교육 목록</td></tr>
+            <tr><td>수료증</td><td><span class="method get">GET</span></td><td><code>/api/legal-document/certificates</code></td><td>만료 임박 수료증 필터</td></tr>
+            <tr><td>보건증</td><td><span class="method get">GET</span></td><td><code>/api/legal-document/health-cards</code></td><td>만료 임박 보건증 필터</td></tr>
+            <tr><td>선행점검</td><td><span class="method get">GET</span></td><td><code>/api/inspection/records</code></td><td>오늘 선행점검 기록</td></tr>
+            <tr><td>검교정</td><td><span class="method get">GET</span></td><td><code>/api/calibration/records</code></td><td>오늘 검교정 기록</td></tr>
+            <tr><td>자동기록</td><td><span class="method get">GET</span></td><td><code>/api/auto-record/records</code></td><td>자동기록 등록 현황</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>HACCP 점수 = CCP이탈률(40%) + 교육이수율(20%) + 서류유효율(20%) + 점검완료율(20%)</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>90점 이상 green, 70~89 orange, 70 미만 red</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>CCP 이탈 시 즉시 개선조치 필요 (알림 트리거)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>히어로 카드의 점수는 실시간 계산, 색상 동적 변경</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>CCP 이탈 항목 클릭 시 해당 CCP 점검일지로 이동</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>서류 만료 D-7 이내 빨간색, D-30 이내 주황색 강조</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 섹션 1: HACCP 준수 점수 히어로 -->
+  <div class="hero-card">
+    <div class="hero-score green">92.5</div>
+    <div class="hero-label">HACCP 종합 준수 점수</div>
+    <div class="hero-sub">
+      <div class="hero-mini">
+        <div class="m-value" style="color:#4caf50;">2.1%</div>
+        <div class="m-label">CCP 이탈률</div>
+        <div class="m-weight">가중치 40%</div>
+      </div>
+      <div class="hero-mini">
+        <div class="m-value" style="color:#2196f3;">95.0%</div>
+        <div class="m-label">교육 이수율</div>
+        <div class="m-weight">가중치 20%</div>
+      </div>
+      <div class="hero-mini">
+        <div class="m-value" style="color:#ff9800;">88.9%</div>
+        <div class="m-label">서류 유효율</div>
+        <div class="m-weight">가중치 20%</div>
+      </div>
+      <div class="hero-mini">
+        <div class="m-value" style="color:#4caf50;">100%</div>
+        <div class="m-label">점검 완료율</div>
+        <div class="m-weight">가중치 20%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 섹션 2: 요약 카드 -->
+  <div class="dashboard-row">
+    <div class="dash-card ok">
+      <div class="label">CCP 정상</div>
+      <div class="value" style="color:#4caf50;">18<span style="font-size:14px;font-weight:400;color:#888;">건</span></div>
+      <div class="sub">전체 20건 중</div>
+    </div>
+    <div class="dash-card warn">
+      <div class="label">CCP 이탈</div>
+      <div class="value" style="color:#e53935;">2<span style="font-size:14px;font-weight:400;color:#888;">건</span></div>
+      <div class="sub">개선조치 필요</div>
+    </div>
+    <div class="dash-card info">
+      <div class="label">금일 점검</div>
+      <div class="value">5<span style="font-size:14px;font-weight:400;color:#888;"> / 8건</span></div>
+      <div class="sub">선행 3/5 &middot; 검교정 2/3</div>
+    </div>
+    <div class="dash-card orange">
+      <div class="label">서류 만료 임박</div>
+      <div class="value" style="color:#ff9800;">4<span style="font-size:14px;font-weight:400;color:#888;">건</span></div>
+      <div class="sub">보건증 3 / 수료증 1</div>
+    </div>
+  </div>
+
+  <!-- 섹션 3: CCP 모니터링 현황 (2열) -->
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">CCP 상태 현황</div>
+      <div class="ccp-grid">
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">급속동결</span>
+          <span class="ccp-status">정상 -18.2&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">훈연</span>
+          <span class="ccp-status">정상 72.5&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">냉장보관</span>
+          <span class="ccp-status">정상 3.2&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot red"></span>
+          <span class="ccp-name">크림관리</span>
+          <span class="ccp-status" style="color:#e53935;font-weight:600;">이탈 8.5&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">열풍건조</span>
+          <span class="ccp-status">정상 85.0&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">소독</span>
+          <span class="ccp-status">정상 200ppm</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">UV살균</span>
+          <span class="ccp-status">정상 42mW</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot yellow"></span>
+          <span class="ccp-name">가열</span>
+          <span class="ccp-status" style="color:#ff9800;font-weight:600;">경고 73.8&#8451;</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">금속검출</span>
+          <span class="ccp-status">정상</span>
+        </div>
+        <div class="ccp-item">
+          <span class="ccp-dot green"></span>
+          <span class="ccp-name">X-ray검출</span>
+          <span class="ccp-status">정상</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">최근 CCP 이탈 기록</div>
+      <table>
+        <thead>
+          <tr>
+            <th>일시</th>
+            <th>공정</th>
+            <th>이탈항목</th>
+            <th>조치</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-size:12px;color:#888;">09:15</td>
+            <td style="font-weight:600;color:#e53935;">크림관리</td>
+            <td>보관온도 8.5&#8451; (한계 5&#8451;)</td>
+            <td><span class="status-badge pending">조치대기</span></td>
+          </tr>
+          <tr>
+            <td style="font-size:12px;color:#888;">08:42</td>
+            <td style="font-weight:600;color:#ff9800;">가열</td>
+            <td>품온 73.8&#8451; (한계 74&#8451;)</td>
+            <td><span class="status-badge action">조치중</span></td>
+          </tr>
+          <tr>
+            <td style="font-size:12px;color:#888;">어제 16:30</td>
+            <td>냉장보관</td>
+            <td>보관온도 5.2&#8451; (한계 5&#8451;)</td>
+            <td><span class="status-badge complete">조치완료</span></td>
+          </tr>
+          <tr>
+            <td style="font-size:12px;color:#888;">어제 11:00</td>
+            <td>소독</td>
+            <td>농도 180ppm (한계 200ppm)</td>
+            <td><span class="status-badge complete">조치완료</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 섹션 4: 교육/서류 현황 (2열) -->
+  <div class="two-col-equal">
+    <div class="panel">
+      <div class="panel-title">교육 이수 현황</div>
+      <div class="progress-row">
+        <div class="progress-label">HACCP 기본교육</div>
+        <div class="progress-bar"><div class="fill green" style="width:100%;"></div></div>
+        <div class="progress-pct">100%</div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">위생관리 교육</div>
+        <div class="progress-bar"><div class="fill green" style="width:95%;"></div></div>
+        <div class="progress-pct">95%</div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">CCP 모니터링 교육</div>
+        <div class="progress-bar"><div class="fill blue" style="width:88%;"></div></div>
+        <div class="progress-pct">88%</div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">식품안전 교육</div>
+        <div class="progress-bar"><div class="fill green" style="width:92%;"></div></div>
+        <div class="progress-pct">92%</div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">알레르겐 관리</div>
+        <div class="progress-bar"><div class="fill orange" style="width:75%;"></div></div>
+        <div class="progress-pct">75%</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">서류 만료 알림</div>
+      <table>
+        <thead>
+          <tr>
+            <th>유형</th>
+            <th>사원명</th>
+            <th>만료일</th>
+            <th>D-day</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>보건증</td>
+            <td>김작업</td>
+            <td style="font-size:12px;color:#888;">2026-02-15</td>
+            <td><span class="d-day urgent">D-3</span></td>
+          </tr>
+          <tr>
+            <td>보건증</td>
+            <td>이현장</td>
+            <td style="font-size:12px;color:#888;">2026-02-18</td>
+            <td><span class="d-day urgent">D-6</span></td>
+          </tr>
+          <tr>
+            <td>보건증</td>
+            <td>박위생</td>
+            <td style="font-size:12px;color:#888;">2026-03-01</td>
+            <td><span class="d-day soon">D-17</span></td>
+          </tr>
+          <tr>
+            <td>수료증</td>
+            <td>최품질</td>
+            <td style="font-size:12px;color:#888;">2026-02-20</td>
+            <td><span class="d-day urgent">D-8</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 섹션 5: 점검/검교정 일정 (2열) -->
+  <div class="two-col-equal">
+    <div class="panel">
+      <div class="panel-title">선행점검 - 오늘 일정</div>
+      <div class="checklist-item">
+        <span class="check-icon done">&#10003;</span>
+        <span class="checklist-text done">작업장 온도/습도 점검</span>
+        <span class="checklist-time">08:00 완료</span>
+      </div>
+      <div class="checklist-item">
+        <span class="check-icon done">&#10003;</span>
+        <span class="checklist-text done">냉장/냉동 설비 온도 확인</span>
+        <span class="checklist-time">08:15 완료</span>
+      </div>
+      <div class="checklist-item">
+        <span class="check-icon done">&#10003;</span>
+        <span class="checklist-text done">작업자 위생상태 점검</span>
+        <span class="checklist-time">08:30 완료</span>
+      </div>
+      <div class="checklist-item">
+        <span class="check-icon undone">&nbsp;</span>
+        <span class="checklist-text">방충/방서 설비 점검</span>
+        <span class="checklist-time">예정 14:00</span>
+      </div>
+      <div class="checklist-item">
+        <span class="check-icon undone">&nbsp;</span>
+        <span class="checklist-text">용수(수돗물) 잔류염소 측정</span>
+        <span class="checklist-time">예정 15:00</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">검교정 - 장비별 일정</div>
+      <table>
+        <thead>
+          <tr>
+            <th>장비명</th>
+            <th>최근 검교정</th>
+            <th>다음 예정</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:600;">온도계 #1</td>
+            <td style="font-size:12px;color:#888;">2026-02-10</td>
+            <td style="font-size:12px;color:#888;">2026-02-12</td>
+            <td><span class="status-badge pending">오늘</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight:600;">온도계 #2</td>
+            <td style="font-size:12px;color:#888;">2026-02-08</td>
+            <td style="font-size:12px;color:#888;">2026-02-12</td>
+            <td><span class="status-badge pending">오늘</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight:600;">저울 #1</td>
+            <td style="font-size:12px;color:#888;">2026-02-05</td>
+            <td style="font-size:12px;color:#888;">2026-02-12</td>
+            <td><span class="status-badge complete">완료</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight:600;">pH미터</td>
+            <td style="font-size:12px;color:#888;">2026-02-01</td>
+            <td style="font-size:12px;color:#888;">2026-02-15</td>
+            <td><span style="font-size:12px;color:#888;">D-3</span></td>
+          </tr>
+          <tr>
+            <td style="font-weight:600;">금속검출기</td>
+            <td style="font-size:12px;color:#888;">2026-01-28</td>
+            <td style="font-size:12px;color:#888;">2026-02-28</td>
+            <td><span style="font-size:12px;color:#888;">D-16</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

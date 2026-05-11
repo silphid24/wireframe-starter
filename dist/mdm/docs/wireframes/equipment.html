@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>설비관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* ── 검색 영역 (접기/펼치기) ── */
+  .search-area { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+  .search-area-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; cursor: pointer; user-select: none; }
+  .search-area-header .sh-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #555; }
+  .search-area-header .sh-label .search-icon { font-size: 14px; color: #888; }
+  .search-area-header .sh-toggle { font-size: 12px; color: #888; transition: transform .2s; }
+  .search-area-header .sh-toggle.collapsed { transform: rotate(180deg); }
+  .search-area-body { padding: 12px 16px 14px; border-top: 1px solid #f0f0f0; }
+  .search-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 10px; }
+  .search-field { display: flex; flex-direction: column; gap: 4px; }
+  .search-field label { font-size: 11px; font-weight: 600; color: #888; }
+  .search-input-wrap { position: relative; }
+  .search-input-wrap .si-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #bbb; }
+  .search-input-wrap input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fafafa; }
+  .search-input-wrap input:focus { outline: none; border-color: #1976d2; background: #fff; }
+  .search-actions { display: flex; justify-content: flex-end; gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; border: 1px solid #ddd; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: #666; }
+  .icon-btn:hover { background: #f5f5f5; }
+  .icon-btn.primary { background: #1976d2; border-color: #1976d2; color: #fff; }
+  .icon-btn.primary:hover { background: #1565c0; }
+
+  /* ── 버튼 ── */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-add { background: #1976d2; color: #fff; border-color: #1976d2; }
+  .btn-add:hover { background: #1565c0; }
+
+  /* ── Split Layout ── */
+  .split-layout { display: grid; grid-template-columns: 1fr 460px; gap: 16px; align-items: start; }
+
+  /* ── 테이블 ── */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+  .table-header .header-actions { display: flex; gap: 6px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 9px 12px; font-size: 12px; border-bottom: 1px solid #f5f5f5; white-space: nowrap; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; }
+  .checkbox-col { width: 36px; text-align: center; }
+
+  /* ── 상태 배지 ── */
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .status-badge.use-on    { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.use-off   { background: #f5f5f5; color: #888; }
+  .status-badge.run-on    { background: #e3f2fd; color: #1565c0; }
+  .status-badge.run-off   { background: #f5f5f5; color: #888; }
+  .status-badge.normal    { background: #e8f5e9; color: #1b5e20; }
+  .status-badge.fault     { background: #ffebee; color: #c62828; }
+
+  /* ── 설비 유형 배지 ── */
+  .eq-type-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .eq-type-badge.mix     { background: #fff3e0; color: #e65100; }
+  .eq-type-badge.pack    { background: #e8eaf6; color: #283593; }
+  .eq-type-badge.weigh   { background: #e8f5e9; color: #1b5e20; }
+  .eq-type-badge.heat    { background: #fce4ec; color: #880e4f; }
+  .eq-type-badge.cool    { background: #e3f2fd; color: #1565c0; }
+  .eq-type-badge.fill    { background: #f3e5f5; color: #6a1b9a; }
+  .eq-type-badge.inspect { background: #fffde7; color: #f57f17; }
+  .eq-type-badge.util    { background: #f5f5f5; color: #555; }
+
+  /* ── 상세 패널 ── */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 14px 16px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: flex-start; justify-content: space-between; }
+  .detail-panel-header .dp-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .detail-panel-header .dp-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .detail-panel-header .dp-code { font-size: 11px; color: #888; margin-bottom: 6px; }
+  .detail-panel .empty-state { padding: 60px 20px; text-align: center; color: #bbb; font-size: 13px; }
+
+  .detail-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #444; display: flex; align-items: center; justify-content: space-between; }
+
+  /* 설비 사진 플레이스홀더 */
+  .eq-photo { width: 100%; height: 140px; background: #f5f5f5; border: 1px solid #eee; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: #bbb; font-size: 11px; margin-bottom: 14px; }
+  .eq-photo .ph-icon { font-size: 32px; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 7px 12px; font-size: 12px; }
+  .info-grid .lbl { color: #888; }
+  .info-grid .val { font-weight: 500; }
+
+  /* 이력 탭 (상세 패널 내부) */
+  .inner-tabs { display: flex; border-bottom: 2px solid #eee; margin-bottom: 12px; }
+  .inner-tab { padding: 8px 16px; font-size: 12px; font-weight: 500; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; }
+  .inner-tab:hover { color: #333; }
+  .inner-tab.active { color: #1976d2; border-bottom-color: #1976d2; font-weight: 600; }
+  .inner-tab .tab-cnt { background: #eee; color: #666; font-size: 10px; padding: 0 5px; border-radius: 8px; margin-left: 4px; }
+  .inner-tab.active .tab-cnt { background: #1976d2; color: #fff; }
+  .inner-tab-content { display: none; }
+  .inner-tab-content.active { display: block; }
+
+  /* 이력 테이블 */
+  .history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .history-table th { padding: 7px 8px; text-align: left; font-size: 10px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  .history-table td { padding: 7px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table .h-empty { text-align: center; color: #bbb; padding: 20px 0; }
+
+  /* 상세 패널 하단 액션 */
+  .detail-footer { padding: 12px 16px; border-top: 2px solid #eee; display: flex; gap: 8px; justify-content: flex-end; background: #fafafa; }
+
+  /* ── Dev Note ── */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+  .api-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* ── 모달 ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 10px; padding: 24px; width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .modal.modal-lg { width: 540px; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-title .close-btn { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-title .close-btn:hover { color: #333; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-row.col-1 { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; width: 100%; background: #fff; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #1976d2; }
+  .form-group input[disabled] { background: #f5f5f5; color: #888; }
+  .form-group textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+  .form-group .check-row { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+  .form-group .check-row input[type="checkbox"] { width: auto; }
+
+  /* 파일 업로드 영역 */
+  .upload-area { border: 2px dashed #e0e0e0; border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: border-color .15s; background: #fafafa; }
+  .upload-area:hover { border-color: #1976d2; background: #f0f7ff; }
+  .upload-area .ua-icon { font-size: 28px; color: #bbb; margin-bottom: 6px; }
+  .upload-area .ua-text { font-size: 12px; font-weight: 600; color: #666; }
+  .upload-area .ua-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; }
+
+  /* 섹션 구분 */
+  .form-section-title { font-size: 12px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #f0f0f0; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 기준정보설정</div>
+      <h1>설비관리</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-add" onclick="openModal('modalEquipment')">+ 설비 등록</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 검색 영역 -->
+  <div class="search-area">
+    <div class="search-area-header" onclick="toggleSearch()">
+      <div class="sh-label">
+        <span class="search-icon">&#128269;</span> 검색 영역
+      </div>
+      <span class="sh-toggle" id="searchToggleIcon">&#8743;</span>
+    </div>
+    <div class="search-area-body" id="searchBody">
+      <div class="search-grid">
+        <div class="search-field">
+          <label>설비 코드</label>
+          <div class="search-input-wrap">
+            <span class="si-icon">&#128269;</span>
+            <input type="text" placeholder="설비 코드..." />
+          </div>
+        </div>
+        <div class="search-field">
+          <label>설비 이름</label>
+          <div class="search-input-wrap">
+            <span class="si-icon">&#128269;</span>
+            <input type="text" placeholder="설비 이름..." />
+          </div>
+        </div>
+        <div class="search-field">
+          <label>설비 유형</label>
+          <div class="search-input-wrap">
+            <span class="si-icon">&#128269;</span>
+            <input type="text" placeholder="설비 유형..." />
+          </div>
+        </div>
+        <div class="search-field">
+          <label>제조사</label>
+          <div class="search-input-wrap">
+            <span class="si-icon">&#128269;</span>
+            <input type="text" placeholder="제조사..." />
+          </div>
+        </div>
+        <div class="search-field">
+          <label>설치장소</label>
+          <div class="search-input-wrap">
+            <span class="si-icon">&#128269;</span>
+            <input type="text" placeholder="설치장소..." />
+          </div>
+        </div>
+      </div>
+      <div class="search-actions">
+        <button class="icon-btn" title="초기화">&#8635;</button>
+        <button class="icon-btn primary" title="검색">&#128269;</button>
+        <button class="icon-btn" title="새로고침" style="font-size:12px;">&#8635;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split Layout -->
+  <div class="split-layout">
+
+    <!-- 좌: 목록 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>설비 목록</h3>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="result-count">10건</span>
+          <div class="header-actions">
+            <button class="btn btn-sm" title="엑셀 다운로드">&#8595; 엑셀</button>
+            <button class="btn btn-sm btn-add" onclick="openModal('modalEquipment')">+ 등록</button>
+          </div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="checkbox-col"><input type="checkbox" /></th>
+            <th>설비 코드</th>
+            <th>설비 이름</th>
+            <th>설비 유형</th>
+            <th>제조사</th>
+            <th>모델명</th>
+            <th>설치장소</th>
+            <th>사용 여부</th>
+            <th>가동 여부</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="selected" onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" checked /></td>
+            <td>EQ-0001</td>
+            <td>혼합기 (고속)</td>
+            <td><span class="eq-type-badge mix">혼합/교반기</span></td>
+            <td>(주)한국기계</td>
+            <td>HM-500K</td>
+            <td>4층 혼합실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0002</td>
+            <td>포장기 (세로형)</td>
+            <td><span class="eq-type-badge pack">자동포장기</span></td>
+            <td>삼화기계</td>
+            <td>SV-100A</td>
+            <td>포장실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0003</td>
+            <td>전자계량기</td>
+            <td><span class="eq-type-badge weigh">계량설비</span></td>
+            <td>CAS Korea</td>
+            <td>NCI-3015</td>
+            <td>계량실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0004</td>
+            <td>스팀가열기</td>
+            <td><span class="eq-type-badge heat">가열/살균기</span></td>
+            <td>리빙테크</td>
+            <td>LSH-200</td>
+            <td>가공실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0005</td>
+            <td>업소용 냉장고</td>
+            <td><span class="eq-type-badge cool">냉장/냉동기</span></td>
+            <td>삼성전자</td>
+            <td>RM-25G</td>
+            <td>원자재 보관실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0006</td>
+            <td>병입충전기</td>
+            <td><span class="eq-type-badge fill">충전/주입기</span></td>
+            <td>에이씨에스</td>
+            <td>ACS-50</td>
+            <td>충전실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-off">미가동</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0007</td>
+            <td>금속검출기</td>
+            <td><span class="eq-type-badge inspect">검사/검출기</span></td>
+            <td>이시다코리아</td>
+            <td>IX-GA-2475</td>
+            <td>출하검사실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0008</td>
+            <td>스팀보일러</td>
+            <td><span class="eq-type-badge util">보일러/증기</span></td>
+            <td>경동나비엔</td>
+            <td>KD-500</td>
+            <td>기계실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0009</td>
+            <td>X-ray 이물검사기</td>
+            <td><span class="eq-type-badge inspect">검사/검출기</span></td>
+            <td>안리쓰산업</td>
+            <td>KD8450</td>
+            <td>포장실</td>
+            <td><span class="status-badge use-on">사용중</span></td>
+            <td><span class="status-badge run-on">가동중</span></td>
+          </tr>
+          <tr onclick="selectRow(this)">
+            <td class="checkbox-col"><input type="checkbox" /></td>
+            <td>EQ-0010</td>
+            <td>에어컴프레서</td>
+            <td><span class="eq-type-badge util">압축기</span></td>
+            <td>한국콤프레샤</td>
+            <td>KA-75</td>
+            <td>기계실</td>
+            <td><span class="status-badge use-off">미사용</span></td>
+            <td><span class="status-badge run-off">미가동</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 페이지네이션 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;font-size:11px;color:#888;border-top:1px solid #f0f0f0;">
+        <span>1 to 10 of 10</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn btn-sm" disabled>&laquo;</button>
+          <button class="btn btn-sm" disabled>&lsaquo;</button>
+          <span style="font-size:12px;padding:0 8px;">Page 1 of 1</span>
+          <button class="btn btn-sm" disabled>&rsaquo;</button>
+          <button class="btn btn-sm" disabled>&raquo;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우: 상세 패널 -->
+    <div class="detail-panel">
+
+      <!-- 헤더 -->
+      <div class="detail-panel-header">
+        <div style="flex:1;">
+          <div class="dp-code">EQ-0001</div>
+          <div class="dp-title">혼합기 (고속)</div>
+          <div class="dp-meta">
+            <span class="status-badge normal">정상</span>
+            <span class="status-badge use-on">사용중</span>
+            <span class="status-badge run-on">가동중</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기본 정보 -->
+      <div class="detail-section">
+        <h4>설비 기본 정보</h4>
+        <!-- 설비 사진 -->
+        <div class="eq-photo">
+          <span class="ph-icon">&#128247;</span>
+          <span>No Image</span>
+        </div>
+        <!-- 정보 그리드 -->
+        <div class="info-grid">
+          <span class="lbl">설비 코드</span><span class="val">EQ-0001</span>
+          <span class="lbl">설비 이름</span><span class="val">혼합기 (고속)</span>
+          <span class="lbl">설비 유형</span><span class="val"><span class="eq-type-badge mix">혼합/교반기</span></span>
+          <span class="lbl">제조사</span><span class="val">(주)한국기계</span>
+          <span class="lbl">모델명</span><span class="val">HM-500K</span>
+          <span class="lbl">규격</span><span class="val">500L / 7.5kW</span>
+          <span class="lbl">전압</span><span class="val">AC 380V 3상</span>
+          <span class="lbl">구매 일자</span><span class="val">2023-03-15</span>
+          <span class="lbl">구매 가격</span><span class="val">12,500,000원</span>
+          <span class="lbl">용도</span><span class="val">원료 혼합 및 교반</span>
+          <span class="lbl">설치장소</span><span class="val">4층 혼합실</span>
+        </div>
+      </div>
+
+      <!-- 이력 탭 -->
+      <div class="detail-section">
+        <h4 style="margin-bottom:0;">
+          이력
+          <button class="btn btn-sm btn-add" style="font-size:11px;" id="addHistoryBtn" onclick="openFaultModal()">+ 고장 등록</button>
+        </h4>
+        <div class="inner-tabs" style="margin-top:10px;">
+          <div class="inner-tab active" onclick="switchInnerTab('tab-fault', this)">
+            고장 내역 <span class="tab-cnt" id="faultCnt">2</span>
+          </div>
+          <div class="inner-tab" onclick="switchInnerTab('tab-parts', this)">
+            부품 교체 내역 <span class="tab-cnt" id="partsCnt">3</span>
+          </div>
+        </div>
+
+        <!-- 고장 내역 탭 -->
+        <div class="inner-tab-content active" id="tab-fault">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>고장 일자</th>
+                <th>고장 유형</th>
+                <th>고장 설명</th>
+                <th>수리 일자</th>
+                <th>수리 비용</th>
+                <th>수리자</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-03-10</td>
+                <td>전기 계통</td>
+                <td style="max-width:80px;overflow:hidden;text-overflow:ellipsis;">모터 과부하 트립</td>
+                <td>2026-03-11</td>
+                <td class="amount">180,000</td>
+                <td>김기사</td>
+              </tr>
+              <tr>
+                <td>2025-11-22</td>
+                <td>기계 마모</td>
+                <td style="max-width:80px;overflow:hidden;text-overflow:ellipsis;">교반 날개 마모</td>
+                <td>2025-11-23</td>
+                <td class="amount">450,000</td>
+                <td>이기사</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 부품 교체 내역 탭 -->
+        <div class="inner-tab-content" id="tab-parts">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>교체 일자</th>
+                <th>부품 이름</th>
+                <th>부품 코드</th>
+                <th>수량</th>
+                <th>단가</th>
+                <th>총 가격</th>
+                <th>작업자</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-03-11</td>
+                <td>오버로드 릴레이</td>
+                <td>PT-OL-001</td>
+                <td class="amount">1</td>
+                <td class="amount">85,000</td>
+                <td class="amount">85,000</td>
+                <td>김기사</td>
+              </tr>
+              <tr>
+                <td>2025-11-23</td>
+                <td>교반 날개 세트</td>
+                <td>PT-BD-003</td>
+                <td class="amount">1</td>
+                <td class="amount">320,000</td>
+                <td class="amount">320,000</td>
+                <td>이기사</td>
+              </tr>
+              <tr>
+                <td>2025-06-14</td>
+                <td>베어링 (상부)</td>
+                <td>PT-BR-007</td>
+                <td class="amount">2</td>
+                <td class="amount">42,000</td>
+                <td class="amount">84,000</td>
+                <td>박기사</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 하단 액션 -->
+      <div class="detail-footer">
+        <button class="btn btn-sm btn-add" onclick="openModal('modalParts')">+ 부품 교체 등록</button>
+        <button class="btn btn-sm">&#9998; 수정</button>
+        <button class="btn btn-sm btn-danger">&#128465; 삭제</button>
+      </div>
+
+    </div>
+  </div><!-- /split-layout -->
+
+
+  <!-- ===== 모달 1: 설비 등록 ===== -->
+  <div class="modal-overlay hidden" id="modalEquipment">
+    <div class="modal modal-lg">
+      <div class="modal-title">
+        설비 등록
+        <button class="close-btn" onclick="closeModal('modalEquipment')">&#215;</button>
+      </div>
+
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>설비 코드</label>
+          <input type="text" value="" placeholder="자동 채번" disabled />
+          <span style="font-size:11px;color:#1976d2;">&#9432; 저장 시 자동으로 부여됩니다 (EQ-XXXX)</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>설비 이름 <span class="req">*</span></label>
+          <input type="text" placeholder="설비이름 입력" />
+        </div>
+        <div class="form-group">
+          <label>설비 유형 <span class="req">*</span></label>
+          <select>
+            <option value="">유형 선택...</option>
+            <option>혼합/교반기</option>
+            <option>자동포장기</option>
+            <option>계량설비</option>
+            <option>가열/살균기</option>
+            <option>냉장/냉동기</option>
+            <option>충전/주입기</option>
+            <option>검사/검출기</option>
+            <option>보일러/증기</option>
+            <option>압축기</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>제조사</label>
+          <input type="text" placeholder="제조사명" />
+        </div>
+        <div class="form-group">
+          <label>모델명</label>
+          <input type="text" placeholder="모델명" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>규격</label>
+          <input type="text" placeholder="크기/용량 등" />
+        </div>
+        <div class="form-group">
+          <label>전압</label>
+          <input type="text" placeholder="AC 220V, AC 380V 등" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>구매 일자</label>
+          <input type="date" value="2026-04-27" />
+        </div>
+        <div class="form-group">
+          <label>구매 가격</label>
+          <input type="number" placeholder="0" min="0" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>용도</label>
+          <input type="text" placeholder="설비 용도" />
+        </div>
+        <div class="form-group">
+          <label>설치장소</label>
+          <input type="text" placeholder="설치 장소" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>사용 여부</label>
+          <div class="check-row"><input type="checkbox" id="useChk" checked /><label for="useChk">예</label></div>
+        </div>
+        <div class="form-group">
+          <label>가동 여부</label>
+          <div class="check-row"><input type="checkbox" id="runChk" checked /><label for="runChk">예</label></div>
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>설비 사진</label>
+          <div class="upload-area">
+            <div class="ua-icon">&#8679;</div>
+            <div class="ua-text">클릭하거나 파일을 드래그하여 업로드</div>
+            <div class="ua-sub">JPG, PNG, PDF · 최대 10MB</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modalEquipment')">취소</button>
+        <button class="btn btn-add" onclick="closeModal('modalEquipment')">등록</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 모달 2: 고장 등록 ===== -->
+  <div class="modal-overlay hidden" id="modalFault">
+    <div class="modal modal-lg">
+      <div class="modal-title">
+        고장 등록
+        <button class="close-btn" onclick="closeModal('modalFault')">&#215;</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>고장 일자 <span class="req">*</span></label>
+          <input type="date" value="2026-04-27" />
+        </div>
+        <div class="form-group">
+          <label>고장 유형 <span class="req">*</span></label>
+          <select>
+            <option value="">유형 선택...</option>
+            <option>전기 계통</option>
+            <option>기계 마모</option>
+            <option>제어 오류</option>
+            <option>누수/누유</option>
+            <option>진동/소음</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>고장 설명 <span class="req">*</span></label>
+          <textarea placeholder="고장 내용을 입력하세요"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section-title">수리 내역</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>수리 일자 <span class="req">*</span></label>
+          <input type="date" value="2026-04-27" />
+        </div>
+        <div class="form-group">
+          <label>수리 비용 <span class="req">*</span></label>
+          <input type="number" placeholder="0" min="0" />
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>수리 설명 <span class="req">*</span></label>
+          <textarea placeholder="수리 내용을 입력하세요"></textarea>
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>수리자 <span class="req">*</span></label>
+          <input type="text" placeholder="수리자 이름" />
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>비고</label>
+          <textarea placeholder="추가 메모 (선택)" style="min-height:50px;"></textarea>
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>첨부파일</label>
+          <div class="upload-area">
+            <div class="ua-icon">&#8679;</div>
+            <div class="ua-text">Upload File</div>
+            <div class="ua-sub">Drag or drop or click to upload</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modalFault')">취소</button>
+        <button class="btn btn-add" onclick="closeModal('modalFault')">등록</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 모달 3: 부품 교체 등록 ===== -->
+  <div class="modal-overlay hidden" id="modalParts">
+    <div class="modal">
+      <div class="modal-title">
+        부품 교체 등록
+        <button class="close-btn" onclick="closeModal('modalParts')">&#215;</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>부품 교체 일자 <span class="req">*</span></label>
+          <input type="date" value="2026-04-27" />
+        </div>
+        <div class="form-group">
+          <label>부품 이름 <span class="req">*</span></label>
+          <input type="text" placeholder="부품 이름" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>부품 코드 <span class="req">*</span></label>
+          <input type="text" placeholder="부품 코드" />
+        </div>
+        <div class="form-group">
+          <label>수량 <span class="req">*</span></label>
+          <input type="number" id="partsQty" placeholder="0" min="1" oninput="calcTotal()" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>단가 <span class="req">*</span></label>
+          <input type="number" id="partsPrice" placeholder="0" min="0" oninput="calcTotal()" />
+        </div>
+        <div class="form-group">
+          <label>총 가격 <span class="req">*</span></label>
+          <input type="number" id="partsTotal" placeholder="0" disabled />
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>교체 이유 <span class="req">*</span></label>
+          <textarea placeholder="교체 이유를 입력하세요" style="min-height:60px;"></textarea>
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>작업자 <span class="req">*</span></label>
+          <input type="text" placeholder="작업자 이름" />
+        </div>
+      </div>
+      <div class="form-row col-1">
+        <div class="form-group">
+          <label>비고</label>
+          <textarea placeholder="추가 메모 (선택)" style="min-height:50px;"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('modalParts')">취소</button>
+        <button class="btn btn-add" onclick="closeModal('modalParts')">등록</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+/* ── 검색 영역 접기/펼치기 ── */
+function toggleSearch() {
+  var body  = document.getElementById('searchBody');
+  var icon  = document.getElementById('searchToggleIcon');
+  var open  = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  icon.classList.toggle('collapsed', open);
+}
+
+/* ── 목록 행 선택 ── */
+function selectRow(tr) {
+  document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('selected'));
+  tr.classList.add('selected');
+}
+
+/* ── 내부 탭 전환 (이력) ── */
+function switchInnerTab(tabId, el) {
+  document.querySelectorAll('.inner-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.inner-tab-content').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+
+  var addBtn = document.getElementById('addHistoryBtn');
+  if (tabId === 'tab-fault') {
+    addBtn.textContent = '+ 고장 등록';
+    addBtn.onclick = function() { openModal('modalFault'); };
+  } else {
+    addBtn.textContent = '+ 부품 교체 등록';
+    addBtn.onclick = function() { openModal('modalParts'); };
+  }
+}
+
+/* ── 모달 제어 ── */
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+function openFaultModal() {
+  openModal('modalFault');
+}
+
+/* ── 총 가격 자동 계산 ── */
+function calcTotal() {
+  var qty   = parseFloat(document.getElementById('partsQty').value)   || 0;
+  var price = parseFloat(document.getElementById('partsPrice').value) || 0;
+  document.getElementById('partsTotal').value = qty * price;
+}
+
+/* 모달 오버레이 클릭 시 닫기 */
+document.querySelectorAll('.modal-overlay').forEach(function(el) {
+  el.addEventListener('click', function(e) {
+    if (e.target === el) el.classList.add('hidden');
+  });
+});
+</script>
+</body>
+</html>

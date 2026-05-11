@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[아카이브] 발주 메일 수신 현황 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: all .15s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card.s1 { border-top: 3px solid #333; }
+  .summary-card.s2 { border-top: 3px solid #9e9e9e; }
+  .summary-card.s3 { border-top: 3px solid #1565c0; }
+  .summary-card.s4 { border-top: 3px solid #e65100; }
+  .summary-card.s5 { border-top: 3px solid #4caf50; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr:hover td { background: #f8f9ff; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+
+  .email-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .email-badge.not-sent { background: #f5f5f5; color: #999; }
+  .email-badge.sent { background: #e3f2fd; color: #1565c0; }
+  .email-badge.opened { background: #fff3e0; color: #e65100; }
+  .email-badge.confirmed { background: #e8f5e9; color: #2e7d32; }
+  .email-badge.draft { background: #f5f5f5; color: #bbb; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* 재발송 모달 */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 10px; width: 560px; max-width: 95vw; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; background: #fafafa; }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; background: #fafafa; }
+
+  .mail-timeline { border-left: 2px solid #e0e0e0; margin-left: 6px; padding-left: 12px; margin-top: 8px; }
+  .mail-timeline-item { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 11px; color: #555; position: relative; }
+  .mail-timeline-item::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ccc; position: absolute; left: -17px; top: 7px; }
+  .mail-timeline-item.done::before { background: #2e7d32; }
+  .mail-timeline-item.opened-dot::before { background: #e65100; }
+  .mail-timeline-item.sent-dot::before { background: #1565c0; }
+  .mail-timeline-item .mt-time { color: #999; min-width: 95px; }
+
+  .po-link { color: #1565c0; text-decoration: none; font-weight: 600; }
+  .po-link:hover { text-decoration: underline; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.ordered { background: #e3f2fd; color: #1565c0; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.partial { background: #fff3e0; color: #e65100; }
+  .status-badge.draft { background: #f5f5f5; color: #666; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 아카이브 배너 -->
+  <div style="background:#f5f5f5; border:2px solid #bdbdbd; border-radius:8px; padding:14px 20px; margin-bottom:20px; display:flex; align-items:center; gap:14px;">
+    <span style="font-size:28px; flex-shrink:0;">&#128230;</span>
+    <div>
+      <div style="font-size:14px; font-weight:700; color:#616161;">&#128683; 아카이브 화면 &mdash; 비활성화됨</div>
+      <div style="font-size:12px; color:#9e9e9e; margin-top:3px; line-height:1.6;">
+        이 화면은 <strong style="color:#757575;">2026-04-25</strong> 기준으로 아카이브 처리되었습니다.
+        메일 발송 기능 미사용 결정에 따라 더 이상 운영 메뉴에서 접근하지 않습니다.
+        화면 및 내용은 참조용으로만 보존됩니다.
+      </div>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 구매관리</div>
+      <h1>발주 메일 수신 현황</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a href="purchase-order.html" class="btn" style="color:#555;">&larr; 발주관리로</a>
+    </div>
+  </div>
+
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 목업 데이터입니다. 발주완료 이상 상태 발주서에 대한 메일 발송/열람/확인 이력을 조회하는 화면입니다.
+    공급업체는 이메일 내 <strong>[발주내용확인]</strong> 버튼을 클릭해야 발주 내용을 확인할 수 있으며, 이후 수락 완료 버튼으로 확인을 전달합니다.
+  </div>
+
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 발주 메일 수신 현황
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>발주 완료 이상 상태의 발주서에 대한 확인 메일 발송 현황을 일괄 조회.<br>
+          미발송/발송됨/열람됨/확인됨 상태 필터링. 재발송 및 수신 이력 확인.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/purchase/mail-status</code><br>
+          메일 상태: NOT_SENT → SENT → OPENED → CONFIRMED<br>
+          DRAFT 상태 발주는 발송 불가 (표시는 하되 재발송 버튼 비활성)<br>
+          열람: Tracking Pixel(<code>1×1 GIF</code>) 요청 시 자동 기록<br>
+          확인: 공급업체 [발주내용확인] 클릭 → [수락완료] 클릭 시 기록</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#1565c0;"></span> <span>메일 발송은 ORDERED(발주완료) 이상 상태에서만 가능 (DRAFT 불가)</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>재발송 시 이전 토큰 무효화, 새 토큰 발급 (열람/확인 상태 초기화)</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>확인 토큰 유효기간 7일. 만료 후 접근 시 "만료된 링크" 안내</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>공급업체는 메일 내 [발주내용확인] 버튼 클릭 후 내용 확인 → [발주 수락 완료] 클릭으로 확인 전달</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>CONFIRMED 상태에서도 재발송 가능 (재확인 요청 시)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>요약 카드 클릭 → 해당 메일 상태 필터 자동 적용</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>재발송 버튼: DRAFT 상태는 disabled, 나머지는 활성</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>재발송 모달에서 수신 이메일 수정 가능 (MDM 거래처 이메일 기본값)</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>토큰 만료 여부(<code>is_token_expired</code>) 확인 → 만료 시 "만료" 배지 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>발주번호 클릭 → <code>purchase-order.html</code>으로 이동 (해당 발주 선택 상태)</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>메일 현황 목록 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/purchase/purchase-orders/email-status-list/</code></td><td>전체 발주의 메일 상태 일괄 조회. status, email_status, supplier, 기간 필터</td></tr>
+            <tr><td>메일 재발송 <span class="api-dummy-note">DUMMY</span></td><td><span class="method post">POST</span></td><td><code>/api/purchase/purchase-orders/{id}/send-email/</code></td><td>확인 메일 발송/재발송. Body: recipient_email, subject</td></tr>
+            <tr><td>메일 상태 상세 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/purchase/purchase-orders/{id}/email-status/</code></td><td>발주 단건 메일 상태 상세 (발송/열람/확인 타임스탬프)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 응답 필드 &rarr; 화면 매핑 &nbsp;<code>GET /api/purchase/purchase-orders/email-status-list/</code> &nbsp;<span class="api-dummy-note">DUMMY</span></h5>
+        <p style="margin-bottom:8px;color:#888;">발주별 메일 현황 목록. 각 항목은 발주 기본 정보 + 메일 상태 정보를 포함.</p>
+        <table class="api-table">
+          <thead><tr><th>화면 라벨</th><th>응답 필드</th><th>타입</th><th>용도</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 발주 기본정보</td></tr>
+            <tr><td>발주번호</td><td><code>code</code></td><td>string</td><td>발주관리 화면 링크용</td></tr>
+            <tr><td>매입처</td><td><code>supplier_name</code></td><td>string</td><td></td></tr>
+            <tr><td>총금액</td><td><code>total_amount</code></td><td>decimal</td><td>우측 정렬, 숫자 포맷</td></tr>
+            <tr><td>발주일</td><td><code>created_at</code></td><td>date</td><td></td></tr>
+            <tr><td>발주 상태</td><td><code>status</code> / <code>status_label</code></td><td>string</td><td>DRAFT 시 재발송 버튼 비활성</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 메일 상태</td></tr>
+            <tr><td>메일 상태 배지</td><td><code>email_status</code></td><td>string</td><td>NOT_SENT/SENT/OPENED/CONFIRMED → 배지 색상 분기</td></tr>
+            <tr><td>발송 일시</td><td><code>sent_at</code></td><td>datetime?</td><td>null이면 "—" 표시</td></tr>
+            <tr><td>열람 일시</td><td><code>opened_at</code></td><td>datetime?</td><td>Tracking Pixel 감지 시각</td></tr>
+            <tr><td>확인 일시</td><td><code>confirmed_at</code></td><td>datetime?</td><td>공급업체 수락완료 클릭 시각</td></tr>
+            <tr><td>수신처 이메일</td><td><code>recipient_email</code></td><td>string?</td><td>재발송 모달 기본값으로 사용</td></tr>
+            <tr><td>토큰 만료</td><td><code>is_token_expired</code></td><td>bool</td><td>true면 토큰만료 배지 추가 표시</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card s1 active" onclick="filterEmail('all')">
+      <div class="label">전체 발주</div>
+      <div class="value">18</div>
+    </div>
+    <div class="summary-card s2" onclick="filterEmail('not-sent')">
+      <div class="label">미발송</div>
+      <div class="value" style="color:#999;">4</div>
+    </div>
+    <div class="summary-card s3" onclick="filterEmail('sent')">
+      <div class="label">발송됨</div>
+      <div class="value" style="color:#1565c0;">2</div>
+    </div>
+    <div class="summary-card s4" onclick="filterEmail('opened')">
+      <div class="label">열람됨</div>
+      <div class="value" style="color:#e65100;">1</div>
+    </div>
+    <div class="summary-card s5" onclick="filterEmail('confirmed')">
+      <div class="label">확인됨</div>
+      <div class="value" style="color:#2e7d32;">11</div>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">매입처</span>
+    <select>
+      <option>전체</option>
+      <option>AA원료</option>
+      <option>BB포장</option>
+      <option>CC상사</option>
+      <option>DD식자재</option>
+    </select>
+    <span class="filter-label">메일 상태</span>
+    <select>
+      <option>전체</option>
+      <option>미발송</option>
+      <option>발송됨</option>
+      <option>열람됨</option>
+      <option>확인됨</option>
+    </select>
+    <span class="filter-label">발주일</span>
+    <input type="date" value="2026-02-01">
+    <span>~</span>
+    <input type="date" value="2026-04-17">
+    <div class="spacer"></div>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- 목록 테이블 -->
+  <div class="table-section">
+    <div class="table-header">
+      <h3>발주 메일 수신 현황</h3>
+      <span class="result-count">18건 조회됨</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>발주번호</th>
+            <th>매입처</th>
+            <th class="amount">총금액</th>
+            <th>발주일</th>
+            <th>발주 상태</th>
+            <th>수신처 이메일</th>
+            <th>발송 일시</th>
+            <th>열람 일시</th>
+            <th>확인 일시</th>
+            <th>메일 상태</th>
+            <th class="center">재발송</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0001</a></td>
+            <td>AA원료</td>
+            <td class="amount">8,500,000</td>
+            <td>2026-02-05</td>
+            <td><span class="status-badge partial">부분입고</span></td>
+            <td style="font-size:12px;color:#555;">purchase@aaingredients.co.kr</td>
+            <td style="font-size:12px;">2026-02-15 09:41</td>
+            <td style="font-size:12px;">2026-02-15 10:03</td>
+            <td style="font-size:12px;">2026-02-15 10:08</td>
+            <td><span class="email-badge confirmed">&#10003; 확인됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0001','AA원료','purchase@aaingredients.co.kr')">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0002</a></td>
+            <td>BB포장</td>
+            <td class="amount">3,200,000</td>
+            <td>2026-02-07</td>
+            <td><span class="status-badge ordered">발주완료</span></td>
+            <td style="font-size:12px;color:#555;">order@bbpackaging.com</td>
+            <td style="font-size:12px;">2026-02-16 14:30</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td><span class="email-badge sent">&#9993; 발송됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0002','BB포장','order@bbpackaging.com')">재발송</button></td>
+          </tr>
+          <tr style="opacity:0.6;">
+            <td><a href="purchase-order.html" class="po-link" style="color:#999;">PO-0003</a></td>
+            <td>CC상사</td>
+            <td class="amount">1,500,000</td>
+            <td>2026-02-08</td>
+            <td><span class="status-badge draft">작성중</span></td>
+            <td style="font-size:12px;color:#bbb;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td><span class="email-badge draft">발송불가</span></td>
+            <td class="center"><button class="btn btn-sm" disabled style="color:#ccc;cursor:not-allowed;">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0004</a></td>
+            <td>AA원료</td>
+            <td class="amount">12,000,000</td>
+            <td>2026-02-03</td>
+            <td><span class="status-badge completed">입고완료</span></td>
+            <td style="font-size:12px;color:#555;">purchase@aaingredients.co.kr</td>
+            <td style="font-size:12px;">2026-02-05 11:20</td>
+            <td style="font-size:12px;">2026-02-05 11:35</td>
+            <td style="font-size:12px;">2026-02-05 11:42</td>
+            <td><span class="email-badge confirmed">&#10003; 확인됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0004','AA원료','purchase@aaingredients.co.kr')">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0005</a></td>
+            <td>AA원료</td>
+            <td class="amount">6,300,000</td>
+            <td>2026-01-27</td>
+            <td><span class="status-badge completed">입고완료</span></td>
+            <td style="font-size:12px;color:#555;">purchase@aaingredients.co.kr</td>
+            <td style="font-size:12px;">2026-01-28 09:00</td>
+            <td style="font-size:12px;">2026-01-28 09:15</td>
+            <td style="font-size:12px;">2026-01-28 09:22</td>
+            <td><span class="email-badge confirmed">&#10003; 확인됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0005','AA원료','purchase@aaingredients.co.kr')">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0006</a></td>
+            <td>BB포장</td>
+            <td class="amount">1,800,000</td>
+            <td>2026-02-15</td>
+            <td><span class="status-badge ordered">발주완료</span></td>
+            <td style="font-size:12px;color:#555;">order@bbpackaging.com</td>
+            <td style="font-size:12px;">2026-02-20 10:00</td>
+            <td style="font-size:12px;">2026-02-20 10:45</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td>
+              <span class="email-badge opened">&#128065; 열람됨</span>
+              <div style="font-size:10px;color:#e65100;margin-top:2px;">미확인 &middot; 토큰만료</div>
+            </td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0006','BB포장','order@bbpackaging.com')" style="background:#fff3e0;color:#e65100;border-color:#ffe0b2;">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0007</a></td>
+            <td>CC상사</td>
+            <td class="amount">4,200,000</td>
+            <td>2026-02-13</td>
+            <td><span class="status-badge partial">부분입고</span></td>
+            <td style="font-size:12px;color:#555;">sales@cccompany.co.kr</td>
+            <td style="font-size:12px;">2026-02-17 09:30</td>
+            <td style="font-size:12px;">2026-02-17 09:40</td>
+            <td style="font-size:12px;">2026-02-17 09:55</td>
+            <td><span class="email-badge confirmed">&#10003; 확인됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0007','CC상사','sales@cccompany.co.kr')">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0008</a></td>
+            <td>DD식자재</td>
+            <td class="amount">9,800,000</td>
+            <td>2026-02-20</td>
+            <td><span class="status-badge ordered">발주완료</span></td>
+            <td style="font-size:12px;color:#bbb;">— (이메일 미등록)</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td><span class="email-badge not-sent">— 미발송</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0008','DD식자재','')">발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0009</a></td>
+            <td>AA원료</td>
+            <td class="amount">7,400,000</td>
+            <td>2026-03-02</td>
+            <td><span class="status-badge completed">입고완료</span></td>
+            <td style="font-size:12px;color:#555;">purchase@aaingredients.co.kr</td>
+            <td style="font-size:12px;">2026-03-03 10:15</td>
+            <td style="font-size:12px;">2026-03-03 10:28</td>
+            <td style="font-size:12px;">2026-03-03 10:35</td>
+            <td><span class="email-badge confirmed">&#10003; 확인됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0009','AA원료','purchase@aaingredients.co.kr')">재발송</button></td>
+          </tr>
+          <tr>
+            <td><a href="purchase-order.html" class="po-link">PO-0010</a></td>
+            <td>EE농산</td>
+            <td class="amount">3,600,000</td>
+            <td>2026-03-10</td>
+            <td><span class="status-badge ordered">발주완료</span></td>
+            <td style="font-size:12px;color:#555;">buy@eefarm.co.kr</td>
+            <td style="font-size:12px;">2026-03-11 08:50</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td style="font-size:12px;color:#999;">—</td>
+            <td><span class="email-badge sent">&#9993; 발송됨</span></td>
+            <td class="center"><button class="btn btn-sm" onclick="showResendModal('PO-0010','EE농산','buy@eefarm.co.kr')">재발송</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:10px 16px;font-size:12px;color:#888;border-top:1px solid #f0f0f0;">
+      열람됨(토큰만료) 건은 재발송 버튼이 주황색으로 표시됩니다. 재발송 시 이전 확인 링크가 무효화됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- 재발송 모달 -->
+<div class="modal-overlay hidden" id="resendModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3>&#9993; 발주 확인 메일 재발송</h3>
+        <div style="font-size:11px;color:#888;margin-top:2px;" id="resendModalSub"></div>
+      </div>
+      <button class="modal-close" onclick="hideModal('resendModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:80px 1fr;gap:8px 12px;align-items:center;font-size:12px;margin-bottom:16px;">
+        <label style="color:#888;font-weight:500;">수신처</label>
+        <input type="email" id="resendEmail" style="padding:7px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;" placeholder="공급업체 이메일">
+        <label style="color:#888;font-weight:500;">제목</label>
+        <input type="text" id="resendSubject" style="padding:7px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;">
+      </div>
+
+      <!-- 발송 이력 -->
+      <div style="font-size:11px;font-weight:600;color:#888;margin-bottom:6px;">이전 발송 이력</div>
+      <div class="mail-timeline">
+        <div class="mail-timeline-item sent-dot">
+          <span class="mt-time">2026-02-15 09:41</span>
+          <span>메일 발송됨</span>
+        </div>
+        <div class="mail-timeline-item opened-dot">
+          <span class="mt-time">2026-02-15 10:03</span>
+          <span>메일 열람됨 (Tracking Pixel 감지)</span>
+        </div>
+        <div class="mail-timeline-item done">
+          <span class="mt-time">2026-02-15 10:08</span>
+          <span>공급업체 수락 완료</span>
+        </div>
+      </div>
+
+      <div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:4px;padding:8px 12px;font-size:11px;color:#e65100;margin-top:14px;">
+        &#9888; 재발송 시 이전 확인 링크가 무효화됩니다. 공급업체에 기존 링크를 사용하지 말도록 안내하세요.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('resendModal')">취소</button>
+      <button class="btn btn-primary" onclick="doResend()">&#9993; 재발송</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function showResendModal(code, supplier, email) {
+  document.getElementById('resendModalSub').textContent = code + ' · ' + supplier;
+  document.getElementById('resendEmail').value = email;
+  document.getElementById('resendSubject').value = '[발주확인요청] ' + code + ' 발주 품목 확인 요청';
+  showModal('resendModal');
+}
+
+function doResend() {
+  const email = document.getElementById('resendEmail').value.trim();
+  if (!email) { alert('수신처 이메일을 입력하세요.'); return; }
+  hideModal('resendModal');
+  alert('[목업] 발주 확인 메일이 재발송되었습니다.\n수신처: ' + email + '\n\n실제 구현 시 POST /api/purchase/purchase-orders/{id}/send-email/ 호출');
+}
+
+function filterEmail(status) {
+  document.querySelectorAll('.summary-card').forEach(c => c.classList.remove('active'));
+  event.target.closest('.summary-card').classList.add('active');
+}
+</script>
+</body>
+</html>

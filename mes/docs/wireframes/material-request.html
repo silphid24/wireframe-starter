@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자재의뢰서 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  /* ── Layout ── */
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* ── Wireframe Note ── */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* ── Buttons ── */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-info { background: #2196f3; color: #fff; border-color: #2196f3; }
+  .btn-info:hover { background: #1976d2; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #388e3c; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── Filter ── */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* ── Summary Cards ── */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: all .15s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 22px; font-weight: 700; }
+  .summary-card.s1 { border-top: 3px solid #333; }
+  .summary-card.s2 { border-top: 3px solid #ff9800; }
+  .summary-card.s3 { border-top: 3px solid #2196f3; }
+  .summary-card.s4 { border-top: 3px solid #4caf50; }
+  .summary-card.s5 { border-top: 3px solid #9c27b0; }
+
+  /* ── Split Layout ── */
+  .split-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; }
+
+  /* ── Table ── */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .checkbox-col { width: 36px; text-align: center; }
+
+  .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+
+  /* ── Table Actions ── */
+  .table-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #eee; background: #fafafa; }
+  .table-actions .selected-info { font-size: 12px; color: #666; }
+  .table-actions .selected-info strong { color: #333; }
+
+  /* ── Status Badge ── */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.planned { background: #f5f5f5; color: #888; }
+  .status-badge.confirmed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.draft { background: #f5f5f5; color: #888; }
+  .status-badge.requested { background: #e3f2fd; color: #1565c0; }
+  .status-badge.approved { background: #ede7f6; color: #5e35b1; }
+  .status-badge.issued { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.rejected { background: #ffebee; color: #c62828; }
+  .status-badge.partial { background: #fff3e0; color: #e65100; }
+
+  /* ── Type Badge ── */
+  .type-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .type-badge.plan { background: #ede7f6; color: #5e35b1; }
+  .type-badge.item { background: #fff3e0; color: #e65100; }
+  .type-badge.order { background: #e0f2f1; color: #00695c; }
+
+  /* ── Detail Panel ── */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+  .detail-panel .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* ── BOM Material Table (inside detail/modal) ── */
+  .bom-material-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .bom-material-table th { padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #f5f5f5; border: 1px solid #eee; white-space: nowrap; }
+  .bom-material-table td { padding: 8px 10px; border: 1px solid #eee; }
+  .bom-material-table .amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .bom-material-table select { padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; background: #fff; width: 100%; }
+  .bom-material-table tfoot td { background: #fafafa; font-weight: 600; }
+
+  /* ── Duplicate Warning ── */
+  .duplicate-warn { background: #ffebee; border: 1px solid #ffcdd2; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #c62828; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+  /* ── Request Doc (문서 형태) ── */
+  .request-doc { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .request-doc-header { background: #f8f9fa; padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .request-doc-header h4 { font-size: 15px; font-weight: 700; }
+  .request-doc-header .doc-meta { font-size: 11px; color: #888; text-align: right; line-height: 1.6; }
+  .request-doc-body { padding: 20px; }
+  .request-doc-body .info-row { display: grid; grid-template-columns: 90px 1fr 90px 1fr; gap: 8px; margin-bottom: 12px; font-size: 12px; }
+  .request-doc-body .info-row .lbl { color: #888; font-weight: 500; }
+  .request-doc-body .info-row .val { font-weight: 600; }
+  .request-doc-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .request-doc-table th { padding: 8px 10px; font-size: 11px; font-weight: 600; color: #666; background: #f5f5f5; border: 1px solid #eee; text-align: center; }
+  .request-doc-table td { padding: 8px 10px; font-size: 12px; border: 1px solid #eee; }
+  .request-doc-table .amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .request-doc-table tfoot td { background: #fafafa; font-weight: 600; }
+
+  /* ── Modal ── */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.sm { width: 560px; }
+  .modal.lg { width: 780px; }
+  .modal.xl { width: 960px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ── Form ── */
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group select, .form-group input, .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+
+  /* ── Link ── */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* ── Flow Note ── */
+  .flow-note { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; font-size: 12px; color: #1565c0; line-height: 1.7; }
+
+  /* ── Dev Note ── */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-header .toggle { margin-left: auto; font-size: 11px; opacity: .7; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-body.collapsed { display: none; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; color: #c62828; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #f3e5f5; border: 1px solid #e1bee7; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #6a1b9a; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .delete { background: #e53935; }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>자재의뢰서</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="showModal('createModal')">자재의뢰서 등록</button>
+    </div>
+  </div>
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header" onclick="document.getElementById('devNoteBody').classList.toggle('collapsed')">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 자재의뢰서
+      <span class="toggle">접기/펼치기</span>
+    </div>
+    <div class="dev-note-body" id="devNoteBody">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>작업지시가 내려간 항목에 대해 BOM 기준 소요량을 산출하여 자재팀에 자재를 요청하는 화면.<br>
+          자재의뢰서 등록만 진행 (작업지시 선택 &rarr; BOM 기반 소요자재 산출 &rarr; 출고/입고 창고 지정 &rarr; 자재 요청일 설정 &rarr; 의뢰 등록).<br>
+          조회는 별도 메뉴에서 처리하며, 이 화면에서는 등록 기능만 제공한다.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/production/material-requests</code><br>
+          상태: DRAFT(임시저장) &rarr; REQUESTED(의뢰) &rarr; APPROVED(승인) &rarr; ISSUED(출고완료)<br>
+          &emsp;&emsp;&emsp; REQUESTED &rarr; REJECTED(반려)<br>
+          &emsp;&emsp;&emsp; APPROVED &rarr; PARTIAL(부분출고) &rarr; ISSUED(출고완료)<br><br>
+          <strong>MaterialRequest</strong>: 의뢰서 헤더 (작업지시 1:1 매핑)<br>
+          <strong>MaterialRequestItem</strong>: 의뢰서 품목 행 (BOM 기반 소요자재 각 행)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong>작업지시 중복 등록 불가:</strong> 동일 작업지시에 대해 자재의뢰서가 이미 존재하면 등록 차단. 작업지시 선택 시 기존 의뢰 여부를 검증</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>BOM 기반 소요량 자동 산출:</strong> 작업지시 선택 시 해당 품목의 BOM 구조에서 소요자재와 수량을 자동 계산 (지시수량 &times; BOM 소요량 &times; (1 + loss%))</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span><strong>출고창고 기본값 = 자재창고:</strong> 각 자재 행의 출고창고는 기본 "자재창고"로 설정되며, 다른 창고로 변경 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span><strong>입고창고 기본값 = 생산창고:</strong> 각 자재 행의 입고창고는 기본 "생산창고"로 설정되며, 다른 창고로 변경 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span>의뢰 상태가 REQUESTED 이상이면 수정/삭제 불가 (승인 전 취소만 가능)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span><strong>작업지시 상태가 CONFIRMED(확정)인 건만 의뢰 대상</strong> — PLANNED(대기) 이하는 선택 불가, IN_PROGRESS 이상은 이미 자재투입 진행중이므로 목록에 표시하지 않음</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span> <span><strong>BOM 적용 범위: 하위 1단계만</strong> — 반제품(WIP) 작업지시는 별도로 독립 생성되므로, 자재의뢰서는 선택한 WO 품목의 BOM 직하위(1depth) 자재만 산출. 반제품 하위 재귀 전개 없음</span></div>
+        <div class="rule"><span class="dot" style="background:#8d6e63;"></span> <span><strong style="color:#5d4037;">[NEW] 현장창고 재고 자동 조회 (FEFO)</strong> — 작업지시 선택 시 해당 품목의 <strong>라우팅 → 공정별 자재 사용 창고(일반창고)</strong>를 확인 → MDM에서 그 일반창고에 연계된 <strong>현장창고</strong>(예: <code>현장창고(리빙동)</code>) 재고를 자동 조회. 잔량이 있으면 <strong>유통기한 임박 LOT부터 우선 차감</strong>. 의뢰수량 자동 계산 공식: <code>의뢰수량 = max(실소요량 - 현장창고 재고, 0)</code>. 현장창고 재고가 있는 행은 노란색 하이라이트. 의뢰수량은 사용자가 수정 가능.</span></div>
+        <div class="rule"><span class="dot" style="background:#8d6e63;"></span> <span><strong>현장창고 LOT 상세</strong>: "상세" 링크 클릭 → 해당 자재의 현장창고 LOT 목록 모달 (LOT번호, 잔량, 유효기한, 원본 WO). 자재의뢰 확정 시 FEFO 순서로 출고 LOT가 자동 매칭됨. 라우팅에 자재 사용 창고 미지정 시 현장창고 조회 생략.</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>작업지시 선택 시 서버에서 BOM 기반 소요자재 목록 + 소요량을 받아 자재 테이블 자동 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>작업지시 선택 단계에서 이미 의뢰된 작업지시는 "의뢰완료" 배지 표시 + 체크박스 비활성화</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>출고창고/입고창고 셀렉트박스는 MDM 창고 목록 API 연동. 기본값: 출고=자재창고, 입고=생산창고</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>자재 요청일 입력 필수 — 자재팀이 해당 날짜를 기준으로 준비 일정을 잡음</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>소요량 수동 수정 가능 (BOM 계산값 기본 표시, 사용자 오버라이드 허용)</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <div class="api-dummy-note">
+          <strong>더미 (새로 설계 필요)</strong> &mdash; 실제 API는 개발 시 정의 예정
+        </div>
+        <table class="api-table" style="margin-top:12px;">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>의뢰 가능 작업지시 목록</td><td><span class="method get">GET</span></td><td><code>/api/production/material-requests/available-work-orders</code></td><td><strong>CONFIRMED(확정) 상태만</strong> 반환. 이미 의뢰된 건은 <code>has_request: true</code> 플래그 포함. PLANNED/IN_PROGRESS 상태는 반환하지 않음</td></tr>
+            <tr><td>BOM 기반 소요자재 산출</td><td><span class="method get">GET</span></td><td><code>/api/production/material-requests/bom-requirements/{work_order_id}</code></td><td>작업지시 품목의 BOM 기반 소요자재 + 소요량 계산 결과</td></tr>
+            <tr><td>창고 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/warehouses/</code></td><td>출고/입고 창고 셀렉트박스용 (MDM)</td></tr>
+            <tr><td>자재의뢰서 등록</td><td><span class="method post">POST</span></td><td><code>/api/production/material-requests/</code></td><td>work_order_id, <strong>request_date</strong>, items[] (material_id, quantity, from_warehouse_id, to_warehouse_id)</td></tr>
+            <tr><td>자재의뢰서 상세</td><td><span class="method get">GET</span></td><td><code>/api/production/material-requests/{id}</code></td><td>헤더 정보 + 자재 품목 목록 + 상태 이력</td></tr>
+            <tr><td>자재의뢰서 삭제</td><td><span class="method delete">DELETE</span></td><td><code>/api/production/material-requests/{id}</code></td><td>DRAFT 상태에서만 삭제 가능</td></tr>
+            <tr><td>자재의뢰 (상태 변경)</td><td><span class="method patch">PATCH</span></td><td><code>/api/production/material-requests/{id}/submit</code></td><td>DRAFT &rarr; REQUESTED 상태 전환</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section full">
+        <h5>상세 API 응답 &rarr; 화면 영역 매핑 &nbsp;<code>GET /api/production/material-requests/{id}</code></h5>
+        <table class="api-table">
+          <thead><tr><th>화면 영역</th><th>화면 라벨</th><th>응답 필드</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 의뢰서 헤더</td></tr>
+            <tr><td></td><td>의뢰번호</td><td><code>code</code></td><td>MR-YYYYMMDD-NNN 형식</td></tr>
+            <tr><td></td><td>상태 배지</td><td><code>status</code> / <code>status_label</code></td><td>DRAFT/REQUESTED/APPROVED/ISSUED/REJECTED/PARTIAL</td></tr>
+            <tr><td></td><td>자재 요청일</td><td><code>request_date</code></td><td>date, 자재팀 준비 요청 날짜 (등록 시 입력 필수)</td></tr>
+            <tr><td></td><td>의뢰일</td><td><code>requested_date</code></td><td>date, DRAFT 상태이면 <code>null</code></td></tr>
+            <tr><td></td><td>등록일</td><td><code>created_at</code></td><td>datetime</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 작업지시 정보</td></tr>
+            <tr><td></td><td>작업지시번호</td><td><code>work_order_code</code></td><td></td></tr>
+            <tr><td></td><td>품목명</td><td><code>item_name</code></td><td>작업지시 품목</td></tr>
+            <tr><td></td><td>품목코드</td><td><code>item_code</code></td><td></td></tr>
+            <tr><td></td><td>지시수량</td><td><code>work_order_quantity</code></td><td></td></tr>
+            <tr><td></td><td>생산유형</td><td><code>production_type_label</code></td><td>계획/품목/수주</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 소요자재 목록</td></tr>
+            <tr><td></td><td>자재 목록</td><td><code>items[]</code></td><td>각 항목: <code>material_code</code>, <code>material_name</code>, <code>unit</code>, <code>required_quantity</code>, <code>requested_quantity</code>, <code>from_warehouse_name</code>, <code>to_warehouse_name</code>, <code>issued_quantity</code></td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="4" style="font-weight:600;color:#555;">&#9654; 상태 이력</td></tr>
+            <tr><td></td><td>이력 목록</td><td><code>history[]</code></td><td>각 항목: <code>status_label</code>, <code>changed_at</code>, <code>changed_by</code>, <code>remark</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flow Note -->
+  <div class="flow-note">
+    <strong>업무 흐름:</strong> 작업지시 발행 &rarr; <strong>자재의뢰서 등록</strong> (BOM 기반 소요량 산출, 출고/입고 창고 지정) &rarr; 자재팀 승인 &rarr; 자재 출고 처리
+  </div>
+
+  <!-- ===== 자재의뢰서 등록 ===== -->
+  <div id="tab-register">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">품목</span>
+      <input type="text" placeholder="품목코드/품목명">
+      <span class="filter-label">작업지시</span>
+      <input type="text" placeholder="작업지시번호">
+      <span class="filter-label">상태</span>
+      <select>
+        <option selected>확정</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <div class="split-layout">
+      <!-- 좌: 작업지시 목록 -->
+      <div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3>작업지시 목록 (확정 상태)</h3>
+            <span class="result-count">3건</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" class="cb"></th>
+                  <th>작업지시번호</th>
+                  <th>유형</th>
+                  <th>품목코드</th>
+                  <th>품목명</th>
+                  <th class="amount">지시수량</th>
+                  <th>작업예정일</th>
+                  <th>상태</th>
+                  <th>의뢰</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="selected">
+                  <td><input type="checkbox" class="cb" checked></td>
+                  <td><strong>WO-20260413-001</strong></td>
+                  <td><span class="type-badge order">작업지시</span></td>
+                  <td>PROD-001</td>
+                  <td>프로틴 음료 1L</td>
+                  <td class="amount">500</td>
+                  <td>2026-04-15</td>
+                  <td><span class="status-badge confirmed">확정</span></td>
+                  <td>&mdash;</td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox" class="cb"></td>
+                  <td><strong>WO-20260413-002</strong></td>
+                  <td><span class="type-badge order">작업지시</span></td>
+                  <td>PROD-002</td>
+                  <td>베리 프로틴 셰이크 500ml</td>
+                  <td class="amount">300</td>
+                  <td>2026-04-16</td>
+                  <td><span class="status-badge confirmed">확정</span></td>
+                  <td>&mdash;</td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox" class="cb"></td>
+                  <td><strong>WO-20260412-001</strong></td>
+                  <td><span class="type-badge order">작업지시</span></td>
+                  <td>PROD-005</td>
+                  <td>망고스무디 300ml</td>
+                  <td class="amount">400</td>
+                  <td>2026-04-18</td>
+                  <td><span class="status-badge confirmed">확정</span></td>
+                  <td>&mdash;</td>
+                </tr>
+                <!-- 이미 자재의뢰서가 등록된 WO (has_request: true) -->
+                <tr style="background:#f5f5f5;color:#999;">
+                  <td><input type="checkbox" class="cb" disabled></td>
+                  <td><strong style="color:#999;">WO-20260411-003</strong></td>
+                  <td><span class="type-badge order">작업지시</span></td>
+                  <td>PROD-003</td>
+                  <td style="color:#999;">딸기주스 200ml</td>
+                  <td class="amount">600</td>
+                  <td>2026-04-14</td>
+                  <td><span class="status-badge confirmed">확정</span></td>
+                  <td><span style="background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap;">&#10003; 요청완료<br><span style="font-size:10px;font-weight:400;">MR-20260411-002</span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-actions">
+            <div class="selected-info">
+              <strong>1건</strong> 선택됨
+            </div>
+            <button class="btn btn-primary" onclick="showModal('createModal')">선택 작업지시로 자재의뢰서 등록</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우: 선택 항목 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>작업지시 상세</h3>
+          <div class="sub">선택한 작업지시의 BOM 기반 소요자재 정보</div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="detail-section">
+          <h4>WO-20260413-001 기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">작업지시번호</span>
+            <span class="value"><strong>WO-20260413-001</strong></span>
+            <span class="label">유형</span>
+            <span class="value"><span class="type-badge order">작업지시</span></span>
+            <span class="label">품목</span>
+            <span class="value">프로틴 음료 1L (PROD-001)</span>
+            <span class="label">지시수량</span>
+            <span class="value">500개</span>
+            <span class="label">작업예정일</span>
+            <span class="value">2026-04-15</span>
+            <span class="label">상태</span>
+            <span class="value"><span class="status-badge confirmed">확정</span></span>
+            <span class="label">생산지시</span>
+            <span class="value"><a href="#" class="link">PO-20260413-001</a></span>
+          </div>
+        </div>
+
+        <!-- BOM 기반 소요자재 미리보기 -->
+        <div class="detail-section">
+          <h4>BOM 기반 소요자재 (미리보기)</h4>
+          <p style="font-size:11px;color:#888;margin-bottom:10px;">지시수량 500개 기준 BOM 소요량 계산 결과</p>
+          <table class="bom-material-table">
+            <thead>
+              <tr>
+                <th>자재코드</th>
+                <th>자재명</th>
+                <th>단위</th>
+                <th class="amt">BOM 소요량</th>
+                <th class="amt">LOSS(%)</th>
+                <th class="amt">실소요량</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>MAT-001</td>
+                <td>사과 농축액</td>
+                <td>kg</td>
+                <td class="amt">250.0</td>
+                <td class="amt">2%</td>
+                <td class="amt" style="font-weight:600;">255.0</td>
+              </tr>
+              <tr>
+                <td>MAT-002</td>
+                <td>정제수</td>
+                <td>L</td>
+                <td class="amt">375.0</td>
+                <td class="amt">1%</td>
+                <td class="amt" style="font-weight:600;">378.8</td>
+              </tr>
+              <tr>
+                <td>MAT-003</td>
+                <td>과당</td>
+                <td>kg</td>
+                <td class="amt">50.0</td>
+                <td class="amt">1.5%</td>
+                <td class="amt" style="font-weight:600;">50.8</td>
+              </tr>
+              <tr>
+                <td>MAT-004</td>
+                <td>구연산</td>
+                <td>kg</td>
+                <td class="amt">2.5</td>
+                <td class="amt">0%</td>
+                <td class="amt" style="font-weight:600;">2.5</td>
+              </tr>
+              <tr>
+                <td>PKG-001</td>
+                <td>1L PET 용기</td>
+                <td>EA</td>
+                <td class="amt">500</td>
+                <td class="amt">3%</td>
+                <td class="amt" style="font-weight:600;">515</td>
+              </tr>
+              <tr>
+                <td>PKG-002</td>
+                <td>라벨지 (프로틴 음료)</td>
+                <td>EA</td>
+                <td class="amt">500</td>
+                <td class="amt">5%</td>
+                <td class="amt" style="font-weight:600;">525</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="5" style="text-align:right;">소요자재 합계</td>
+                <td class="amt"><strong>6건</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- 의뢰 안내 -->
+        <div class="detail-section">
+          <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:6px;padding:12px 14px;font-size:12px;color:#1565c0;">
+            "자재의뢰서 등록" 버튼을 클릭하면 위 소요자재 목록을 기반으로 의뢰서 등록 모달이 열립니다.<br>
+            출고창고(기본: 자재창고)와 입고창고(기본: 생산창고)를 지정할 수 있습니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-list" style="display:none;"><!-- 목록 탭 제거됨: 이 화면에서는 등록만 진행 -->
+
+    <div class="split-layout" style="display:none;">
+      <!-- 좌: 의뢰서 목록 -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>자재의뢰서 목록</h3>
+          <span class="result-count">12건</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>의뢰번호</th>
+                <th>작업지시번호</th>
+                <th>품목명</th>
+                <th class="amount">지시수량</th>
+                <th class="amount">자재 건수</th>
+                <th>출고창고</th>
+                <th>입고창고</th>
+                <th>의뢰일</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="selected">
+                <td><strong>MR-20260413-001</strong></td>
+                <td><a href="#" class="link">WO-20260413-004</a></td>
+                <td>프로틴 셰이크 1L</td>
+                <td class="amount">600</td>
+                <td class="amount">5</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-13</td>
+                <td><span class="status-badge requested">의뢰</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260412-003</strong></td>
+                <td><a href="#" class="link">WO-20260412-002</a></td>
+                <td>베리 프로틴 셰이크 500ml</td>
+                <td class="amount">300</td>
+                <td class="amount">6</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-12</td>
+                <td><span class="status-badge approved">승인</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260412-002</strong></td>
+                <td><a href="#" class="link">WO-20260412-001</a></td>
+                <td>프로틴 스프레드 250g</td>
+                <td class="amount">200</td>
+                <td class="amount">4</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-12</td>
+                <td><span class="status-badge requested">의뢰</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260412-001</strong></td>
+                <td><a href="#" class="link">WO-20260411-003</a></td>
+                <td>프로틴 음료 1L</td>
+                <td class="amount">500</td>
+                <td class="amount">6</td>
+                <td>부자재창고</td>
+                <td>생산2창고</td>
+                <td>&mdash;</td>
+                <td><span class="status-badge draft">임시저장</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260411-002</strong></td>
+                <td><a href="#" class="link">WO-20260411-002</a></td>
+                <td>망고스무디 300ml</td>
+                <td class="amount">400</td>
+                <td class="amount">5</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-11</td>
+                <td><span class="status-badge issued">출고완료</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260411-001</strong></td>
+                <td><a href="#" class="link">WO-20260410-001</a></td>
+                <td>프로틴 음료 1L</td>
+                <td class="amount">800</td>
+                <td class="amount">6</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-11</td>
+                <td><span class="status-badge issued">출고완료</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260410-003</strong></td>
+                <td><a href="#" class="link">WO-20260410-003</a></td>
+                <td>블루베리잼 250g</td>
+                <td class="amount">150</td>
+                <td class="amount">4</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-10</td>
+                <td><span class="status-badge approved">승인</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260410-002</strong></td>
+                <td><a href="#" class="link">WO-20260410-002</a></td>
+                <td>프로틴 셰이크 1L</td>
+                <td class="amount">450</td>
+                <td class="amount">5</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-10</td>
+                <td><span class="status-badge requested">의뢰</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260410-001</strong></td>
+                <td><a href="#" class="link">WO-20260409-001</a></td>
+                <td>베리 프로틴 셰이크 500ml</td>
+                <td class="amount">250</td>
+                <td class="amount">6</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-10</td>
+                <td><span class="status-badge issued">출고완료</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260409-002</strong></td>
+                <td><a href="#" class="link">WO-20260409-002</a></td>
+                <td>블루베리잼 250g</td>
+                <td class="amount">150</td>
+                <td class="amount">4</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-09</td>
+                <td><span class="status-badge requested">의뢰</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260409-001</strong></td>
+                <td><a href="#" class="link">WO-20260408-001</a></td>
+                <td>프로틴 음료 1L</td>
+                <td class="amount">600</td>
+                <td class="amount">6</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>&mdash;</td>
+                <td><span class="status-badge draft">임시저장</span></td>
+              </tr>
+              <tr>
+                <td><strong>MR-20260408-001</strong></td>
+                <td><a href="#" class="link">WO-20260408-002</a></td>
+                <td>프로틴 스프레드 250g</td>
+                <td class="amount">300</td>
+                <td class="amount">4</td>
+                <td>자재창고</td>
+                <td>생산창고</td>
+                <td>2026-04-08</td>
+                <td><span class="status-badge approved">승인</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 우: 의뢰서 상세 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>MR-20260413-001</h3>
+          <div class="sub">자재의뢰서 상세</div>
+        </div>
+
+        <!-- 의뢰서 문서 형태 -->
+        <div class="detail-section" style="padding:0;">
+          <div class="request-doc" style="border:none;border-radius:0;">
+            <div class="request-doc-header">
+              <h4>자재의뢰서</h4>
+              <div class="doc-meta">
+                의뢰번호: MR-20260413-001<br>
+                의뢰일: 2026-04-13
+              </div>
+            </div>
+            <div class="request-doc-body">
+              <div class="info-row">
+                <span class="lbl">작업지시</span>
+                <span class="val">WO-20260413-004</span>
+                <span class="lbl">상태</span>
+                <span class="val"><span class="status-badge requested">의뢰</span></span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">품목명</span>
+                <span class="val">프로틴 셰이크 1L (PROD-006)</span>
+                <span class="lbl">지시수량</span>
+                <span class="val">600개</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">출고창고</span>
+                <span class="val">자재창고</span>
+                <span class="lbl">입고창고</span>
+                <span class="val">생산창고</span>
+              </div>
+              <div class="info-row">
+                <span class="lbl">등록자</span>
+                <span class="val">김생산</span>
+                <span class="lbl">등록일</span>
+                <span class="val">2026-04-13 09:15</span>
+              </div>
+
+              <h4 style="font-size:13px;font-weight:600;margin:16px 0 8px;color:#555;">소요자재 목록</h4>
+              <table class="request-doc-table">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>자재코드</th>
+                    <th>자재명</th>
+                    <th>단위</th>
+                    <th>BOM 소요량</th>
+                    <th>의뢰수량</th>
+                    <th>출고창고</th>
+                    <th>입고창고</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="text-align:center;">1</td>
+                    <td>MAT-010</td>
+                    <td>오렌지 농축액</td>
+                    <td>kg</td>
+                    <td class="amt">300.0</td>
+                    <td class="amt" style="font-weight:600;">306.0</td>
+                    <td>자재창고</td>
+                    <td>생산창고</td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center;">2</td>
+                    <td>MAT-002</td>
+                    <td>정제수</td>
+                    <td>L</td>
+                    <td class="amt">450.0</td>
+                    <td class="amt" style="font-weight:600;">454.5</td>
+                    <td>자재창고</td>
+                    <td>생산창고</td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center;">3</td>
+                    <td>MAT-003</td>
+                    <td>과당</td>
+                    <td>kg</td>
+                    <td class="amt">60.0</td>
+                    <td class="amt" style="font-weight:600;">60.9</td>
+                    <td>자재창고</td>
+                    <td>생산창고</td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center;">4</td>
+                    <td>PKG-001</td>
+                    <td>1L PET 용기</td>
+                    <td>EA</td>
+                    <td class="amt">600</td>
+                    <td class="amt" style="font-weight:600;">618</td>
+                    <td>자재창고</td>
+                    <td>생산창고</td>
+                  </tr>
+                  <tr>
+                    <td style="text-align:center;">5</td>
+                    <td>PKG-003</td>
+                    <td>라벨지 (프로틴 셰이크)</td>
+                    <td>EA</td>
+                    <td class="amt">600</td>
+                    <td class="amt" style="font-weight:600;">630</td>
+                    <td>자재창고</td>
+                    <td>생산창고</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="5" style="text-align:right;">소요자재 합계</td>
+                    <td class="amt" colspan="3"><strong>5건</strong></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 상태 이력 -->
+        <div class="detail-section">
+          <h4>상태 이력</h4>
+          <div style="font-size:12px;">
+            <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;">
+              <span class="status-badge requested" style="flex-shrink:0;">의뢰</span>
+              <div>
+                <div style="font-weight:500;">김생산</div>
+                <div style="color:#888;font-size:11px;">2026-04-13 09:20</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <span class="status-badge draft" style="flex-shrink:0;">등록</span>
+              <div>
+                <div style="font-weight:500;">김생산</div>
+                <div style="color:#888;font-size:11px;">2026-04-13 09:15</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="detail-section" style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-sm">인쇄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 등록 모달 ===== -->
+  <div class="modal-overlay hidden" id="createModal">
+    <div class="modal xl">
+      <div class="modal-header">
+        <h3>자재의뢰서 등록</h3>
+        <button class="modal-close" onclick="hideModal('createModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- 작업지시 정보 -->
+        <div style="background:#fafafa;border:1px solid #eee;border-radius:8px;padding:16px;margin-bottom:20px;">
+          <h4 style="font-size:13px;font-weight:600;color:#555;margin-bottom:12px;">작업지시 정보</h4>
+          <div style="display:grid;grid-template-columns:100px 1fr 100px 1fr;gap:8px;font-size:12px;">
+            <span style="color:#888;">작업지시번호</span>
+            <span style="font-weight:600;">WO-20260413-001</span>
+            <span style="color:#888;">유형</span>
+            <span><span class="type-badge order">작업지시</span></span>
+            <span style="color:#888;">품목</span>
+            <span style="font-weight:600;">프로틴 음료 1L (PROD-001)</span>
+            <span style="color:#888;">지시수량</span>
+            <span style="font-weight:600;">500개</span>
+            <span style="color:#888;">작업예정일</span>
+            <span style="font-weight:600;">2026-04-15</span>
+            <span style="color:#888;">생산지시</span>
+            <span>PO-20260413-001</span>
+          </div>
+        </div>
+
+        <!-- 중복 등록 차단 (has_request: true 인 WO 선택 시 표시) -->
+        <!-- ↓ 아래는 이미 의뢰서가 존재하는 WO 선택 시 표시되는 상태 예시 -->
+        <div class="duplicate-warn" id="duplicateWarn">
+          <span style="font-size:16px;">&#128274;</span>
+          <div>
+            <div style="font-weight:600;margin-bottom:3px;">이미 요청 완료된 작업지시입니다</div>
+            <div>작업지시 <strong>WO-20260411-003</strong>에 대한 자재의뢰서 <strong>MR-20260411-002</strong>가 이미 등록되어 있습니다. 동일 작업지시에 중복 등록할 수 없습니다.</div>
+            <div style="margin-top:6px;font-size:11px;color:#888;">기존 의뢰서를 수정하려면 자재의뢰 목록에서 해당 의뢰서를 선택하세요.</div>
+          </div>
+        </div>
+        <!-- ↑ 위 블록은 중복 WO 선택 시에만 표시. 정상 WO는 display:none -->
+        <!-- ↓ 아래는 정상 WO (미의뢰) 선택 시 표시되는 상태 (기본) -->
+        <div id="normalWarnNote" style="display:none;"></div>
+
+        <!-- 창고 설정 -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+          <div class="form-group">
+            <label>출고창고 <span class="req">*</span></label>
+            <select>
+              <option selected>자재창고</option>
+              <option>부자재창고</option>
+              <option>포장자재창고</option>
+              <option>외부창고A</option>
+            </select>
+            <span style="font-size:11px;color:#888;">기본값: 자재창고 (자재별 개별 변경 가능)</span>
+          </div>
+          <div class="form-group">
+            <label>입고창고 <span class="req">*</span></label>
+            <select>
+              <option selected>생산창고</option>
+              <option>생산2창고</option>
+              <option>혼합실</option>
+              <option>포장실</option>
+            </select>
+            <span style="font-size:11px;color:#888;">기본값: 생산창고 (자재별 개별 변경 가능)</span>
+          </div>
+        </div>
+
+        <!-- 자재 요청일 -->
+        <div class="form-group" style="margin-bottom:20px;">
+          <label>자재 요청일 <span class="req">*</span></label>
+          <input type="date" value="2026-04-14" style="width:200px;">
+          <span style="font-size:11px;color:#888;">자재팀에 자재 준비를 요청하는 날짜입니다.</span>
+        </div>
+
+        <!-- 소요자재 목록 -->
+        <h4 style="font-size:14px;font-weight:600;margin-bottom:8px;">BOM 기반 소요자재 목록</h4>
+        <p style="font-size:12px;color:#888;margin-bottom:8px;">지시수량 <strong>500개</strong> 기준으로 BOM에서 자동 산출된 소요량입니다. 의뢰수량은 수동으로 수정할 수 있습니다.</p>
+
+        <!-- 현장창고 재고 자동 조회 안내 -->
+        <div style="background:#efebe9;border:1px solid #bcaaa4;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:11px;color:#4e342e;line-height:1.7;">
+          <strong style="color:#5d4037;">&#128230; 현장창고 재고 자동 조회 (FEFO)</strong><br>
+          작업지시의 라우팅에서 <strong>공정별 자재 사용 창고</strong>(일반창고)를 확인 → 그 창고에 연계된 <code style="background:#fff;padding:1px 5px;border-radius:3px;">현장창고(리빙동)</code>의 잔량을 자동 조회하여 <strong>유통기한 임박 LOT부터 우선 차감</strong>합니다. 의뢰수량 = 실소요량 − 현장창고 재고 (0 미만이면 0, 직접 수정 가능).
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="bom-material-table">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" class="cb" checked></th>
+                <th>자재코드</th>
+                <th>자재명</th>
+                <th>단위</th>
+                <th class="amt">BOM 소요량</th>
+                <th class="amt">LOSS(%)</th>
+                <th class="amt">실소요량</th>
+                <th class="amt" style="background:#efebe9;color:#5d4037;">현장창고 재고 <span style="font-size:9px;">(FEFO)</span></th>
+                <th class="amt">의뢰수량 <span style="font-size:9px;color:#888;">(자동)</span></th>
+                <th>출고창고</th>
+                <th>입고창고</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>MAT-001</td>
+                <td>사과 농축액</td>
+                <td>kg</td>
+                <td class="amt">250.0</td>
+                <td class="amt">2%</td>
+                <td class="amt">255.0</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#5d4037;font-weight:700;">12.5</span>
+                  <div style="font-size:9px;color:#888;margin-top:2px;">LOT 2건 · <a href="#" onclick="event.preventDefault();alert('[목업] 현장창고 LOT 상세:\\n\\nLOT-20260401-001: 5.5kg (유효 2027-04-01)\\nLOT-20260405-003: 7.0kg (유효 2027-04-05)')" style="color:#1976d2;">상세</a></div>
+                </td>
+                <td class="amt"><input type="number" value="242.5" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;background:#fff8e1;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>자재창고</option><option>부자재창고</option><option>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>MAT-002</td>
+                <td>정제수</td>
+                <td>L</td>
+                <td class="amt">375.0</td>
+                <td class="amt">1%</td>
+                <td class="amt">378.8</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#999;font-weight:500;">0</span>
+                  <div style="font-size:9px;color:#ccc;margin-top:2px;">잔량 없음</div>
+                </td>
+                <td class="amt"><input type="number" value="378.8" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>자재창고</option><option>부자재창고</option><option>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>MAT-003</td>
+                <td>과당</td>
+                <td>kg</td>
+                <td class="amt">50.0</td>
+                <td class="amt">1.5%</td>
+                <td class="amt">50.8</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#5d4037;font-weight:700;">3.2</span>
+                  <div style="font-size:9px;color:#888;margin-top:2px;">LOT 1건 · <a href="#" onclick="event.preventDefault();alert('[목업] 현장창고 LOT 상세:\\n\\nLOT-20260410-002: 3.2kg (유효 2027-04-10)')" style="color:#1976d2;">상세</a></div>
+                </td>
+                <td class="amt"><input type="number" value="47.6" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;background:#fff8e1;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>자재창고</option><option>부자재창고</option><option>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>MAT-004</td>
+                <td>구연산</td>
+                <td>kg</td>
+                <td class="amt">2.5</td>
+                <td class="amt">0%</td>
+                <td class="amt">2.5</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#5d4037;font-weight:700;">0.3</span>
+                  <div style="font-size:9px;color:#888;margin-top:2px;">LOT 1건 · <a href="#" onclick="event.preventDefault();alert('[목업] 현장창고 LOT 상세:\\n\\nLOT-20260320-001: 0.3kg (유효 2027-03-20)')" style="color:#1976d2;">상세</a></div>
+                </td>
+                <td class="amt"><input type="number" value="2.2" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;background:#fff8e1;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>자재창고</option><option>부자재창고</option><option>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option selected>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>PKG-001</td>
+                <td>1L PET 용기</td>
+                <td>EA</td>
+                <td class="amt">500</td>
+                <td class="amt">3%</td>
+                <td class="amt">515</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#999;font-weight:500;">0</span>
+                  <div style="font-size:9px;color:#ccc;margin-top:2px;">잔량 없음</div>
+                </td>
+                <td class="amt"><input type="number" value="515" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option>자재창고</option><option>부자재창고</option><option selected>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option selected>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" class="cb" checked></td>
+                <td>PKG-002</td>
+                <td>라벨지 (프로틴 음료)</td>
+                <td>EA</td>
+                <td class="amt">500</td>
+                <td class="amt">5%</td>
+                <td class="amt">525</td>
+                <td class="amt" style="background:#fafafa;">
+                  <span style="color:#5d4037;font-weight:700;">45</span>
+                  <div style="font-size:9px;color:#888;margin-top:2px;">LOT 1건 · <a href="#" onclick="event.preventDefault();alert('[목업] 현장창고 LOT 상세:\\n\\nLOT-20260215-008: 45 EA (유효 2028-02-15)')" style="color:#1976d2;">상세</a></div>
+                </td>
+                <td class="amt"><input type="number" value="480" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;text-align:right;background:#fff8e1;"></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option>자재창고</option><option>부자재창고</option><option selected>포장자재창고</option>
+                </select></td>
+                <td><select style="padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;">
+                  <option>생산창고-혼합-라인1</option><option>생산창고-혼합-라인2</option><option selected>생산창고-포장-라인1</option>
+                </select></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 비고 -->
+        <div class="form-group" style="margin-top:16px;">
+          <label>비고</label>
+          <textarea rows="2" placeholder="추가 요청사항 입력 (선택)"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="hideModal('createModal')">취소</button>
+        <button class="btn" style="color:#999;border-color:#ddd;cursor:not-allowed;" disabled>임시저장</button>
+        <button class="btn btn-primary" style="opacity:0.4;cursor:not-allowed;" disabled title="이미 요청 완료된 작업지시입니다">&#128274; 의뢰 등록 불가</button>
+      </div>
+      <!-- 정상 WO 선택 시 버튼 (참고용) -->
+      <div style="display:none;" class="modal-footer" id="normalFooter">
+        <button class="btn" onclick="hideModal('createModal')">취소</button>
+        <button class="btn" style="color:#1976d2;border-color:#90caf9;">임시저장</button>
+        <button class="btn btn-primary">의뢰 등록</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

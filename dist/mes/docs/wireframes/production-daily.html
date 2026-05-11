@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>생산일보 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+  .breadcrumb a:hover { color: #555; }
+  .page-header-right { display: flex; gap: 8px; align-items: center; }
+
+  /* Buttons */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: background .15s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-danger { background: #e53935; color: #fff; border-color: #e53935; }
+  .btn-outline { border: 1px solid #333; background: #fff; color: #333; }
+  .btn-outline:hover { background: #f5f5f5; }
+
+  /* Wireframe note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; background: #90caf9; margin-top: 6px; flex-shrink: 0; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .tab-btn { flex: 1; padding: 13px 16px; text-align: center; cursor: pointer; border-right: 1px solid #e0e0e0; transition: all .15s; font-size: 13px; font-weight: 500; color: #666; background: #fff; border-bottom: none; }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn:hover { background: #f8f9ff; }
+  .tab-btn.active { background: #333; color: #fff; font-weight: 600; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 130px; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* Status badges */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+
+  /* Split layout */
+  .split-layout { display: grid; grid-template-columns: 420px 1fr; gap: 14px; align-items: start; }
+
+  /* Table section (left) */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-section-header { padding: 12px 16px; border-bottom: 1px solid #eee; font-size: 13px; font-weight: 600; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table th { background: #fafafa; padding: 9px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #888; border-bottom: 1px solid #eee; white-space: nowrap; }
+  table td { padding: 9px 10px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  table tr:last-child td { border-bottom: none; }
+  table tr:hover td { background: #f8f9ff; cursor: pointer; }
+  table tr.selected td { background: #e3f2fd; }
+  .wo-code { font-weight: 500; color: #1565c0; }
+
+  /* Detail panel (right) */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .detail-panel-header { padding: 14px 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header .dph-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .detail-panel-header .dph-wo { font-size: 16px; font-weight: 700; }
+  .detail-panel-header .dph-meta { font-size: 12px; color: #666; margin-top: 2px; }
+  .detail-panel-header .dph-item { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 2px; }
+  .detail-panel-header .dph-actions { display: flex; gap: 8px; }
+  .detail-panel-body { padding: 16px; }
+
+  /* Section title */
+  .section-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .section-title .badge-tag { font-size: 10px; font-weight: 500; background: #e3f2fd; color: #1565c0; padding: 2px 8px; border-radius: 10px; }
+  .section-divider { border: none; border-top: 1px solid #f0f0f0; margin: 16px 0; }
+
+  /* Yield summary cards */
+  .yield-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .ys-card { background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 12px; }
+  .ys-card .ys-label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .ys-card .ys-value { font-size: 20px; font-weight: 700; }
+  .ys-card.blue { border-left: 3px solid #2196f3; }
+  .ys-card.red { border-left: 3px solid #e53935; }
+  .ys-card.yield-card { border-left: 3px solid #4caf50; }
+  .yield-bar-wrap { margin-top: 6px; }
+  .progress-bar { height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .progress-bar .fill { height: 100%; border-radius: 4px; }
+  .fill.green { background: #4caf50; }
+  .fill.blue { background: #2196f3; }
+  .hint-text { font-size: 11px; color: #aaa; margin-top: 8px; line-height: 1.5; }
+
+  /* Process record cards */
+  .process-record-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+  .process-record-card.completed { border-left: 3px solid #4caf50; }
+  .process-record-card.in-progress { border-left: 3px solid #2196f3; }
+  .process-record-card.waiting { border-left: 3px solid #e0e0e0; }
+  .process-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .process-card-header .left { display: flex; align-items: center; gap: 8px; }
+  .process-seq { width: 22px; height: 22px; background: #333; color: #fff; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .process-name { font-size: 13px; font-weight: 600; }
+  .process-code { font-size: 11px; color: #999; }
+  .process-equip { font-size: 11px; color: #666; margin-left: 4px; }
+  .process-status-icon { font-size: 13px; }
+  .process-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; align-items: start; }
+  /* 작업자 다중 입력 */
+  .worker-chips-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 22px; }
+  .worker-chip { display: inline-flex; align-items: center; gap: 3px; background: #e3f2fd; border: 1px solid #90caf9; border-radius: 10px; padding: 2px 8px 2px 9px; font-size: 11px; color: #1565c0; }
+  .chip-remove { background: none; border: none; color: #90caf9; cursor: pointer; font-size: 13px; padding: 0; line-height: 1; }
+  .chip-remove:hover { color: #e53935; }
+  .worker-add-wrap { display: flex; gap: 4px; align-items: center; margin-top: 5px; }
+  .worker-add-wrap select { padding: 3px 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; background: #fff; flex: 1; }
+  .worker-add-wrap button { padding: 3px 8px; font-size: 11px; border: 1px solid #1976d2; background: #fff; color: #1976d2; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+  .worker-add-wrap button:hover { background: #e3f2fd; }
+  /* 공정 네비게이션 */
+  .proc-nav { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .proc-nav-btn { display: flex; align-items: center; gap: 5px; padding: 5px 13px; border: 1px solid #e0e0e0; border-radius: 16px; background: #fff; font-size: 12px; color: #666; cursor: pointer; }
+  .proc-nav-btn:hover { border-color: #90caf9; color: #1565c0; background: #f5f9ff; }
+  .proc-nav-btn.active { border-color: #1976d2; background: #e3f2fd; color: #1565c0; font-weight: 600; }
+  .nav-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  /* 공정 비가동(POP 연동) */
+  .proc-dt-pop { background: #fff3e0; border: 1px solid #ffe0b2; border-radius: 5px; padding: 6px 10px; margin: 2px 0 6px; font-size: 11px; }
+  .pop-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .proc-dt-pop .pop-label { color: #e65100; font-weight: 600; white-space: nowrap; }
+  .proc-dt-pop .pop-value { color: #bf360c; font-weight: 700; }
+  .proc-dt-pop .pop-none { color: #bbb; font-style: italic; }
+  .pop-note-saved { font-size: 11px; color: #555; flex: 1; }
+  .btn-pop-note { padding: 1px 8px; font-size: 10px; border: 1px dashed #fb8c00; background: #fff; color: #e65100; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+  .btn-pop-note:hover { background: #fff3e0; }
+  .pop-note-form { display: none; margin-top: 8px; }
+  .pop-note-form.show { display: block; }
+  .pop-note-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .pop-note-grid .pn-label { font-size: 10px; color: #888; font-weight: 600; display: block; margin-bottom: 3px; }
+  .pop-note-grid select { width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; background: #fff; }
+  .pop-note-form input[type="text"] { width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; box-sizing: border-box; margin-bottom: 6px; }
+  .pop-note-actions { display: flex; gap: 5px; justify-content: flex-end; }
+
+  /* 비가동 유형 콤보박스 */
+  .downtime-select-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .downtime-select-wrap label { font-size: 10px; color: #888; font-weight: 600; display: block; margin-bottom: 3px; }
+  .downtime-select-wrap select { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 12px; background: #fff; }
+  .input-group { display: flex; flex-direction: column; gap: 4px; }
+  .input-group label { font-size: 10px; color: #888; font-weight: 600; }
+  .input-group input, .input-group select { padding: 5px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 12px; background: #fff; }
+  .input-group .static-val { padding: 5px 8px; font-size: 12px; color: #333; }
+
+  /* Log entries */
+  .log-entries { background: #fafafa; border-radius: 6px; padding: 8px; margin-top: 8px; }
+  .log-entry { display: flex; gap: 8px; align-items: flex-start; font-size: 11px; color: #555; padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
+  .log-entry:last-child { border-bottom: none; }
+  .log-dot { color: #bbb; flex-shrink: 0; margin-top: 1px; }
+  .log-time { color: #999; white-space: nowrap; min-width: 40px; }
+  .log-worker { font-weight: 600; color: #1565c0; white-space: nowrap; }
+  .log-text { flex: 1; line-height: 1.5; }
+  .log-empty { font-size: 11px; color: #bbb; padding: 6px 0; font-style: italic; }
+  .log-add-btn-wrap { margin-top: 8px; }
+  .log-add-area { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .log-add-area textarea { width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 12px; resize: none; height: 48px; font-family: inherit; }
+  .log-add-area .log-add-actions { display: flex; gap: 6px; }
+  .log-inline-form { display: none; }
+  .log-inline-form.show { display: block; }
+
+  /* LOT table / material table */
+  .section-table-wrap { border: 1px solid #eee; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+  .section-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .section-table th { background: #fafafa; padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #888; border-bottom: 1px solid #eee; white-space: nowrap; }
+  .section-table td { padding: 8px 10px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  .section-table tr:last-child td { border-bottom: none; }
+
+  /* Material diff */
+  .diff-normal { color: #888; }
+  .diff-short { color: #e53935; font-weight: 600; }
+  .diff-excess { color: #e65100; font-weight: 600; }
+
+  /* Complete box */
+  .complete-box { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .complete-box .cb-title { font-size: 13px; font-weight: 600; color: #1565c0; margin-bottom: 6px; }
+  .complete-box .cb-desc { font-size: 12px; color: #555; margin-bottom: 12px; line-height: 1.6; }
+
+  /* Completed tab table */
+  .completed-table-wrap { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .yield-high { color: #2e7d32; font-weight: 700; }
+  .yield-mid { color: #333; }
+  .yield-low { color: #e53935; font-weight: 600; }
+
+  /* Section header with button */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .section-header .section-title { margin-bottom: 0; }
+
+  /* api-dummy-note */
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+  /* 공정 설비 기록 섹션 */
+  .equip-section { margin: 8px 0 10px; background: #f9fafb; border: 1px solid #e8eaf6; border-radius: 6px; padding: 10px 12px; }
+  .equip-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .equip-section-title { font-size: 11px; font-weight: 600; color: #555; }
+  .equip-col-labels { display: grid; grid-template-columns: 120px 68px 68px 40px 1fr 1fr 22px; gap: 4px; font-size: 10px; color: #aaa; font-weight: 600; padding: 0 2px; margin-bottom: 4px; }
+  .equip-row { display: grid; grid-template-columns: 120px 68px 68px 40px 1fr 1fr 22px; gap: 4px; align-items: center; margin-bottom: 5px; }
+  .equip-row input[type="text"] { padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; width: 100%; }
+  .equip-row input[type="time"] { padding: 3px 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; width: 100%; }
+  .equip-row select { padding: 4px 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; width: 100%; background: #fff; }
+  .dt-dur { font-size: 11px; font-weight: 700; color: #e53935; text-align: center; }
+  .dt-dur.none { color: #ccc; font-weight: 400; }
+  .remove-btn { background: none; border: 1px solid #eee; border-radius: 3px; color: #ccc; cursor: pointer; font-size: 12px; padding: 0; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .remove-btn:hover { background: #ffebee; color: #e53935; border-color: #ef9a9a; }
+  .equip-empty { font-size: 11px; color: #bbb; font-style: italic; padding: 4px 2px; }
+  .btn-add-equip { padding: 3px 10px; font-size: 11px; border: 1px dashed #1976d2; background: #fff; color: #1976d2; border-radius: 4px; cursor: pointer; }
+  .btn-add-equip:hover { background: #e3f2fd; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a href="index.html">MES</a> &rsaquo; 생산관리 &rsaquo; 생산일보
+      </div>
+      <h1>생산일보</h1>
+    </div>
+    <div class="page-header-right">
+      <button class="btn btn-outline">PDF 출력</button>
+      <button class="btn btn-primary">완료 처리</button>
+    </div>
+  </div>
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> — 실제 데이터가 아닌 목업 데이터입니다. 진행중인 작업지시(WO) 기반 생산일보. 공정별 특이사항 실시간 기록 → 완료 처리 시 확정.
+    &nbsp;|&nbsp; <span style="background:#e8f5e9;color:#2e7d32;font-size:11px;padding:1px 6px;border-radius:3px;font-weight:700;">2026-04-27 변경</span>
+    <strong>설비별 비가동 입력 섹션 제거</strong> — 비가동 데이터는 POP 화면 입력만 사용(상세 비가동 현황 섹션은 유지). 작업지시(WO) 1건 = 공정 1건 원칙으로 <strong>공정 네비게이션 탭 제거</strong>, 단일 공정 카드만 표시.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab-btn active" onclick="switchTab('tab-list')">일보 목록</div>
+    <div class="tab-btn" onclick="switchTab('tab-completed')">완료 일보 조회</div>
+  </div>
+
+  <!-- ============================
+       TAB 1: 일보 목록
+       ============================ -->
+  <div id="tab-list" class="tab-content active">
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <span class="filter-label">생산일</span>
+      <input type="date" value="2026-04-01">
+      <span class="filter-label">~</span>
+      <input type="date" value="2026-04-02">
+      <span class="filter-label">상태</span>
+      <select>
+        <option>전체</option>
+        <option selected>진행중</option>
+        <option>완료</option>
+      </select>
+      <span class="filter-label">작업지시번호</span>
+      <input type="text" placeholder="WO-2026-XXXX">
+      <span class="filter-label">품목명</span>
+      <input type="text" placeholder="품목명 검색">
+      <div class="spacer"></div>
+      <button class="btn btn-primary">조회</button>
+    </div>
+
+    <!-- Split Layout -->
+    <div class="split-layout">
+
+      <!-- Left: WO 목록 -->
+      <div class="table-section">
+        <div class="table-section-header">
+          <span>작업지시 목록</span>
+          <span style="font-size:11px;color:#888;font-weight:400;">5건</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px;"><input type="checkbox"></th>
+              <th>작업지시번호</th>
+              <th>품목명</th>
+              <th>생산일</th>
+              <th>지시수량</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected" onclick="selectWO(this)">
+              <td><input type="checkbox" checked></td>
+              <td class="wo-code">WO-2026-0421</td>
+              <td style="max-width:100px;">리빙 프로틴 세트<br><span style="font-size:10px;color:#aaa;">ITEM-FG-001</span></td>
+              <td>2026-04-01</td>
+              <td>1,200 EA</td>
+              <td><span class="status-badge in-progress">진행중</span></td>
+            </tr>
+            <tr onclick="selectWO(this)">
+              <td><input type="checkbox"></td>
+              <td class="wo-code">WO-2026-0420</td>
+              <td style="max-width:100px;">프로틴 박스<br><span style="font-size:10px;color:#aaa;">ITEM-FG-003</span></td>
+              <td>2026-04-01</td>
+              <td>800 EA</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr onclick="selectWO(this)">
+              <td><input type="checkbox"></td>
+              <td class="wo-code">WO-2026-0419</td>
+              <td style="max-width:100px;">프로틴 바이트<br><span style="font-size:10px;color:#aaa;">ITEM-FG-005</span></td>
+              <td>2026-03-31</td>
+              <td>2,000 EA</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr onclick="selectWO(this)">
+              <td><input type="checkbox"></td>
+              <td class="wo-code">WO-2026-0418</td>
+              <td style="max-width:100px;">리빙 프로틴 세트<br><span style="font-size:10px;color:#aaa;">ITEM-FG-001</span></td>
+              <td>2026-03-31</td>
+              <td>1,000 EA</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr onclick="selectWO(this)">
+              <td><input type="checkbox"></td>
+              <td class="wo-code">WO-2026-0417</td>
+              <td style="max-width:100px;">식이섬유 박스<br><span style="font-size:10px;color:#aaa;">ITEM-FG-007</span></td>
+              <td>2026-03-31</td>
+              <td>600 EA</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Right: Detail Panel -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <div class="dph-top">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <span class="dph-wo">WO-2026-0421</span>
+                <span class="status-badge in-progress">진행중</span>
+              </div>
+              <div class="dph-item">리빙 프로틴 세트 · ITEM-FG-001</div>
+              <div class="dph-meta">작성일: 2026-04-01 &nbsp;|&nbsp; 작업자: 김철수 &nbsp;|&nbsp; 라인: 1라인</div>
+            </div>
+            <div class="dph-actions">
+              <button class="btn btn-sm btn-outline">PDF 미리보기</button>
+              <button class="btn btn-sm btn-primary">일보 완료 처리</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-panel-body">
+
+          <!-- Section 1: 생산 실적 요약 -->
+          <div class="section-title">생산 실적 요약 (수율 포함)</div>
+
+          <!-- ── 진행 중 상태 (WO 미완료) ── -->
+          <div style="font-size:11px;background:#fff8e1;border:1px solid #ffe082;border-radius:5px;padding:6px 12px;margin-bottom:8px;color:#e65100;">
+            ⏳ <strong>공정 진행 중</strong> — 생산수량·불량수량은 <strong>모든 공정 WO 완료 후</strong> POP 입력값이 자동 집계됩니다.
+          </div>
+          <div class="yield-summary">
+            <div class="ys-card">
+              <div class="ys-label">지시수량</div>
+              <div class="ys-value">1,200 EA</div>
+            </div>
+            <div class="ys-card blue">
+              <div class="ys-label">생산수량 <span style="font-size:10px;font-weight:400;color:#90caf9;">(POP 집계)</span></div>
+              <div class="ys-value" style="color:#bdbdbd;font-size:16px;">— <span style="font-size:12px;font-weight:400;">집계 중</span></div>
+            </div>
+            <div class="ys-card red">
+              <div class="ys-label">불량수량 <span style="font-size:10px;font-weight:400;color:#ef9a9a;">(POP 집계)</span></div>
+              <div class="ys-value" style="color:#bdbdbd;font-size:16px;">— <span style="font-size:12px;font-weight:400;">집계 중</span></div>
+            </div>
+            <div class="ys-card yield-card">
+              <div class="ys-label">수율</div>
+              <div class="ys-value" style="color:#bdbdbd;font-size:16px;">—</div>
+              <div class="yield-bar-wrap">
+                <div class="progress-bar"><div class="fill green" style="width:0%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="hint-text">생산수량·불량수량은 각 공정 POP 완료 처리 시 입력한 양품/불량 수량이 자동 집계됩니다. 수율 = 생산수량 ÷ 지시수량 × 100.</div>
+
+          <!-- ── 완료 상태 (참고용: 모든 WO 완료 후 표시 예시) ── -->
+          <div class="section-divider" style="margin:14px 0 10px;">▼ 모든 공정 WO 완료 후 표시 예시 ▼</div>
+          <div class="yield-summary">
+            <div class="ys-card">
+              <div class="ys-label">지시수량</div>
+              <div class="ys-value">1,200 EA</div>
+            </div>
+            <div class="ys-card blue">
+              <div class="ys-label">생산수량 <span style="font-size:10px;font-weight:400;color:#90caf9;">(POP 집계)</span></div>
+              <div class="ys-value" style="color:#1565c0;">1,182 EA</div>
+            </div>
+            <div class="ys-card red">
+              <div class="ys-label">불량수량 <span style="font-size:10px;font-weight:400;color:#ef9a9a;">(POP 집계)</span></div>
+              <div class="ys-value" style="color:#e53935;">18 EA</div>
+            </div>
+            <div class="ys-card yield-card">
+              <div class="ys-label">수율</div>
+              <div class="ys-value" style="color:#2e7d32;">98.5%</div>
+              <div class="yield-bar-wrap">
+                <div class="progress-bar"><div class="fill green" style="width:98.5%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="hint-text">수율 = 생산수량 ÷ 지시수량 × 100. 불량 제외 기준. POP 완료 데이터 자동 반영.</div>
+
+          <hr class="section-divider">
+
+          <!-- Section 2: 작업 기록 (공정 1개 / WO) -->
+          <div class="section-title">
+            작업 기록
+            <span class="badge-tag">작업지시(WO) 1건 = 공정 1건</span>
+          </div>
+
+          <!-- 공정 (진행중) — WO 1건 1공정 -->
+          <div class="process-record-card in-progress" id="proc2-card">
+            <div class="process-card-header">
+              <div class="left">
+                <span class="process-seq" style="background:#2196f3;">2</span>
+                <div>
+                  <span class="process-name">밥 조리</span>
+                  <span class="process-code" style="margin-left:6px;">PROC-002</span>
+                  <span style="font-size:10px;color:#bbb;margin-left:6px;">· WO-20260401-002</span>
+                </div>
+              </div>
+              <span class="process-status-icon">🔵 <span style="font-size:11px;color:#1565c0;font-weight:600;">진행중</span></span>
+            </div>
+            <div class="process-inputs">
+              <div class="input-group">
+                <label>작업자</label>
+                <div class="worker-chips-wrap" id="proc2-chips">
+                  <span class="worker-chip" data-name="이영희">이영희 <button class="chip-remove" onclick="removeWorker(this)">×</button></span>
+                </div>
+                <div class="worker-add-wrap">
+                  <select id="proc2-worker-add">
+                    <option value="">작업자 선택</option>
+                    <option>김철수</option>
+                    <option>이영희</option>
+                    <option>박민준</option>
+                    <option>최지원</option>
+                  </select>
+                  <button onclick="addWorker('proc2')">+ 추가</button>
+                </div>
+              </div>
+              <div class="input-group">
+                <label>시작 / 종료</label>
+                <div class="static-val">09:30 ~ <span style="color:#aaa;font-size:11px;">진행중</span></div>
+              </div>
+            </div>
+            <div class="proc-dt-pop">
+              <div class="pop-row">
+                <span class="pop-label">⚠ 공정 비가동(POP)</span>
+                <span class="pop-value">3분</span>
+                <span id="proc2-pop-preview" class="pop-note-saved" style="display:none;"></span>
+                <button class="btn-pop-note" id="proc2-pop-btn" onclick="toggleDtPopNote('proc2')">+ 사유 추가</button>
+              </div>
+              <div id="proc2-pop-form" class="pop-note-form">
+                <div class="pop-note-grid">
+                  <div>
+                    <span class="pn-label">대분류</span>
+                    <select id="proc2-pop-major" onchange="onPopMajorChange('proc2')">
+                      <option value="">선택하세요</option>
+                      <option>설비고장</option>
+                      <option>자재부족</option>
+                      <option>공정이상</option>
+                      <option>점검/정비</option>
+                      <option>기타</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="pn-label">중분류</span>
+                    <select id="proc2-pop-minor">
+                      <option value="">대분류 선택 후 선택</option>
+                    </select>
+                  </div>
+                </div>
+                <input type="text" id="proc2-pop-input" placeholder="상세 사유 입력 (선택) — 예: 장비 점검 대기, 정전 등...">
+                <div class="pop-note-actions">
+                  <button class="btn btn-sm btn-primary" onclick="saveDtPopNote('proc2')">저장</button>
+                  <button class="btn btn-sm" onclick="toggleDtPopNote('proc2')">취소</button>
+                </div>
+              </div>
+            </div>
+            <div class="log-entries">
+              <div class="log-entry">
+                <span class="log-dot">●</span>
+                <span class="log-time">10:00</span>
+                <span class="log-worker">[이영희]</span>
+                <span class="log-text">밥 수분도 98% 측정 완료. 기준치 이내</span>
+              </div>
+            </div>
+            <div class="log-add-btn-wrap">
+              <button class="btn btn-sm" onclick="toggleLogAdd('proc2')" style="margin-top:6px;">+ 특이사항 추가</button>
+              <div id="proc2-log-form" class="log-inline-form">
+                <div class="log-add-area">
+                  <textarea placeholder="특이사항 내용 입력..."></textarea>
+                  <div class="log-add-actions">
+                    <button class="btn btn-sm btn-primary" onclick="addLogEntrySimple('proc2')">저장</button>
+                    <button class="btn btn-sm" onclick="toggleLogAdd('proc2')">취소</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="section-divider">
+
+          <!-- Section 3: LOT 생산 정보 -->
+          <div class="section-header">
+            <div class="section-title">LOT 생산 정보</div>
+            <button class="btn btn-sm">+ LOT 추가</button>
+          </div>
+          <div class="section-table-wrap">
+            <table class="section-table">
+              <thead>
+                <tr>
+                  <th>LOT번호</th>
+                  <th>품목코드</th>
+                  <th>품목명</th>
+                  <th>생산수량</th>
+                  <th>생산일시</th>
+                  <th>유통기한</th>
+                  <th>상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight:500;">LOT-20260401-001</td>
+                  <td>ITEM-FG-001</td>
+                  <td>리빙 프로틴 세트</td>
+                  <td>420 EA</td>
+                  <td>2026-04-01 10:30</td>
+                  <td>2026-04-03</td>
+                  <td><span class="status-badge in-progress">생산중</span></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:500;">LOT-20260401-002</td>
+                  <td>ITEM-FG-001</td>
+                  <td>리빙 프로틴 세트</td>
+                  <td>420 EA</td>
+                  <td>2026-04-01 11:15</td>
+                  <td>2026-04-03</td>
+                  <td><span class="status-badge in-progress">생산중</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="hint-text">LOT는 POP 공정 완료 시 자동 생성됩니다. 수동 추가 시 담당자 확인 필요.</div>
+
+          <hr class="section-divider">
+
+          <!-- Section 4: 원자재 투입 내역 -->
+          <div class="section-header">
+            <div class="section-title">원자재 투입 내역</div>
+            <button class="btn btn-sm">BOM 기준 불러오기</button>
+          </div>
+          <div class="section-table-wrap">
+            <table class="section-table">
+              <thead>
+                <tr>
+                  <th>품목명</th>
+                  <th>LOT번호</th>
+                  <th>계획투입</th>
+                  <th>실투입</th>
+                  <th>잔여/초과</th>
+                  <th>투입시간</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>쌀 단백질 단백질 <span style="color:#aaa;font-size:11px;">(RAW-001)</span></td>
+                  <td>LOT-R-0312</td>
+                  <td>60 KG</td>
+                  <td>60 KG</td>
+                  <td><span class="diff-normal">0 KG</span></td>
+                  <td>08:05</td>
+                </tr>
+                <tr>
+                  <td>오이 <span style="color:#aaa;font-size:11px;">(RAW-008)</span></td>
+                  <td>LOT-R-0401</td>
+                  <td>12 KG</td>
+                  <td>10.5 KG</td>
+                  <td><span class="diff-short">-1.5 KG 부족</span></td>
+                  <td>08:15</td>
+                </tr>
+                <tr>
+                  <td>참기름 <span style="color:#aaa;font-size:11px;">(RAW-021)</span></td>
+                  <td>LOT-R-0328</td>
+                  <td>2 KG</td>
+                  <td>2 KG</td>
+                  <td><span class="diff-normal">0 KG</span></td>
+                  <td>08:20</td>
+                </tr>
+                <tr>
+                  <td>감미료 <span style="color:#aaa;font-size:11px;">(RAW-007)</span></td>
+                  <td>LOT-R-0315</td>
+                  <td>0.5 KG</td>
+                  <td>0.6 KG</td>
+                  <td><span class="diff-excess">+0.1 KG 초과</span></td>
+                  <td>09:00</td>
+                </tr>
+                <tr>
+                  <td>김 <span style="color:#aaa;font-size:11px;">(RAW-003)</span></td>
+                  <td>LOT-R-0401</td>
+                  <td>8 KG</td>
+                  <td>8 KG</td>
+                  <td><span class="diff-normal">0 KG</span></td>
+                  <td>09:35</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <hr class="section-divider">
+
+          <!-- Section 5: 비가동 현황 (POP 연동) -->
+          <div class="section-header">
+            <div class="section-title">
+              비가동 현황
+              <span class="badge-tag">POP 연동</span>
+              <span class="api-dummy-note">API 미연동</span>
+            </div>
+          </div>
+
+          <!-- 비가동 요약 배너 -->
+          <div style="background:#fff8f5;border:1px solid #ffccbc;border-radius:6px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:16px;">
+            <div style="font-size:12px;color:#bf360c;font-weight:600;">⚠ 금일 비가동 발생</div>
+            <div style="display:flex;gap:20px;">
+              <div style="font-size:12px;color:#555;">총 비가동 건수 <strong style="color:#e64a19;font-size:14px;margin-left:4px;">3건</strong></div>
+              <div style="font-size:12px;color:#555;">총 비가동 시간 <strong style="color:#e64a19;font-size:14px;margin-left:4px;">42분</strong></div>
+            </div>
+            <div style="margin-left:auto;font-size:11px;color:#aaa;">POP 화면에서 입력된 비가동 데이터가 자동으로 집계됩니다.</div>
+          </div>
+
+          <div class="section-table-wrap">
+            <table class="section-table">
+              <thead>
+                <tr>
+                  <th>발생일시</th>
+                  <th>공정</th>
+                  <th>설비명</th>
+                  <th>비가동 유형 (대분류)</th>
+                  <th>비가동 유형 (중분류)</th>
+                  <th style="text-align:right;">비가동시간(분)</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>08:30 ~ 08:52</td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;">생산</span></td>
+                  <td>제조라인 #1</td>
+                  <td>설비 고장</td>
+                  <td>컨베이어 이상</td>
+                  <td style="text-align:right;font-weight:600;">22</td>
+                  <td>컨베이어 벨트 끊김, 즉시 교체</td>
+                </tr>
+                <tr>
+                  <td>09:15 ~ 09:25</td>
+                  <td><span style="background:#f3e5f5;color:#6a1b9a;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;">계량</span></td>
+                  <td>전자저울 #2</td>
+                  <td>품질 문제</td>
+                  <td>재계량 발생</td>
+                  <td style="text-align:right;font-weight:600;">10</td>
+                  <td>오이 계량값 오차 → 재작업</td>
+                </tr>
+                <tr>
+                  <td>10:05 ~ 10:15</td>
+                  <td><span style="background:#e8f5e9;color:#2e7d32;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;">혼합</span></td>
+                  <td>혼합기 #2</td>
+                  <td>계획 정지</td>
+                  <td>원료 대기</td>
+                  <td style="text-align:right;font-weight:600;">10</td>
+                  <td>참기름 추가 반입 대기</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr style="background:#fafafa;">
+                  <td colspan="5" style="font-size:12px;font-weight:600;color:#555;text-align:right;padding-right:12px;">합계</td>
+                  <td style="text-align:right;font-weight:700;color:#e64a19;font-size:13px;">42분</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="hint-text">비가동 데이터는 POP (생산 · 계량 · 혼합) 화면의 ⚠ 비가동 버튼을 통해 등록됩니다. 완료 처리 후에는 수정이 제한됩니다.</div>
+
+          <!-- API 더미 안내 -->
+          <div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:6px;padding:10px 14px;margin-top:10px;font-size:12px;color:#e65100;">
+            <strong>[API 미연동 — 더미 데이터]</strong>
+            백엔드 연동 후 아래 API로 대체 예정:<br>
+            <code style="background:#ffe0b2;padding:2px 6px;border-radius:3px;font-size:11px;">GET /api/mes/work-orders/{wo_id}/downtime/</code>
+            — 해당 작업지시의 전체 비가동 기록 목록 반환<br>
+            <code style="background:#ffe0b2;padding:2px 6px;border-radius:3px;font-size:11px;">GET /api/mes/work-orders/{wo_id}/downtime/summary/</code>
+            — 총 건수 · 총 비가동 시간(분) 집계 반환
+          </div>
+
+          <hr class="section-divider">
+
+          <!-- Section 6: 완료 처리 박스 -->
+          <div class="complete-box">
+            <div class="cb-title">일보 완료 처리</div>
+            <div class="cb-desc">
+              완료 처리 시 모든 공정 기록이 확정됩니다. 이후 수정이 제한됩니다.<br>
+              미완료 공정이 있을 경우 경고를 표시합니다.
+            </div>
+            <button class="btn btn-primary" style="width:100%;padding:10px;font-size:13px;" onclick="handleComplete()">일보 완료 처리</button>
+          </div>
+
+        </div><!-- /detail-panel-body -->
+      </div><!-- /detail-panel -->
+
+    </div><!-- /split-layout -->
+  </div><!-- /tab-list -->
+
+  <!-- ============================
+       TAB 2: 완료 일보 조회
+       ============================ -->
+  <div id="tab-completed" class="tab-content">
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <span class="filter-label">기간</span>
+      <input type="date" value="2026-03-31">
+      <span class="filter-label">~</span>
+      <input type="date" value="2026-04-02">
+      <span class="filter-label">품목명</span>
+      <input type="text" placeholder="품목명 검색">
+      <span class="filter-label">작업지시번호</span>
+      <input type="text" placeholder="WO-2026-XXXX">
+      <div class="spacer"></div>
+      <button class="btn btn-primary">조회</button>
+    </div>
+
+    <div class="completed-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>작업지시번호</th>
+            <th>생산일</th>
+            <th>품목명</th>
+            <th>지시수량</th>
+            <th>생산수량</th>
+            <th>불량수량</th>
+            <th>수율</th>
+            <th>완료일시</th>
+            <th>작성자</th>
+            <th>상세</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="wo-code">WO-2026-0420</td>
+            <td>2026-04-01</td>
+            <td>프로틴 박스</td>
+            <td>800 EA</td>
+            <td>792 EA</td>
+            <td>8 EA</td>
+            <td><span class="yield-high">99.0%</span></td>
+            <td>2026-04-01 17:30</td>
+            <td>박민준</td>
+            <td><button class="btn btn-sm">상세</button></td>
+          </tr>
+          <tr>
+            <td class="wo-code">WO-2026-0419</td>
+            <td>2026-03-31</td>
+            <td>프로틴 바이트</td>
+            <td>2,000 EA</td>
+            <td>1,988 EA</td>
+            <td>24 EA</td>
+            <td><span class="yield-high">99.4%</span></td>
+            <td>2026-03-31 16:45</td>
+            <td>이영희</td>
+            <td><button class="btn btn-sm">상세</button></td>
+          </tr>
+          <tr>
+            <td class="wo-code">WO-2026-0418</td>
+            <td>2026-03-31</td>
+            <td>리빙 프로틴 세트</td>
+            <td>1,000 EA</td>
+            <td>982 EA</td>
+            <td>11 EA</td>
+            <td><span class="yield-mid">98.2%</span></td>
+            <td>2026-03-31 18:00</td>
+            <td>김철수</td>
+            <td><button class="btn btn-sm">상세</button></td>
+          </tr>
+          <tr>
+            <td class="wo-code">WO-2026-0417</td>
+            <td>2026-03-31</td>
+            <td>식이섬유 박스</td>
+            <td>600 EA</td>
+            <td>594 EA</td>
+            <td>6 EA</td>
+            <td><span class="yield-high">99.0%</span></td>
+            <td>2026-03-31 15:30</td>
+            <td>박민준</td>
+            <td><button class="btn btn-sm">상세</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /tab-completed -->
+
+</div><!-- /page -->
+
+<script>
+  // 탭 전환
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    var idx = tabId === 'tab-list' ? 0 : 1;
+    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  }
+
+  // WO 행 선택
+  function selectWO(el) {
+    document.querySelectorAll('#tab-list table tbody tr').forEach(tr => tr.classList.remove('selected'));
+    el.classList.add('selected');
+    // 실제 구현에서는 상세 패널 내용을 동적으로 교체
+  }
+
+  // 비가동 유형 cascade 콤보박스
+  var downtimeMinors = {
+    '설비고장':  ['전기 오류', '기계 마모', '누유/누수', '센서 오류', '기타 설비고장'],
+    '자재부족':  ['원자재 미납', '부자재 소진', '반제품 부족', '기타 자재 이슈'],
+    '공정이상':  ['온도 이탈', '압력 이탈', '이물 혼입', 'CCP 기준 초과', '기타 공정이상'],
+    '점검/정비': ['정기 PM', '긴급 정비', '청소/세척', '검교정', '기타 정비'],
+    '기타':      ['기타']
+  };
+
+  function onMajorChange(procId) {
+    var major = document.getElementById(procId + '-major').value;
+    var minorSel = document.getElementById(procId + '-minor');
+    if (!major) {
+      minorSel.innerHTML = '<option value="">대분류 선택 후 선택</option>';
+      return;
+    }
+    var opts = downtimeMinors[major] || [];
+    minorSel.innerHTML = '<option value="">중분류 선택</option>' +
+      opts.map(function(o) { return '<option>' + o + '</option>'; }).join('');
+  }
+
+  // 공정 비가동(POP) 대분류 변경 → 중분류 cascade
+  function onPopMajorChange(procId) {
+    var major = document.getElementById(procId + '-pop-major').value;
+    var minorSel = document.getElementById(procId + '-pop-minor');
+    if (!major) {
+      minorSel.innerHTML = '<option value="">대분류 선택 후 선택</option>';
+      return;
+    }
+    var opts = downtimeMinors[major] || [];
+    minorSel.innerHTML = '<option value="">중분류 선택</option>' +
+      opts.map(function(o) { return '<option>' + o + '</option>'; }).join('');
+  }
+
+  // 공정 비가동(POP) 사유 폼 토글
+  function toggleDtPopNote(procId) {
+    var form = document.getElementById(procId + '-pop-form');
+    if (!form) return;
+    var isShowing = form.classList.contains('show');
+    if (!isShowing) {
+      // 이전에 저장된 값 복원
+      var savedMajor = form.dataset.savedMajor || '';
+      var savedMinor = form.dataset.savedMinor || '';
+      var savedText  = form.dataset.savedText  || '';
+      var majorSel = document.getElementById(procId + '-pop-major');
+      var minorSel = document.getElementById(procId + '-pop-minor');
+      var input    = document.getElementById(procId + '-pop-input');
+      if (majorSel && savedMajor) {
+        majorSel.value = savedMajor;
+        var opts = downtimeMinors[savedMajor] || [];
+        if (minorSel) {
+          minorSel.innerHTML = '<option value="">중분류 선택</option>' +
+            opts.map(function(o) { return '<option>' + o + '</option>'; }).join('');
+          if (savedMinor) minorSel.value = savedMinor;
+        }
+      }
+      if (input && savedText) input.value = savedText;
+    }
+    form.classList.toggle('show');
+  }
+
+  // 공정 비가동(POP) 사유 저장
+  function saveDtPopNote(procId) {
+    var majorSel = document.getElementById(procId + '-pop-major');
+    var minorSel = document.getElementById(procId + '-pop-minor');
+    var input    = document.getElementById(procId + '-pop-input');
+    var major = majorSel ? majorSel.value : '';
+    var minor = minorSel ? minorSel.value : '';
+    var text  = input    ? input.value.trim() : '';
+    if (!major && !text) { alert('대분류 또는 상세 사유를 입력하세요.'); return; }
+    // 미리보기 텍스트 조합: "대분류 > 중분류 · 상세사유"
+    var label = major ? (minor ? major + ' > ' + minor : major) : '';
+    var preview = label ? (text ? label + ' · ' + text : label) : text;
+    var previewEl = document.getElementById(procId + '-pop-preview');
+    var btn = document.getElementById(procId + '-pop-btn');
+    if (previewEl) { previewEl.textContent = preview; previewEl.style.display = ''; }
+    if (btn) btn.textContent = '✎ 수정';
+    var form = document.getElementById(procId + '-pop-form');
+    if (form) {
+      // 수정 시 복원할 값 보존
+      form.dataset.savedMajor = major;
+      form.dataset.savedMinor = minor;
+      form.dataset.savedText  = text;
+      form.classList.remove('show');
+    }
+  }
+
+  // 작업자 추가 (칩 태그)
+  function addWorker(procId) {
+    var sel = document.getElementById(procId + '-worker-add');
+    var val = sel ? sel.value : '';
+    if (!val) return;
+    var wrap = document.getElementById(procId + '-chips');
+    if (!wrap) return;
+    var existing = wrap.querySelectorAll('.worker-chip');
+    for (var i = 0; i < existing.length; i++) {
+      if (existing[i].dataset.name === val) { sel.value = ''; return; }
+    }
+    var chip = document.createElement('span');
+    chip.className = 'worker-chip';
+    chip.dataset.name = val;
+    chip.innerHTML = val + ' <button class="chip-remove" onclick="removeWorker(this)">×</button>';
+    wrap.appendChild(chip);
+    sel.value = '';
+  }
+
+  // 작업자 삭제
+  function removeWorker(btn) {
+    btn.closest('.worker-chip').remove();
+  }
+
+  // 특이사항 저장 (단순 텍스트 — 비가동 유형 없음)
+  function addLogEntrySimple(processId) {
+    var formEl = document.getElementById(processId + '-log-form');
+    var textarea = formEl.querySelector('textarea');
+    var text = textarea ? textarea.value.trim() : '';
+    if (!text) { alert('특이사항 내용을 입력하세요.'); return; }
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    var entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML =
+      '<span class="log-dot">●</span>' +
+      '<span class="log-time">' + hh + ':' + mm + '</span>' +
+      '<span class="log-worker">[작업자]</span>' +
+      '<span class="log-text">' + text + '</span>';
+    var card = formEl.closest('.process-record-card');
+    var logEl = card.querySelector('.log-entries');
+    var emptyEl = logEl.querySelector('.log-empty');
+    if (emptyEl) emptyEl.remove();
+    logEl.appendChild(entry);
+    if (textarea) textarea.value = '';
+    formEl.classList.remove('show');
+  }
+
+  // 특이사항 추가 폼 토글
+  function toggleLogAdd(processId) {
+    var formEl = document.getElementById(processId + '-log-form');
+    if (formEl) {
+      formEl.classList.toggle('show');
+      if (formEl.classList.contains('show')) {
+        var focusEl = formEl.querySelector('select') || formEl.querySelector('textarea');
+        if (focusEl) focusEl.focus();
+      }
+    }
+  }
+
+  // 특이사항 저장 (append-only, 비가동 유형 포함)
+  function addLogEntry(processId) {
+    var formEl = document.getElementById(processId + '-log-form');
+    var textarea = formEl.querySelector('textarea');
+    var majorSel = document.getElementById(processId + '-major');
+    var minorSel = document.getElementById(processId + '-minor');
+    var major = majorSel ? majorSel.value : '';
+    var minor = minorSel ? minorSel.value : '';
+    var text = textarea ? textarea.value.trim() : '';
+
+    if (!major && !text) {
+      alert('비가동 유형 또는 추가 내용 중 하나 이상 입력하세요.');
+      return;
+    }
+
+    // 현재 시각 포맷
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    var timeStr = hh + ':' + mm;
+
+    // 로그 텍스트 조합
+    var logText = '';
+    if (major) {
+      logText += '[' + major + (minor ? ' > ' + minor : '') + '] ';
+    }
+    if (text) logText += text;
+
+    // 로그 엔트리 생성
+    var entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML =
+      '<span class="log-dot">●</span>' +
+      '<span class="log-time">' + timeStr + '</span>' +
+      '<span class="log-worker">[작업자]</span>' +
+      '<span class="log-text">' + logText + '</span>';
+
+    // 해당 공정 카드의 log-entries에 추가
+    var card = formEl.closest('.process-record-card');
+    var logEntriesEl = card.querySelector('.log-entries');
+
+    // "기록 없음" 메시지 제거
+    var emptyEl = logEntriesEl.querySelector('.log-empty');
+    if (emptyEl) emptyEl.remove();
+
+    logEntriesEl.appendChild(entry);
+
+    // 폼 초기화 및 숨기기
+    if (textarea) textarea.value = '';
+    if (majorSel) { majorSel.value = ''; onMajorChange(processId); }
+    formEl.classList.remove('show');
+  }
+
+  // 완료 처리
+  function handleComplete() {
+    // 미완료 공정 확인 (대기 상태의 공정 존재 여부 체크)
+    var waitingCards = document.querySelectorAll('.process-record-card.waiting');
+    if (waitingCards.length > 0) {
+      var proceed = confirm(
+        '⚠️ 경고: 대기 중인 공정이 ' + waitingCards.length + '개 있습니다.\n' +
+        '공정이 완료되지 않은 상태에서 일보를 완료 처리하시겠습니까?\n\n' +
+        '확인을 누르면 일보가 확정됩니다.'
+      );
+      if (!proceed) return;
+    }
+    alert('일보 완료 처리가 요청되었습니다. (더미 — 실제 API 미연동)\nPOST /api/mes/production-daily/{id}/complete/');
+  }
+
+  // 완료 일보 수율 색상 동적 적용 (탭2)
+  function applyYieldColors() {
+    document.querySelectorAll('#tab-completed table tbody tr').forEach(function(tr) {
+      var yieldCell = tr.cells[6];
+      if (!yieldCell) return;
+      var text = yieldCell.innerText.replace('%', '').trim();
+      var val = parseFloat(text);
+      var span = yieldCell.querySelector('span');
+      if (!span) return;
+      span.className = '';
+      if (val >= 99) {
+        span.className = 'yield-high';
+      } else if (val >= 95) {
+        span.className = 'yield-mid';
+      } else {
+        span.className = 'yield-low';
+      }
+    });
+  }
+
+  // 초기화
+  applyYieldColors();
+</script>
+</body>
+</html>

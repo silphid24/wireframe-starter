@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POP 진입 - SmartHACCP 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  /* 상단 네비게이션 바 */
+  .pop-nav { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 8px 12px; margin-bottom: 20px; }
+  .nav-btn { width: 44px; height: 44px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #333; transition: all .15s; flex-shrink: 0; }
+  .nav-btn:hover { background: #f5f5f5; border-color: #bbb; }
+  .nav-btn:active { background: #eee; }
+  .nav-btn.disabled { opacity: .25; pointer-events: none; }
+  .nav-title { flex: 1; font-size: 16px; font-weight: 700; padding-left: 4px; }
+
+  /* 카드 그리드 */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+
+  /* 카테고리 카드 (홈) */
+  .pop-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; cursor: pointer; transition: all .2s; text-decoration: none; color: inherit; display: flex; flex-direction: column; min-height: 180px; }
+  .pop-card:hover { border-color: #333; transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+
+  .pop-card .color-bar { height: 5px; flex-shrink: 0; }
+  .pop-card.ccp-p .color-bar { background: #1976d2; }
+  .pop-card.ccp-b-non-heat .color-bar { background: #e65100; }
+  .pop-card.ccp-b-temp .color-bar { background: #c62828; }
+  .pop-card.recent .color-bar { background: #4caf50; }
+
+  .pop-card .card-body { flex: 1; padding: 20px; display: flex; flex-direction: column; }
+  .pop-card .card-category { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .pop-card.ccp-p .card-category { color: #1976d2; }
+  .pop-card.ccp-b-non-heat .card-category { color: #e65100; }
+  .pop-card.ccp-b-temp .card-category { color: #c62828; }
+  .pop-card.recent .card-category { color: #4caf50; }
+
+  .pop-card .card-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .pop-card .card-count { font-size: 28px; font-weight: 800; margin: auto 0; padding: 6px 0; }
+  .pop-card .card-count small { font-size: 13px; font-weight: 500; color: #888; }
+  .pop-card .card-items { font-size: 12px; color: #999; line-height: 1.8; }
+
+  /* 하위 카드 (중요관리점 + 자동기록 공용) */
+  .sub-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; cursor: pointer; transition: all .2s; text-decoration: none; color: inherit; display: flex; flex-direction: column; min-height: 120px; }
+  .sub-card:hover { border-color: #333; transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .sub-card .color-bar { height: 4px; flex-shrink: 0; }
+  .sub-card .card-body { flex: 1; padding: 18px; display: flex; flex-direction: column; }
+  .sub-card .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .sub-card .card-desc { font-size: 12px; color: #888; line-height: 1.6; }
+  .sub-card .card-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-top: auto; align-self: flex-start; }
+
+  /* 섹션 헤더 */
+  .section-header { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e0e0e0; }
+  .section-gap { margin-top: 32px; }
+
+  /* 즐겨찾기 별표 (왼쪽) */
+  .sub-card.has-star { display: flex; flex-direction: row; }
+  .sub-card.has-star .color-bar { width: 4px; height: auto; min-height: 100%; }
+  .star-btn { width: 40px; border: none; background: transparent; cursor: pointer; font-size: 20px; color: #ddd; transition: all .15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-right: 1px solid #f0f0f0; }
+  .star-btn:hover { background: #f5f5f5; color: #ffc107; }
+  .star-btn.active { color: #ffc107; }
+  .sub-card.has-star .card-body { flex: 1; }
+
+  /* 뷰 전환 */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* API 테이블 */
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / POP 진입</div>
+      <h1>POP 진입</h1>
+    </div>
+    <span style="font-size:12px;color:#888;">작업자용 화면</span>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; POP 진입
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>POP 실시간 모니터링 진입(랜딩) 화면. 3단계 드릴다운:<br>
+          1단계: CCP 카테고리 선택 (CCP-P / CCP-B(비가열) / CCP-B(온도))<br>
+          2단계: 중요관리점 선택 (금속검출, 가열 등)<br>
+          3단계: 자동기록 선택 &rarr; POP 모니터링 화면 이동<br>
+          최근방문/즐겨찾기: 1단계에서 바로 3단계로 (중요관리점 생략)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>카테고리 &rarr; 중요관리점 &rarr; 자동기록(AutoRecord) 순서.<br>
+          자동기록 데이터: <code>GET /api/auto-record/records/</code><br>
+          최근방문: localStorage 또는 API.<br>
+          즐겨찾기: 사용자별 API 저장.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>카테고리 &rarr; 중요관리점 &rarr; 자동기록 3단계 드릴다운</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>최근방문/즐겨찾기는 중요관리점 단계 없이 바로 자동기록 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>자동기록 카드 클릭 &rarr; POP 모니터링 화면 이동</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>상단 바: 뒤로가기(히스토리 스택) + 홈 버튼</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>네비게이션 히스토리 스택으로 뒤로가기 구현</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>자동기록 뷰는 동적 렌더링 (같은 컨테이너, 데이터만 교체)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>POP 전용 독립 화면 (좌측 사이드바 없음)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>터치 친화적: 버튼/카드 충분한 크기, hover+active 효과</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>자동기록 목록</td><td><span class="method get">GET</span></td><td><code>/api/auto-record/records/</code></td><td>카테고리&rarr;중요관리점&rarr;자동기록 드릴다운 데이터</td></tr>
+            <tr><td>즐겨찾기 목록</td><td><span class="method get">GET</span></td><td><code>/api/pop/favorites/</code></td><td>사용자별 즐겨찾기 자동기록 목록 (미구현)</td></tr>
+            <tr><td>즐겨찾기 등록</td><td><span class="method post">POST</span></td><td><code>/api/pop/favorites/</code></td><td>자동기록 즐겨찾기 추가 (미구현)</td></tr>
+            <tr><td>즐겨찾기 삭제</td><td><span class="method delete">DELETE</span></td><td><code>/api/pop/favorites/{id}/</code></td><td>즐겨찾기 해제 (미구현)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상단 네비게이션 바 -->
+  <div class="pop-nav">
+    <button class="nav-btn disabled" id="btnBack" onclick="goBack()" title="뒤로가기">&#8592;</button>
+    <button class="nav-btn" id="btnHome" onclick="goHome()" title="홈">&#8962;</button>
+    <span class="nav-title" id="navTitle">POP</span>
+  </div>
+
+  <!-- ===== 홈 뷰 ===== -->
+  <div class="view active" id="view-home">
+    <div class="card-grid">
+      <a class="pop-card ccp-p" onclick="navigate('ccp-p','CCP-P')">
+        <div class="color-bar"></div>
+        <div class="card-body">
+          <div class="card-category">물리적 위해</div>
+          <div class="card-title">CCP-P</div>
+          <div class="card-count">6<small>종</small></div>
+          <div class="card-items">금속검출 &middot; X-ray검출 &middot; 철가루제거<br>포장재세척 &middot; 반자동세척 &middot; 여과</div>
+        </div>
+      </a>
+      <a class="pop-card ccp-b-non-heat" onclick="navigate('ccp-b-non-heat','CCP-B (비가열)')">
+        <div class="color-bar"></div>
+        <div class="card-body">
+          <div class="card-category">생물학적 위해 &mdash; 비가열</div>
+          <div class="card-title">CCP-B (비가열)</div>
+          <div class="card-count">10<small>종</small></div>
+          <div class="card-items">발효 &middot; 열풍건조 &middot; 동결건조 &middot; 수분활성도 &middot; 세척<br>소독 &middot; 자외선살균 &middot; pH &middot; 탄소가스 &middot; 초고압살균</div>
+        </div>
+      </a>
+      <a class="pop-card ccp-b-temp" onclick="navigate('ccp-b-temp','CCP-B (온도)')">
+        <div class="color-bar"></div>
+        <div class="card-body">
+          <div class="card-category">생물학적 위해 &mdash; 온도</div>
+          <div class="card-title">CCP-B (온도)</div>
+          <div class="card-count">6<small>종</small></div>
+          <div class="card-items">가열 &middot; 냉장보관 &middot; 급속동결<br>훈연 &middot; 포장재멸균 &middot; 크림</div>
+        </div>
+      </a>
+      <a class="pop-card recent" onclick="navigate('recent','최근방문 / 즐겨찾기')">
+        <div class="color-bar"></div>
+        <div class="card-body">
+          <div class="card-category">바로가기</div>
+          <div class="card-title">최근방문 / 즐겨찾기</div>
+          <div class="card-count">5<small>건</small></div>
+          <div class="card-items">최근 방문한 모니터링 화면과<br>즐겨찾기 등록된 항목에 빠르게 접근</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ===== CCP-P 중요관리점 뷰 ===== -->
+  <div class="view" id="view-ccp-p">
+    <div class="card-grid">
+      <a class="sub-card" onclick="showAutoRecords('금속검출공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">금속검출공정</div><div class="card-desc">금속검출기 시편 테스트 + 건별 탐지 점검</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('X-ray검출공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">X-ray검출공정</div><div class="card-desc">X-ray검출기 시편 테스트 + 건별 탐지 점검</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('철가루제거공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">철가루제거공정</div><div class="card-desc">자력(Gauss) 상시 모니터링</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('포장재(세병)세척공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">포장재(세병)세척공정</div><div class="card-desc">공기압 &middot; 수압 / 세척시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('반자동세척(세병)공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">반자동세척(세병)공정</div><div class="card-desc">공기압 &middot; 수압 / 세척시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('여과공정','#1976d2')"><div class="color-bar" style="background:#1976d2;"></div><div class="card-body"><div class="card-title">여과공정</div><div class="card-desc">여과압력 / 탁도 이중 모니터링</div></div></a>
+    </div>
+  </div>
+
+  <!-- ===== CCP-B(비가열) 중요관리점 뷰 ===== -->
+  <div class="view" id="view-ccp-b-non-heat">
+    <div class="card-grid">
+      <a class="sub-card" onclick="showAutoRecords('발효공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">발효공정</div><div class="card-desc">온도 / 시간 / 알콜농도 복합 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('열풍건조','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">열풍건조</div><div class="card-desc">열풍온도 / 처리시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('동결건조공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">동결건조공정</div><div class="card-desc">온도 / 시간 / 압력 복합 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('수분활성도관리','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">수분활성도관리</div><div class="card-desc">Aw &le;0.85 상시 모니터링</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('세척공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">세척공정</div><div class="card-desc">원료량 / 수량 / 시간 복합 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('소독공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">소독공정</div><div class="card-desc">소독농도 / 소독시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('자외선살균공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">자외선살균공정</div><div class="card-desc">UV강도 / 조사시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('pH측정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">pH측정</div><div class="card-desc">pH 4.0~6.5 상시 모니터링</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('탄소가스주입','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">탄소가스주입</div><div class="card-desc">압력 2.0~4.0bar 상시 모니터링</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('초고압살균공정','#e65100')"><div class="color-bar" style="background:#e65100;"></div><div class="card-body"><div class="card-title">초고압살균공정</div><div class="card-desc">압력 / 압력유지시간 한계기준</div></div></a>
+    </div>
+  </div>
+
+  <!-- ===== CCP-B(온도) 중요관리점 뷰 ===== -->
+  <div class="view" id="view-ccp-b-temp">
+    <div class="card-grid">
+      <a class="sub-card" onclick="showAutoRecords('가열공정','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">가열공정</div><div class="card-desc">온도 / 시간 / 가열후품온 복합 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('냉장보관','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">냉장보관</div><div class="card-desc">냉장온도 / 냉장시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('급속동결공정','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">급속동결공정</div><div class="card-desc">동결온도 / 동결시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('훈연공정','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">훈연공정</div><div class="card-desc">훈연온도 / 훈연시간 한계기준</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('포장재멸균공정','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">포장재멸균공정</div><div class="card-desc">온도 / 농도 / 압력 3중 모니터링</div></div></a>
+      <a class="sub-card" onclick="showAutoRecords('크림관리','#c62828')"><div class="color-bar" style="background:#c62828;"></div><div class="card-body"><div class="card-title">크림관리</div><div class="card-desc">크림보관온도 / 보관시간 한계기준</div></div></a>
+    </div>
+  </div>
+
+  <!-- ===== 자동기록 뷰 (동적) ===== -->
+  <div class="view" id="view-auto-records">
+    <div class="card-grid" id="autoRecordGrid"></div>
+  </div>
+
+  <!-- ===== 최근방문/즐겨찾기 뷰 ===== -->
+  <div class="view" id="view-recent">
+    <div class="section-header">최근 방문</div>
+    <div class="card-grid" id="recentGrid"></div>
+    <div class="section-header section-gap">즐겨찾기</div>
+    <div class="card-grid" id="favoritesGrid"></div>
+  </div>
+</div>
+
+<script>
+/* ── 네비게이션 히스토리 ── */
+var navHistory = [{ viewId: 'home', title: 'POP' }];
+
+function activateView(viewId) {
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  document.getElementById('view-' + viewId).classList.add('active');
+}
+
+function updateNav() {
+  var current = navHistory[navHistory.length - 1];
+  document.getElementById('navTitle').textContent = current.title;
+  document.getElementById('btnBack').classList.toggle('disabled', navHistory.length <= 1);
+}
+
+function navigate(viewId, title) {
+  navHistory.push({ viewId: viewId, title: title });
+  activateView(viewId);
+  updateNav();
+}
+
+function goBack() {
+  if (navHistory.length <= 1) return;
+  navHistory.pop();
+  var prev = navHistory[navHistory.length - 1];
+  activateView(prev.viewId);
+  updateNav();
+}
+
+function goHome() {
+  navHistory = [{ viewId: 'home', title: 'POP' }];
+  activateView('home');
+  updateNav();
+}
+
+/* ── 자동기록 샘플 데이터 ── */
+var autoRecordData = {
+  '금속검출공정':        [{ code:'AREC-00001', name:'금속검출 #1호기', period:'작업시' },
+                          { code:'AREC-00002', name:'금속검출 #2호기', period:'작업시' }],
+  'X-ray검출공정':       [{ code:'AREC-00003', name:'X-ray검출 #1호기', period:'작업시' }],
+  '철가루제거공정':      [{ code:'AREC-00004', name:'철가루제거 A라인', period:'상시' },
+                          { code:'AREC-00005', name:'철가루제거 B라인', period:'상시' }],
+  '포장재(세병)세척공정':[{ code:'AREC-00006', name:'세병세척 #1호기', period:'상시' }],
+  '반자동세척(세병)공정':[{ code:'AREC-00007', name:'반자동세척 #1호기', period:'상시' }],
+  '여과공정':            [{ code:'AREC-00008', name:'여과 A라인', period:'상시' },
+                          { code:'AREC-00009', name:'여과 B라인', period:'상시' }],
+  '발효공정':            [{ code:'AREC-00010', name:'발효탱크 #1', period:'상시' },
+                          { code:'AREC-00011', name:'발효탱크 #2', period:'상시' }],
+  '열풍건조':            [{ code:'AREC-00012', name:'열풍건조기 #1', period:'상시' }],
+  '동결건조공정':        [{ code:'AREC-00013', name:'동결건조기 #1', period:'상시' }],
+  '수분활성도관리':      [{ code:'AREC-00014', name:'수분활성도 측정', period:'일일' }],
+  '세척공정':            [{ code:'AREC-00015', name:'원료세척 A라인', period:'작업시' }],
+  '소독공정':            [{ code:'AREC-00016', name:'소독 #1', period:'상시' }],
+  '자외선살균공정':      [{ code:'AREC-00017', name:'UV살균기 #1', period:'상시' }],
+  'pH측정':              [{ code:'AREC-00018', name:'pH 모니터링', period:'상시' }],
+  '탄소가스주입':        [{ code:'AREC-00019', name:'탄소가스 주입기', period:'상시' }],
+  '초고압살균공정':      [{ code:'AREC-00020', name:'HPP 설비 #1', period:'상시' }],
+  '가열공정':            [{ code:'AREC-00021', name:'가열 #1호기', period:'상시' },
+                          { code:'AREC-00022', name:'가열 #2호기', period:'상시' },
+                          { code:'AREC-00023', name:'가열 #3호기', period:'작업시' }],
+  '냉장보관':            [{ code:'AREC-00024', name:'냉장고 A', period:'상시' },
+                          { code:'AREC-00025', name:'냉장고 B', period:'상시' }],
+  '급속동결공정':        [{ code:'AREC-00026', name:'급속동결기 #1', period:'상시' }],
+  '훈연공정':            [{ code:'AREC-00027', name:'훈연실 #1', period:'상시' }],
+  '포장재멸균공정':      [{ code:'AREC-00028', name:'포장재멸균기 #1', period:'상시' }],
+  '크림관리':            [{ code:'AREC-00029', name:'크림냉장고 #1', period:'상시' }]
+};
+
+/* 최근방문/즐겨찾기 샘플 */
+var recentData = [
+  { code:'AREC-00021', name:'가열 #1호기', process:'가열공정', category:'CCP-B(온도)', color:'#c62828' },
+  { code:'AREC-00024', name:'냉장고 A', process:'냉장보관', category:'CCP-B(온도)', color:'#c62828' },
+  { code:'AREC-00001', name:'금속검출 #1호기', process:'금속검출공정', category:'CCP-P', color:'#1976d2' },
+  { code:'AREC-00010', name:'발효탱크 #1', process:'발효공정', category:'CCP-B(비가열)', color:'#e65100' },
+  { code:'AREC-00022', name:'가열 #2호기', process:'가열공정', category:'CCP-B(온도)', color:'#c62828' }
+];
+
+/* ── 별표 토글 ── */
+function toggleStar(el, evt) {
+  evt.preventDefault();
+  evt.stopPropagation();
+  el.classList.toggle('active');
+  el.textContent = el.classList.contains('active') ? '\u2605' : '\u2606';
+}
+
+/* ── 자동기록 카드 HTML 생성 (별표 왼쪽) ── */
+function buildRecordCard(r, color, showBadge) {
+  var starred = r.starred ? ' active' : '';
+  var starChar = r.starred ? '\u2605' : '\u2606';
+  return '<a class="sub-card has-star" href="pop-heating.html">'
+    + '<div class="color-bar" style="background:' + color + ';"></div>'
+    + '<button class="star-btn' + starred + '" onclick="toggleStar(this,event)">' + starChar + '</button>'
+    + '<div class="card-body">'
+    + '<div class="card-title">' + r.name + '</div>'
+    + '<div class="card-desc">' + r.code + (r.process ? ' &middot; ' + r.process : '') + (r.period ? ' &middot; ' + r.period : '') + '</div>'
+    + (showBadge && r.category ? '<span class="card-badge" style="background:' + color + '22;color:' + color + ';">' + r.category + '</span>' : '')
+    + '</div></a>';
+}
+
+/* ── 자동기록 뷰 렌더링 ── */
+function showAutoRecords(processName, color) {
+  var records = autoRecordData[processName] || [];
+  var grid = document.getElementById('autoRecordGrid');
+  var html = '';
+  records.forEach(function(r) {
+    html += buildRecordCard(r, color, false);
+  });
+  if (!records.length) {
+    html = '<div style="padding:40px;text-align:center;color:#bbb;grid-column:1/-1;">등록된 자동기록이 없습니다.</div>';
+  }
+  grid.innerHTML = html;
+  navigate('auto-records', processName);
+}
+
+/* ── 즐겨찾기 샘플 데이터 ── */
+var favoritesData = [
+  { code:'AREC-00021', name:'가열 #1호기', process:'가열공정', category:'CCP-B(온도)', color:'#c62828', starred:true },
+  { code:'AREC-00001', name:'금속검출 #1호기', process:'금속검출공정', category:'CCP-P', color:'#1976d2', starred:true },
+  { code:'AREC-00010', name:'발효탱크 #1', process:'발효공정', category:'CCP-B(비가열)', color:'#e65100', starred:true }
+];
+
+/* ── 최근방문/즐겨찾기 렌더링 ── */
+function showRecent() {
+  /* 최근 방문 (4건) */
+  var recentGrid = document.getElementById('recentGrid');
+  var html = '';
+  recentData.slice(0, 4).forEach(function(r) {
+    html += buildRecordCard(r, r.color, true);
+  });
+  recentGrid.innerHTML = html;
+
+  /* 즐겨찾기 */
+  var favGrid = document.getElementById('favoritesGrid');
+  var favHtml = '';
+  favoritesData.forEach(function(r) {
+    favHtml += buildRecordCard(r, r.color, true);
+  });
+  if (!favoritesData.length) {
+    favHtml = '<div style="padding:40px;text-align:center;color:#bbb;grid-column:1/-1;">즐겨찾기가 없습니다.</div>';
+  }
+  favGrid.innerHTML = favHtml;
+
+  navigate('recent', '최근방문 / 즐겨찾기');
+}
+
+/* 홈의 최근방문/즐겨찾기 카드 연결 */
+document.querySelector('.pop-card.recent').onclick = function() { showRecent(); };
+</script>
+</body>
+</html>

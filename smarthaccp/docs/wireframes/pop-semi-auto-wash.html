@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POP 반자동세척 (연속 모니터링) - SmartHACCP 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1600px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .live-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #2e7d32; font-weight: 600; }
+  .live-badge .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4caf50; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+  /* 상단 네비게이션 바 */
+  .pop-nav { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 8px 12px; margin-bottom: 20px; }
+  .nav-btn { width: 44px; height: 44px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #333; transition: all .15s; flex-shrink: 0; }
+  .nav-btn:hover { background: #f5f5f5; border-color: #bbb; }
+  .nav-btn:active { background: #eee; }
+  .nav-title { flex: 1; font-size: 16px; font-weight: 700; padding-left: 4px; }
+
+  /* 메인 레이아웃 — 뷰포트 고정 */
+  .main-layout { display: flex; gap: 0; height: calc(100vh - 120px); }
+
+  /* 콘텐츠 영역 — flex column */
+  .main-content { flex: 1; min-width: 0; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+  /* 콘텐츠 상부 바 */
+  .content-header { padding: 14px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .history-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #666; font-weight: 500; background: #f0f0f0; padding: 4px 12px; border-radius: 4px; }
+
+  /* 콘텐츠 탭 */
+  .content-tabs { display: flex; gap: 4px; }
+  .content-tab { padding: 8px 16px; border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; background: transparent; color: #888; }
+  .content-tab:hover { color: #555; background: #f5f5f5; }
+  .content-tab.active { color: #333; font-weight: 600; background: #f0f0f0; border-color: #ddd; }
+
+  /* 테이블 */
+  .table-area { padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 12px 16px; text-align: left; font-size: 13px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+  td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #f5f5f5; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.row-deviation td { background: #fff8f8; }
+  tr.row-deviation td:nth-child(2) { box-shadow: inset 3px 0 0 #e53935; }
+  .check-col { text-align: center; width: 40px; }
+  .check-col input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+  .badge.fail { background: #ffebee; color: #c62828; }
+  .badge.pass { background: #e8f5e9; color: #2e7d32; }
+  .val-tooltip { position: relative; cursor: default; }
+  .val-tooltip .tip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #333; color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 4px; white-space: nowrap; z-index: 10; }
+  .val-tooltip .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #333; }
+  .val-tooltip:hover .tip { display: block; }
+
+  .btn-row-edit { padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #ccc; background: #f5f5f5; color: #555; white-space: nowrap; min-height: 40px; }
+  .btn-row-edit:hover { background: #e8e8e8; border-color: #bbb; }
+  .btn-row-edit:active { background: #ddd; }
+
+  .cell-input { width: 100%; padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; background: #fff; }
+  .cell-input:focus { outline: none; border-color: #1565c0; box-shadow: 0 0 0 2px rgba(21,101,192,.12); }
+
+  .combo-box { position: relative; }
+  .combo-box .cell-input { padding-right: 28px; }
+  .combo-box .combo-toggle { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 26px; background: #f5f5f5; border: none; border-left: 1px solid #ddd; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 10px; color: #888; }
+  .combo-box .combo-toggle:hover { background: #eee; }
+  .combo-box .combo-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.1); z-index: 10; max-height: 140px; overflow-y: auto; }
+  .combo-box .combo-dropdown.open { display: block; }
+  .combo-box .combo-option { padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .combo-box .combo-option:hover { background: #f0f4ff; }
+  .combo-box.search-type .combo-option .name { font-weight: 500; color: #333; }
+  .combo-box.search-type .combo-option .dept { font-size: 11px; color: #888; margin-left: 6px; }
+
+  /* 테이블 상단 액션 */
+  .table-actions { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eee; flex-shrink: 0; }
+
+  /* dataArea + 탭 컨테이너 */
+  #dataArea { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  #tabDeviation, #tabDetail { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+
+  /* 푸터 */
+  .pop-footer { margin-top: 16px; padding: 12px 16px; font-size: 12px; color: #999; display: flex; justify-content: space-between; border-top: 1px solid #e0e0e0; }
+
+  /* 일괄 입력 슬라이드 패널 */
+  .bulk-modal-overlay { display: none; position: absolute; inset: 0; background: rgba(0,0,0,.3); z-index: 300; border-radius: 8px; }
+  .bulk-modal-overlay.open { display: block; }
+  .bulk-modal { position: absolute; inset: 0; background: #fff; border-radius: 8px; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .3s ease; z-index: 301; }
+  .bulk-modal-overlay.open .bulk-modal { transform: translateX(0); }
+  .bulk-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; border-bottom: 1px solid #eee; flex-shrink: 0; }
+  .bulk-modal-header h3 { font-size: 20px; font-weight: 700; }
+  .bulk-header-actions { display: flex; gap: 10px; }
+  .bulk-header-actions .btn { padding: 12px 28px; font-size: 15px; font-weight: 600; min-height: 48px; border-radius: 8px; }
+  .bulk-modal-body { flex: 1; overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+  .bulk-field { display: flex; align-items: flex-start; gap: 16px; }
+  .bulk-field label { flex-shrink: 0; width: 80px; font-size: 15px; font-weight: 600; color: #555; padding-top: 14px; }
+  .bulk-field .combo-box, .bulk-field > input { flex: 1; }
+  .bulk-field .cell-input { padding: 14px 16px; font-size: 16px; min-height: 52px; border-radius: 8px; cursor: pointer; }
+  .bulk-field .combo-toggle { width: 48px; font-size: 14px; }
+  .bulk-field .combo-dropdown { max-height: none; border-radius: 0 0 8px 8px; margin-top: 0; border-top: none; }
+  .bulk-field .combo-option { padding: 14px 16px; font-size: 15px; min-height: 48px; display: flex; align-items: center; }
+  .bulk-field input:not(.cell-input) { width: 100%; padding: 14px 16px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; min-height: 52px; }
+
+  /* API 테이블 */
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .ws { background: #ff9800; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / POP 반자동세척</div>
+      <h1>POP &mdash; 반자동세척 (연속 모니터링)</h1>
+    </div>
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; POP 반자동세척 (연속 모니터링)
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p><strong>작업(Work) 개념이 없는 연속 모니터링 CCP 패턴 (반자동세척).</strong><br>
+          품목별 작업 구간 없이 상시 데이터를 수집/감시.<br>
+          POP 진입 화면(pop-entry)에서 자동기록 선택 후 이 화면으로 이동.<br>
+          상단 네비 바(뒤로가기/홈)로 POP 진입 화면과 연결.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>적용 대상</h5>
+        <p><strong>CCP-P:</strong> 철가루제거, 여과, 포장재(세병)세척, 반자동세척<br>
+          <strong>CCP-B(비가열):</strong> 수분활성도, pH측정, 탄소가스주입<br>
+          <strong>CCP-B(온도):</strong> 냉장보관, 포장재멸균<br>
+          <em>공통점: 작업 시작/종료 구간 없이 상시 모니터링하며, 데이터는 플랫 리스트로 표시</em></p>
+      </div>
+      <div class="dev-note-section">
+        <h5>데이터 구조</h5>
+        <p>자동기록은 pop-entry에서 선택 완료 후 진입 (URL 파라미터 등으로 전달).<br>
+          상부 바: 작업일자 + 탭 2개 (이탈 내역 / 세부 데이터).<br>
+          &bull; 이탈 내역 탭: 플랫 리스트 (그룹 헤더 없음) + 이탈 데이터 편집<br>
+          &bull; 세부 데이터 탭: 플랫 리스트 + IOT 전송 데이터 (측정값만, 품온 없음)</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>이 패턴의 핵심 차이</h5>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>작업/그룹 헤더 없음: 데이터가 시간순 플랫 리스트로 나열</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>현재 작업 바 없음: 품목 선택, 시작/종료 토글, 타이머 불필요</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>세부 데이터에 품온(℃) 컬럼 없음 (작업 종료 측정 개념 없음)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>cf. 작업 기반 패턴(pop-heating): 작업 그룹 헤더, 현재 작업 바, 품온 있음</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>cf. 검출 패턴(pop-detection): 시편 테스트 탭, 간소화된 이탈 내역</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>이탈 데이터 테이블은 실시간 업데이트 (WebSocket 또는 Polling)</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span>이탈 행은 빨간색 배경으로 강조 (row-deviation)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>이탈사유/개선조치/작업자 편집 및 저장 가능 (점검일지 상세와 동일)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>상단 네비 바: 뒤로가기(pop-entry) + 홈 버튼</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상단 네비 바 + 전체 너비 데이터 영역 레이아웃</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>자동기록 ID는 URL 파라미터(예: ?record=AREC-00021)로 전달</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>작업일자=오늘 &rarr; 실시간 배지, 과거 &rarr; 이전 데이터 열람 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>작업일자 달력: 네이티브 date picker 대신 커스텀 달력 컴포넌트 사용 (터치 친화적 큰 UI)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>설정 상태 API 미사용: 작업 바/시편테스트 바가 없으므로 settings 호출 불필요</span></div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>POP API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>이탈 내역 조회</td><td><span class="method get">GET</span></td><td><code>/api/ccp/records/{ccpRecordId}/</code></td><td>CcpRecord retrieve 응답의 violations 필드 (CcpViolation 로컬 DB)</td></tr>
+            <tr><td>이탈 수정</td><td><span class="method put">PUT</span></td><td><code>/api/ccp/records/{ccpRecordId}/violations</code></td><td>이탈사유·개선조치·작업자·비고 입력. items: [{id, deviation_reason, corrective_action, worker, remark}]</td></tr>
+            <tr><td>세부 데이터 조회</td><td><span class="method get">GET</span></td><td><code>/api/v1/telemetry/{deviceId}?start=&amp;end=</code></td><td>IoT Management REST API에서 시계열 데이터 직접 조회</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:8px;font-size:11px;color:#999;">&lowast; 이 화면은 작업 바/시편테스트 바가 없으므로 설정 상태 API(GET/PUT settings)를 사용하지 않습니다.<br>
+        &lowast; 이탈 내역은 IoT Engine이 <code>PUT /api/ccp/records/{id}/events</code>로 push → CcpViolation 로컬 DB에 저장됨. POP에서는 조회+사유 입력만 처리.</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>IoT Engine 실시간 통신 (WebSocket)</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>타입</th><th>경로</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td colspan="4" style="color:#1565c0;font-weight:600;background:#e3f2fd;">IoT Management Engine WebSocket &mdash; <code>/ws/v1/telemetry</code></td></tr>
+            <tr><td>구독 요청</td><td><span class="method ws">→</span></td><td><code>{ action: "SUBSCRIBE", device_id, field_names }</code></td><td>디바이스별 실시간 데이터 구독 시작</td></tr>
+            <tr><td>구독 해제</td><td><span class="method ws">→</span></td><td><code>{ action: "UNSUBSCRIBE", device_id }</code></td><td>구독 해제</td></tr>
+            <tr><td colspan="4" style="color:#888;font-style:italic;">서버 → 클라이언트 메시지</td></tr>
+            <tr><td>실시간 측정</td><td><span class="method ws">←</span></td><td><code>type: "TELEMETRY"</code></td><td>매 폴링 주기 측정 데이터 (COLLECTING 상태에서만)</td></tr>
+            <tr><td>이탈 알림</td><td><span class="method ws">←</span></td><td><code>type: "DEVIATION"</code></td><td>한계기준 이탈 감지 시 즉시 (→ 이탈 테이블에 행 추가)</td></tr>
+            <tr><td>디바이스 상태</td><td><span class="method ws">←</span></td><td><code>type: "DEVICE_STATUS"</code></td><td>디바이스 FSM 상태 변경 시</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:8px;font-size:11px;color:#999;">&lowast; WebSocket 엔드포인트: IoT Management Engine의 <code>/ws/v1/telemetry</code>. 인증/재연결 정책 미확정. Polling 폴백 가능.<br>
+        &lowast; 연속 모니터링 패턴은 WORK_START/WORK_END 액션 불필요 (작업 구간 없음). SUBSCRIBE/UNSUBSCRIBE + 서버 메시지만 사용.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상단 네비게이션 바 -->
+  <div class="pop-nav">
+    <button class="nav-btn" onclick="window.history.back()" title="뒤로가기">&#8592;</button>
+    <button class="nav-btn" onclick="location.href='pop-entry.html'" title="홈">&#8962;</button>
+    <span class="nav-title">반자동세척 #1호기</span>
+  </div>
+
+  <!-- 메인 레이아웃 -->
+  <div class="main-layout">
+
+    <!-- 데이터 영역 -->
+    <div class="main-content">
+
+      <!-- 상부 바: 작업일자 + 실시간/이전 데이터 표시 -->
+      <div class="content-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label style="font-size:13px;font-weight:600;color:#666;">작업일자</label>
+          <input type="date" value="2026-02-11" id="workDate" onchange="updateDateStatus()" style="padding:8px 12px;border:1px solid #ddd;border-radius:4px;font-size:16px;">
+          <span class="live-badge" id="dateLive"><span class="live-dot"></span> 실시간</span>
+          <span class="history-badge" id="dateHistory" style="display:none;">&#128197; 이전 데이터 열람</span>
+        </div>
+        <div class="content-tabs">
+          <button class="content-tab active" onclick="switchContentTab('deviation')">이탈 내역</button>
+          <button class="content-tab" onclick="switchContentTab('detail')">세부 데이터</button>
+        </div>
+      </div>
+
+      <!-- 데이터 영역 -->
+      <div id="dataArea">
+
+        <!-- 탭 1: 이탈 내역 (기본 표시) -->
+        <div id="tabDeviation">
+          <div class="table-actions">
+            <span style="font-size:13px;color:#888;">이탈 3건</span>
+            <button class="btn btn-primary" id="bulkBtn" style="display:none;" onclick="openBulkModal()">일괄 입력</button>
+          </div>
+          <div class="table-area">
+            <table>
+              <colgroup>
+                <col style="width:40px;">
+                <col style="width:90px;">
+                <col style="width:120px;">
+                <col style="width:90px;">
+                <col style="width:90px;">
+                <col style="width:140px;">
+                <col style="width:160px;">
+                <col style="width:100px;">
+                <col style="width:80px;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="check-col"><input type="checkbox" onchange="toggleAll(this)"></th>
+                  <th>최초시각</th>
+                  <th>이탈 값</th>
+                  <th>종료시각</th>
+                  <th>이탈시간(분)</th>
+                  <th>이탈 사유</th>
+                  <th>개선 조치</th>
+                  <th>작업자</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" onchange="updateBulkBtn()"></td>
+                  <td>10:32:15</td>
+                  <td><span class="val-tooltip"><span class="badge fail">1.2 bar</span><span class="tip">하한 2.0bar 미달</span></span></td>
+                  <td>10:35:45</td>
+                  <td class="num">3.50</td>
+                  <td class="cell-reason">-</td>
+                  <td class="cell-action">-</td>
+                  <td class="cell-worker">-</td>
+                  <td><button class="btn-row-edit" onclick="openRowModal(this)">사유 입력</button></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" onchange="updateBulkBtn()"></td>
+                  <td>09:18:42</td>
+                  <td><span class="val-tooltip"><span class="badge fail">1.5 bar</span><span class="tip">하한 2.0bar 미달</span></span></td>
+                  <td>09:20:10</td>
+                  <td class="num">1.47</td>
+                  <td class="cell-reason">-</td>
+                  <td class="cell-action">-</td>
+                  <td class="cell-worker">-</td>
+                  <td><button class="btn-row-edit" onclick="openRowModal(this)">사유 입력</button></td>
+                </tr>
+                <tr class="row-deviation">
+                  <td class="check-col"><input type="checkbox" onchange="updateBulkBtn()"></td>
+                  <td>08:45:03</td>
+                  <td><span class="val-tooltip"><span class="badge fail">0.8 bar</span><span class="tip">하한 2.0bar 미달</span></span></td>
+                  <td>08:48:51</td>
+                  <td class="num">3.80</td>
+                  <td class="cell-reason">-</td>
+                  <td class="cell-action">-</td>
+                  <td class="cell-worker">-</td>
+                  <td><button class="btn-row-edit" onclick="openRowModal(this)">사유 입력</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 탭 2: 세부 데이터 (숨김) -->
+        <div id="tabDetail" style="display:none;">
+          <div class="table-area">
+            <table>
+              <thead>
+                <tr>
+                  <th>전송시각</th>
+                  <th>반자동세척(bar)</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>10:35:45</td><td class="num">3050</td><td></td></tr>
+                <tr class="row-deviation"><td>10:32:15</td><td class="num" style="color:#c62828;font-weight:600;">1.2</td><td></td></tr>
+                <tr><td>10:30:00</td><td class="num">3120</td><td></td></tr>
+                <tr><td>10:25:00</td><td class="num">3200</td><td></td></tr>
+                <tr><td>10:20:00</td><td class="num">3180</td><td></td></tr>
+                <tr><td>10:15:00</td><td class="num">3150</td><td></td></tr>
+                <tr><td>10:10:00</td><td class="num">3210</td><td></td></tr>
+                <tr><td>10:05:00</td><td class="num">3190</td><td></td></tr>
+                <tr><td>10:00:00</td><td class="num">3250</td><td></td></tr>
+                <tr><td>09:55:00</td><td class="num">3100</td><td></td></tr>
+                <tr class="row-deviation"><td>09:18:42</td><td class="num" style="color:#c62828;font-weight:600;">1.5</td><td></td></tr>
+                <tr><td>09:15:00</td><td class="num">3080</td><td></td></tr>
+                <tr><td>09:10:00</td><td class="num">3150</td><td></td></tr>
+                <tr><td>09:05:00</td><td class="num">3200</td><td></td></tr>
+                <tr><td>09:00:00</td><td class="num">3180</td><td></td></tr>
+                <tr class="row-deviation"><td>08:45:03</td><td class="num" style="color:#c62828;font-weight:600;">0.8</td><td></td></tr>
+                <tr><td>08:40:00</td><td class="num">3100</td><td></td></tr>
+                <tr><td>08:35:00</td><td class="num">3220</td><td></td></tr>
+                <tr><td>08:30:00</td><td class="num">3180</td><td></td></tr>
+                <tr><td>08:25:00</td><td class="num">3250</td><td></td></tr>
+                <tr><td>08:20:00</td><td class="num">3200</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /dataArea -->
+
+      <!-- 일괄 입력 슬라이드 패널 -->
+      <div class="bulk-modal-overlay" id="bulkModal" onclick="if(event.target===this)closeBulkModal()">
+        <div class="bulk-modal">
+          <div class="bulk-modal-header">
+            <h3 id="bulkTitle">사유 입력</h3>
+            <div class="bulk-header-actions">
+              <button class="btn" onclick="closeBulkModal()">취소</button>
+              <button class="btn btn-primary" onclick="applyModal()">적용</button>
+            </div>
+          </div>
+          <div class="bulk-modal-body">
+            <div class="bulk-field">
+              <label>이탈 사유</label>
+              <div class="combo-box search-type">
+                <input class="cell-input" placeholder="사유 선택 또는 검색" onclick="toggleBulkDrop(this)">
+                <button class="combo-toggle" onclick="toggleBulkDrop(this)">&#9662;</button>
+                <div class="combo-dropdown">
+                  <div class="combo-option" onclick="pickBulkCombo(this)">공기압 미달</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">수압 미달</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">설비 고장</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">기타</div>
+                </div>
+              </div>
+            </div>
+            <div class="bulk-field">
+              <label>개선 조치</label>
+              <div class="combo-box search-type">
+                <input class="cell-input" placeholder="조치 선택 또는 검색" onclick="toggleBulkDrop(this)">
+                <button class="combo-toggle" onclick="toggleBulkDrop(this)">&#9662;</button>
+                <div class="combo-dropdown">
+                  <div class="combo-option" onclick="pickBulkCombo(this)">압력 점검 후 재세척</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">수압 조정 후 재가동</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">설비 점검 후 재작업</div>
+                  <div class="combo-option" onclick="pickBulkCombo(this)">부적합품 격리 후 폐기</div>
+                </div>
+              </div>
+            </div>
+            <div class="bulk-field">
+              <label>작업자</label>
+              <div class="combo-box search-type">
+                <input class="cell-input" placeholder="작업자 선택 또는 검색" onclick="toggleBulkDrop(this)">
+                <button class="combo-toggle" onclick="toggleBulkDrop(this)">&#9662;</button>
+                <div class="combo-dropdown">
+                  <div class="combo-option" onclick="pickBulkWorker(this,'김영수')"><span class="name">김영수</span><span class="dept">생산1팀</span></div>
+                  <div class="combo-option" onclick="pickBulkWorker(this,'박민지')"><span class="name">박민지</span><span class="dept">생산1팀</span></div>
+                  <div class="combo-option" onclick="pickBulkWorker(this,'이준호')"><span class="name">이준호</span><span class="dept">품질관리팀</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="bulk-field">
+              <label>비고</label>
+              <input placeholder="비고 입력">
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+
+  </div><!-- /main-layout -->
+
+  <div class="pop-footer">
+    <span>AIXERA SmartHACCP POP</span>
+    <span>실시간 모니터링 화면</span>
+  </div>
+</div>
+
+<script>
+function updateDateStatus() {
+  var today = new Date().toISOString().slice(0,10);
+  var selected = document.getElementById('workDate').value;
+  var isLive = (selected === today);
+  document.getElementById('dateLive').style.display = isLive ? '' : 'none';
+  document.getElementById('dateHistory').style.display = isLive ? 'none' : '';
+}
+// 콘텐츠 탭 전환
+function switchContentTab(tab) {
+  document.querySelectorAll('.content-tab').forEach(function(btn) { btn.classList.remove('active'); });
+  event.target.classList.add('active');
+  document.getElementById('tabDeviation').style.display = tab === 'deviation' ? 'flex' : 'none';
+  document.getElementById('tabDetail').style.display = tab === 'detail' ? 'flex' : 'none';
+}
+var _activeRow = null;
+var _bulkMode = false;
+// 전체 선택
+function toggleAll(el) {
+  var checked = el.checked;
+  document.querySelectorAll('#tabDeviation .row-deviation input[type="checkbox"]').forEach(function(cb) { cb.checked = checked; });
+  updateBulkBtn();
+}
+// 체크된 행 수에 따라 일괄 입력 버튼 표시
+function updateBulkBtn() {
+  var checked = document.querySelectorAll('#tabDeviation .row-deviation input[type="checkbox"]:checked');
+  var btn = document.getElementById('bulkBtn');
+  if (checked.length > 0) {
+    btn.style.display = '';
+    btn.textContent = '일괄 입력 (' + checked.length + '건)';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+// 개별 행 편집
+function openRowModal(btnEl) {
+  _activeRow = btnEl.closest('tr');
+  _bulkMode = false;
+  var time = _activeRow.children[1].textContent;
+  var val = _activeRow.children[2].textContent.trim();
+  document.getElementById('bulkTitle').textContent = '사유 입력 \u2014 ' + time + ' (' + val + ')';
+  var inputs = document.querySelectorAll('#bulkModal .bulk-field .cell-input');
+  inputs[0].value = _activeRow.querySelector('.cell-reason').textContent === '-' ? '' : _activeRow.querySelector('.cell-reason').textContent;
+  inputs[1].value = _activeRow.querySelector('.cell-action').textContent === '-' ? '' : _activeRow.querySelector('.cell-action').textContent;
+  inputs[2].value = _activeRow.querySelector('.cell-worker').textContent === '-' ? '' : _activeRow.querySelector('.cell-worker').textContent;
+  var remarkInput = document.querySelector('#bulkModal .bulk-field > input:not(.cell-input)');
+  if (remarkInput) remarkInput.value = '';
+  document.getElementById('bulkModal').classList.add('open');
+}
+// 일괄 입력 모드
+function openBulkModal() {
+  _activeRow = null;
+  _bulkMode = true;
+  var count = document.querySelectorAll('#tabDeviation .row-deviation input[type="checkbox"]:checked').length;
+  document.getElementById('bulkTitle').textContent = '일괄 입력 (' + count + '건)';
+  var inputs = document.querySelectorAll('#bulkModal .bulk-field .cell-input');
+  inputs[0].value = '';
+  inputs[1].value = '';
+  inputs[2].value = '';
+  var remarkInput = document.querySelector('#bulkModal .bulk-field > input:not(.cell-input)');
+  if (remarkInput) remarkInput.value = '';
+  document.getElementById('bulkModal').classList.add('open');
+}
+// 적용 분기
+function applyModal() {
+  if (_activeRow) {
+    applyRowModal();
+  } else if (_bulkMode) {
+    applyBulkModal();
+  }
+}
+function applyRowModal() {
+  if (!_activeRow) return;
+  var inputs = document.querySelectorAll('#bulkModal .bulk-field .cell-input');
+  _activeRow.querySelector('.cell-reason').textContent = inputs[0].value || '-';
+  _activeRow.querySelector('.cell-action').textContent = inputs[1].value || '-';
+  _activeRow.querySelector('.cell-worker').textContent = inputs[2].value || '-';
+  closeBulkModal();
+}
+function applyBulkModal() {
+  var inputs = document.querySelectorAll('#bulkModal .bulk-field .cell-input');
+  var reason = inputs[0].value;
+  var action = inputs[1].value;
+  var worker = inputs[2].value;
+  document.querySelectorAll('#tabDeviation .row-deviation input[type="checkbox"]:checked').forEach(function(cb) {
+    var row = cb.closest('tr');
+    if (reason) row.querySelector('.cell-reason').textContent = reason;
+    if (action) row.querySelector('.cell-action').textContent = action;
+    if (worker) row.querySelector('.cell-worker').textContent = worker;
+    cb.checked = false;
+  });
+  var headerCb = document.querySelector('#tabDeviation thead input[type="checkbox"]');
+  if (headerCb) headerCb.checked = false;
+  updateBulkBtn();
+  closeBulkModal();
+}
+function closeBulkModal() {
+  _activeRow = null;
+  document.getElementById('bulkModal').classList.remove('open');
+  document.querySelectorAll('#bulkModal .combo-dropdown').forEach(function(d) { d.classList.remove('open'); });
+}
+// 슬라이드 패널 전용: 클릭 시 dropdown 토글
+function toggleBulkDrop(el) {
+  var box = el.closest('.combo-box');
+  var drop = box.querySelector('.combo-dropdown');
+  document.querySelectorAll('#bulkModal .combo-dropdown.open').forEach(function(d) { if (d !== drop) d.classList.remove('open'); });
+  drop.classList.toggle('open');
+}
+function pickBulkCombo(el) {
+  el.closest('.combo-box').querySelector('input').value = el.textContent;
+  el.parentElement.classList.remove('open');
+}
+function pickBulkWorker(el, name) {
+  el.closest('.combo-box').querySelector('input').value = name;
+  el.parentElement.classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBulkModal(); });
+</script>
+</body>
+</html>

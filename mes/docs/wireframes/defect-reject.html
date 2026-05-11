@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>불량 REJECT 수량관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Wireframe Note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-header .toggle { margin-left: auto; font-size: 11px; opacity: .7; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; background: #999; margin-top: 6px; flex-shrink: 0; }
+
+  /* Summary Row */
+  .summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card .sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .summary-card.waiting-card { border-left: 3px solid #ff9800; }
+  .summary-card.today-card { border-left: 3px solid #e53935; }
+  .summary-card.done-card { border-left: 3px solid #4caf50; }
+  .summary-card.qty-card { border-left: 3px solid #333; }
+
+  /* Filter Bar */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"], .filter-bar input[type="date"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; font-size: 13px; padding: 9px 24px; }
+  .btn-primary:hover { background: #555; }
+  .btn-sm { padding: 5px 12px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 420px 1fr; gap: 16px; align-items: start; }
+
+  /* Table Section */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .count-chip { font-size: 11px; background: #f5f5f5; color: #666; padding: 3px 8px; border-radius: 10px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 9px 10px; font-size: 12px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  /* Status Badges */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.waiting { background: #fff3e0; color: #e65100; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.pending { background: #fff3e0; color: #e65100; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header .dph-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 700; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; margin-top: 4px; }
+  .detail-panel-header .meta { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+  .detail-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 12px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+
+  /* Info Grid */
+  .info-grid { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+  .info-grid .value.highlight { color: #e53935; font-size: 15px; font-weight: 700; }
+
+  /* 불량 유형 라디오 그리드 */
+  .defect-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .defect-radio-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; transition: all .15s; }
+  .defect-radio-item:hover { border-color: #999; }
+  .defect-radio-item.selected { border-color: #e53935; background: #ffebee; }
+  .defect-radio-item input[type="radio"] { accent-color: #e53935; }
+  .defect-radio-item .type-name { font-size: 12px; font-weight: 600; display: block; }
+  .defect-radio-item .type-code { font-size: 10px; color: #888; display: block; }
+
+  /* 처리 수량 입력 */
+  .qty-input-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .qty-input-row input[type="number"] { width: 80px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-weight: 600; text-align: center; }
+  .qty-input-row input[type="number"].error { border-color: #e53935; background: #ffebee; }
+  .qty-input-row .unit { font-size: 13px; color: #555; }
+  .qty-input-row .max-info { font-size: 11px; color: #888; }
+  .qty-hint { font-size: 11px; color: #999; line-height: 1.5; }
+  .qty-error-msg { font-size: 11px; color: #e53935; margin-top: 4px; display: none; }
+
+  /* 처리방법 라디오 */
+  .method-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .method-option { border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all .15s; }
+  .method-option:hover { border-color: #999; }
+  .method-option.selected { border-color: #1976d2; background: #e3f2fd; }
+  .method-option .method-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .method-option .method-desc { font-size: 11px; color: #888; }
+
+  /* 조건부 필드 */
+  .conditional-field { display: none; }
+  .conditional-field.visible { display: block; }
+  .conditional-field label { font-size: 12px; font-weight: 600; color: #555; display: block; margin-bottom: 6px; }
+  .conditional-field textarea { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; resize: vertical; min-height: 72px; }
+  .conditional-field input[type="text"] { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .field-group input { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+
+  /* 재고 차감 미리보기 박스 */
+  .stock-preview { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .stock-preview .sp-title { font-size: 12px; font-weight: 600; color: #1565c0; margin-bottom: 10px; }
+  .stock-preview .sp-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+  .stock-preview .sp-row .sp-label { color: #666; }
+  .stock-preview .sp-row .sp-value { font-weight: 600; }
+  .stock-preview .sp-arrow { color: #e53935; font-weight: 700; }
+  .stock-preview .sp-warn { font-size: 11px; color: #1565c0; margin-top: 8px; padding-top: 8px; border-top: 1px solid #90caf9; line-height: 1.6; }
+
+  /* 확정 버튼 영역 */
+  .action-area { padding: 16px; display: flex; gap: 10px; justify-content: flex-end; align-items: center; background: #fafafa; border-top: 1px solid #eee; }
+
+  /* API Dummy Note */
+  .api-dummy-note { background: #f9fbe7; border: 1px solid #f0f4c3; border-radius: 6px; padding: 10px 14px; font-size: 11px; color: #827717; }
+  .api-dummy-note strong { color: #558b2f; }
+
+  /* Empty Panel */
+  .empty-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: #aaa; text-align: center; }
+  .empty-panel .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-panel p { font-size: 13px; }
+
+  /* Read-only result panel */
+  .result-panel { background: #fafafa; }
+  .result-row { display: flex; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; gap: 10px; }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .rl { color: #888; min-width: 110px; }
+  .result-row .rv { font-weight: 500; color: #333; }
+  .result-row .rv strong { color: #e53935; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a href="index.html">&larr; 와이어프레임 목록</a> / 품질관리
+      </div>
+      <h1>불량 REJECT 수량관리</h1>
+    </div>
+    <div style="font-size:12px;color:#888;">
+      MES &gt; 품질관리 &gt; 불량 REJECT 수량관리
+    </div>
+  </div>
+
+  <!-- Wireframe Note -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 목업 데이터입니다. 생산실적 불량 수량에 대한 유형분류·처리방법 입력 후 확정 시 재고 자동 차감.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header" onclick="toggleDevNote(this)">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 불량 REJECT 수량관리
+      <span class="toggle">&#9660; 접기</span>
+    </div>
+    <div class="dev-note-body" id="devNoteBody">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>생산실적에서 발생한 불량 수량에 대해 불량 유형을 분류하고 처리방법(재작업/폐기/특채/직접입력)을 결정하는 화면. 처리 확정 시 선택된 수량만큼 재고를 자동 차감(폐기) 또는 상태 변경(재작업/특채)한다.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>경로 / 데이터 소스</h5>
+        <p>
+          불량 발생: <code>ProductionResult.defect_qty</code><br>
+          불량 유형: <code>DefectType</code> 마스터 (MDM 또는 MES 내장)<br>
+          재고 차감: <code>StockTransaction</code> — 확정 시 <code>DEFECT_DISPOSAL</code><br>
+          LOT 연계: 불량 처리 시 해당 LOT에 이력 기록
+        </p>
+      </div>
+      <div class="dev-note-section">
+        <h5>비즈니스 규칙</h5>
+        <div class="rule"><span class="dot"></span>불량 유형 선택 필수. 기타 선택 시 상세 입력 required</div>
+        <div class="rule"><span class="dot"></span>처리 수량 ≤ 발생 불량 수량. 초과 입력 JS 검증 차단</div>
+        <div class="rule"><span class="dot"></span>폐기: 재고 즉시 차감 (DEFECT_DISPOSAL 트랜잭션 생성)</div>
+        <div class="rule"><span class="dot"></span>재작업: 재고 차감 없이 재공품 상태로 변경. 신규 WO 연계 가능</div>
+        <div class="rule"><span class="dot"></span>특채: 재고 유지. 특채 승인번호 필수. 출하 시 이슈 메모 표시</div>
+        <div class="rule"><span class="dot"></span>처리 확정 후 수정 불가. 오류 시 별도 정정 요청 프로세스</div>
+      </div>
+      <div class="dev-note-section">
+        <h5>구현 포인트</h5>
+        <div class="rule"><span class="dot"></span>불량 유형 라디오: 불량유형 분석 화면과 동일 코드 체계</div>
+        <div class="rule"><span class="dot"></span>처리방법 조건부 렌더링: 선택 값에 따라 추가 필드 show/hide</div>
+        <div class="rule"><span class="dot"></span>재고 차감 미리보기: 확정 전 GET preview API 호출</div>
+        <div class="rule"><span class="dot"></span>처리 수량 입력: onInput으로 초과 시 빨간 테두리 + 경고</div>
+        <div class="rule"><span class="dot"></span>confirm 다이얼로그: 처리방법별 메시지 분기 (폐기 시 강조)</div>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트 (더미)</h5>
+        <table class="api-table">
+          <thead>
+            <tr><th>Method</th><th>Endpoint</th><th>설명</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/mes/defect-reject/</code></td>
+              <td>목록 (날짜, 상태, WO 필터)</td>
+            </tr>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/mes/defect-reject/{id}/</code></td>
+              <td>상세 (발생 원본 + 처리 이력)</td>
+            </tr>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/mes/defect-reject/{id}/preview/</code></td>
+              <td>재고 차감 미리보기</td>
+            </tr>
+            <tr>
+              <td><span class="method post">POST</span></td>
+              <td><code>/api/mes/defect-reject/{id}/process/</code></td>
+              <td>처리 확정 (유형, 수량, 방법, 사유)</td>
+            </tr>
+            <tr>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/masterdata/defect-types/</code></td>
+              <td>불량 유형 마스터</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="api-dummy-note" style="margin-top:10px;">
+          <strong>API 매핑 (더미)</strong> &mdash;
+          목록: <code>GET /api/mes/defect-reject/?status=PENDING&amp;date=2026-04-02</code> &rarr; <code>DefectReject[]</code> /
+          처리 확정 페이로드: <code>{ defect_type: "DEF-02", quantity: 7, method: "disposal", reason: "..." }</code> /
+          재고 차감: POST 확정 시 서버에서 <code>StockTransaction(type: DEFECT_DISPOSAL)</code> 자동 생성
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Row -->
+  <div class="summary-row">
+    <div class="summary-card waiting-card">
+      <div class="label">처리 대기</div>
+      <div class="value" style="color:#e65100;">7건</div>
+      <div class="sub">미처리 REJECT</div>
+    </div>
+    <div class="summary-card today-card">
+      <div class="label">오늘 발생</div>
+      <div class="value" style="color:#e53935;">3건</div>
+      <div class="sub">2026-04-02</div>
+    </div>
+    <div class="summary-card done-card">
+      <div class="label">오늘 처리완료</div>
+      <div class="value" style="color:#2e7d32;">5건</div>
+      <div class="sub">2026-04-02</div>
+    </div>
+    <div class="summary-card qty-card">
+      <div class="label">미처리 수량 (EA)</div>
+      <div class="value">128</div>
+      <div class="sub">EA</div>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <span class="filter-label">발생일</span>
+    <input type="date" value="2026-04-02">
+    <span style="color:#bbb;">~</span>
+    <input type="date" value="2026-04-02">
+    <span class="filter-label">상태</span>
+    <select>
+      <option>전체</option>
+      <option selected>처리대기</option>
+      <option>처리완료</option>
+    </select>
+    <span class="filter-label">공정</span>
+    <select>
+      <option>전체</option>
+      <option>밥 조리</option>
+      <option>재료손질</option>
+      <option>성형</option>
+      <option>포장</option>
+    </select>
+    <span class="filter-label">품목</span>
+    <input type="text" placeholder="품목명 검색">
+    <div class="spacer"></div>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary" style="font-size:12px;padding:7px 16px;">조회</button>
+  </div>
+
+  <!-- Split Layout -->
+  <div class="split-layout">
+
+    <!-- LEFT: REJECT 대기 목록 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>REJECT 대기 목록</h3>
+        <span class="count-chip">8건</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28px;"><input type="checkbox"></th>
+            <th>발생일</th>
+            <th>작업지시</th>
+            <th>품목명</th>
+            <th>공정</th>
+            <th style="text-align:right;">불량수량</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 처리대기 3행 -->
+          <tr class="selected" onclick="selectRow(this, 'pending')" id="row-pending-1">
+            <td><input type="checkbox" checked></td>
+            <td>2026-04-02</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0421</td>
+            <td>리빙 프로틴 세트</td>
+            <td>밥 조리</td>
+            <td style="text-align:right;font-weight:600;">7 EA</td>
+            <td><span class="status-badge waiting">처리대기</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'pending')" id="row-pending-2">
+            <td><input type="checkbox"></td>
+            <td>2026-04-02</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0421</td>
+            <td>리빙 프로틴 세트</td>
+            <td>재료손질</td>
+            <td style="text-align:right;font-weight:600;">5 EA</td>
+            <td><span class="status-badge waiting">처리대기</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'pending')" id="row-pending-3">
+            <td><input type="checkbox"></td>
+            <td>2026-04-02</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0422</td>
+            <td>프로틴 박스</td>
+            <td>포장</td>
+            <td style="text-align:right;font-weight:600;">12 EA</td>
+            <td><span class="status-badge waiting">처리대기</span></td>
+          </tr>
+          <!-- 처리완료 5행 -->
+          <tr onclick="selectRow(this, 'completed')" id="row-done-1">
+            <td><input type="checkbox"></td>
+            <td>2026-04-01</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0420</td>
+            <td>프로틴 박스</td>
+            <td>성형</td>
+            <td style="text-align:right;font-weight:600;">8 EA</td>
+            <td><span class="status-badge completed">처리완료</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'completed')">
+            <td><input type="checkbox"></td>
+            <td>2026-04-01</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0420</td>
+            <td>프로틴 박스</td>
+            <td>포장</td>
+            <td style="text-align:right;font-weight:600;">3 EA</td>
+            <td><span class="status-badge completed">처리완료</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'completed')">
+            <td><input type="checkbox"></td>
+            <td>2026-04-01</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0419</td>
+            <td>프로틴 바이트</td>
+            <td>밥 조리</td>
+            <td style="text-align:right;font-weight:600;">15 EA</td>
+            <td><span class="status-badge completed">처리완료</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'completed')">
+            <td><input type="checkbox"></td>
+            <td>2026-04-01</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0419</td>
+            <td>프로틴 바이트</td>
+            <td>포장</td>
+            <td style="text-align:right;font-weight:600;">6 EA</td>
+            <td><span class="status-badge completed">처리완료</span></td>
+          </tr>
+          <tr onclick="selectRow(this, 'completed')">
+            <td><input type="checkbox"></td>
+            <td>2026-03-31</td>
+            <td style="font-size:11px;color:#555;">WO-2026-0418</td>
+            <td>리빙 프로틴 세트</td>
+            <td>재료손질</td>
+            <td style="text-align:right;font-weight:600;">11 EA</td>
+            <td><span class="status-badge completed">처리완료</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- RIGHT: Detail Panel -->
+    <div>
+      <!-- 처리대기 처리 입력 폼 -->
+      <div class="detail-panel" id="panel-pending">
+        <!-- Header -->
+        <div class="detail-panel-header">
+          <div class="dph-top">
+            <h3>WO-2026-0421 / 밥 조리</h3>
+            <span class="status-badge waiting">처리대기</span>
+          </div>
+          <div class="sub">리빙 프로틴 세트 &middot; ITEM-FG-001</div>
+          <div class="meta">발생일: 2026-04-02 &nbsp;|&nbsp; 등록자: 이영희</div>
+        </div>
+
+        <!-- Section 1: 불량 발생 정보 (읽기 전용) -->
+        <div class="detail-section">
+          <h4>&#128203; 불량 발생 정보</h4>
+          <div class="info-grid">
+            <span class="label">작업지시</span>
+            <span class="value">WO-2026-0421</span>
+            <span class="label">공정</span>
+            <span class="value">밥 조리 (PROC-002)</span>
+            <span class="label">설비</span>
+            <span class="value">취사기-01</span>
+            <span class="label">발생 불량수량</span>
+            <span class="value highlight">7 EA</span>
+            <span class="label">생산수량 (공정)</span>
+            <span class="value">840 EA</span>
+            <span class="label">불량율</span>
+            <span class="value">0.83%</span>
+            <span class="label">LOT번호</span>
+            <span class="value">LOT-20260401-001</span>
+          </div>
+        </div>
+
+        <!-- Section 2: 불량 유형 선택 -->
+        <div class="detail-section">
+          <h4>&#9888; 불량 유형 선택 <span style="color:#e53935;font-size:10px;font-weight:400;">* 필수</span></h4>
+          <div class="defect-type-grid">
+            <label class="defect-radio-item" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-01">
+              <span>
+                <span class="type-name">외관불량</span>
+                <span class="type-code">DEF-01 · 변색·찌그러짐</span>
+              </span>
+            </label>
+            <label class="defect-radio-item selected" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-02" checked>
+              <span>
+                <span class="type-name">중량불량</span>
+                <span class="type-code">DEF-02 · 기준±5% 초과</span>
+              </span>
+            </label>
+            <label class="defect-radio-item" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-03">
+              <span>
+                <span class="type-name">이물질 혼입</span>
+                <span class="type-code">DEF-03</span>
+              </span>
+            </label>
+            <label class="defect-radio-item" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-04">
+              <span>
+                <span class="type-name">미숙/과숙</span>
+                <span class="type-code">DEF-04</span>
+              </span>
+            </label>
+            <label class="defect-radio-item" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-05">
+              <span>
+                <span class="type-name">포장불량</span>
+                <span class="type-code">DEF-05</span>
+              </span>
+            </label>
+            <label class="defect-radio-item" onclick="selectDefectType(this)">
+              <input type="radio" name="defect-type" value="DEF-06">
+              <span>
+                <span class="type-name">기타</span>
+                <span class="type-code">DEF-06</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 3: 처리 수량 및 방법 -->
+        <div class="detail-section">
+          <h4>&#9881; 처리 수량 및 방법 <span style="color:#e53935;font-size:10px;font-weight:400;">* 핵심</span></h4>
+
+          <!-- 처리 수량 -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:6px;">처리할 수량</div>
+            <div class="qty-input-row">
+              <input type="number" id="qtyInput" value="7" min="1" max="7" oninput="validateQty(this)">
+              <span class="unit">EA</span>
+              <span class="max-info">/ 발생 불량: 7 EA</span>
+            </div>
+            <div class="qty-hint">발생 불량 수량 이내로 입력. 나머지는 미처리 잔여로 남음.</div>
+            <div class="qty-error-msg" id="qtyError">&#9888; 발생 불량 수량(7 EA)을 초과할 수 없습니다.</div>
+          </div>
+
+          <!-- 처리 방법 -->
+          <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:8px;">처리 방법</div>
+          <div class="method-options">
+            <div class="method-option" onclick="selectMethod('rework')" id="method-rework">
+              <div class="method-name">재작업</div>
+              <div class="method-desc">공정 재투입하여 정품으로 처리</div>
+            </div>
+            <div class="method-option selected" onclick="selectMethod('disposal')" id="method-disposal">
+              <div class="method-name">폐기</div>
+              <div class="method-desc">완전 폐기. 재고 즉시 차감</div>
+            </div>
+            <div class="method-option" onclick="selectMethod('special')" id="method-special">
+              <div class="method-name">특채</div>
+              <div class="method-desc">기준 미달이나 특별 승인 후 출하</div>
+            </div>
+            <div class="method-option" onclick="selectMethod('direct')" id="method-direct">
+              <div class="method-name">직접입력</div>
+              <div class="method-desc">처리방법을 직접 텍스트로 입력</div>
+            </div>
+          </div>
+
+          <!-- 조건부 필드: 재작업 -->
+          <div class="conditional-field" id="field-rework">
+            <label>재작업 지시 메모</label>
+            <textarea placeholder="재작업 공정 및 주의사항을 입력하세요."></textarea>
+          </div>
+
+          <!-- 조건부 필드: 폐기 (기본 표시) -->
+          <div class="conditional-field visible" id="field-disposal">
+            <label>폐기 사유 <span style="color:#e53935;">*</span></label>
+            <textarea>밥 수분도 초과로 제품 식감 불량. 재활용 불가 판정.</textarea>
+          </div>
+
+          <!-- 조건부 필드: 특채 -->
+          <div class="conditional-field" id="field-special">
+            <div class="field-row">
+              <div class="field-group">
+                <label>특채 승인번호 <span style="color:#e53935;">*</span></label>
+                <input type="text" placeholder="예: SPEC-2026-001">
+              </div>
+              <div class="field-group">
+                <label>승인자</label>
+                <input type="text" placeholder="승인자 이름">
+              </div>
+            </div>
+          </div>
+
+          <!-- 조건부 필드: 직접입력 -->
+          <div class="conditional-field" id="field-direct">
+            <label>처리방법 직접 입력 <span style="color:#e53935;">*</span></label>
+            <textarea placeholder="처리방법을 직접 입력하세요."></textarea>
+          </div>
+        </div>
+
+        <!-- Section 4: 재고 차감 미리보기 -->
+        <div class="detail-section">
+          <h4>&#128230; 재고 자동 차감 미리보기</h4>
+          <div class="stock-preview">
+            <div class="sp-title">&#128230; 재고 자동 차감 미리보기</div>
+            <div style="font-size:11px;color:#555;margin-bottom:10px;">확정 시 아래 재고가 차감됩니다.</div>
+            <div class="sp-row">
+              <span class="sp-label">품목</span>
+              <span class="sp-value">리빙 프로틴 세트 (ITEM-FG-001)</span>
+            </div>
+            <div class="sp-row">
+              <span class="sp-label">차감 수량</span>
+              <span class="sp-value sp-arrow">&#8722;7 EA</span>
+            </div>
+            <div class="sp-row">
+              <span class="sp-label">처리 후 재고</span>
+              <span class="sp-value">현재 840 EA &rarr; <strong style="color:#e53935;">833 EA</strong></span>
+            </div>
+            <div class="sp-row">
+              <span class="sp-label">LOT</span>
+              <span class="sp-value">LOT-20260401-001</span>
+            </div>
+            <div class="sp-warn">
+              &#9888; 재작업 선택 시: 재고 차감 없이 재공품으로 상태 변경<br>
+              &#9888; 특채 선택 시: 재고 유지 (품질 이슈 메모만 기록)
+            </div>
+          </div>
+          <div class="api-dummy-note">
+            <strong>API Dummy</strong> &mdash; <code>GET /api/mes/defect-reject/{id}/preview/</code> &rarr; 현재 재고 조회 후 차감 후 수량 계산
+          </div>
+        </div>
+
+        <!-- Section 5: 처리 확정 버튼 -->
+        <div class="action-area">
+          <button class="btn">취소</button>
+          <button class="btn btn-primary" onclick="confirmProcess()">처리 확정</button>
+        </div>
+      </div>
+
+      <!-- 처리완료 상태 선택 시 패널 -->
+      <div class="detail-panel" id="panel-completed" style="display:none;">
+        <!-- Header -->
+        <div class="detail-panel-header">
+          <div class="dph-top">
+            <h3>WO-2026-0420 / 성형</h3>
+            <span class="status-badge completed">처리완료</span>
+          </div>
+          <div class="sub">프로틴 박스 &middot; ITEM-FG-003</div>
+          <div class="meta">처리일: 2026-04-01 17:45 &nbsp;|&nbsp; 처리자: 박민준</div>
+        </div>
+
+        <!-- 처리 결과 요약 -->
+        <div class="detail-section">
+          <h4>&#9989; 처리 결과 요약</h4>
+          <div class="result-row">
+            <span class="rl">불량 유형</span>
+            <span class="rv">외관불량 (변색·찌그러짐) &middot; DEF-01</span>
+          </div>
+          <div class="result-row">
+            <span class="rl">발생 수량</span>
+            <span class="rv">8 EA</span>
+          </div>
+          <div class="result-row">
+            <span class="rl">처리 수량</span>
+            <span class="rv">8 EA</span>
+          </div>
+          <div class="result-row">
+            <span class="rl">처리 방법</span>
+            <span class="rv"><strong>폐기</strong></span>
+          </div>
+          <div class="result-row">
+            <span class="rl">폐기 사유</span>
+            <span class="rv">성형 과정 눌림으로 외관 불량. 재작업 불가.</span>
+          </div>
+          <div class="result-row">
+            <span class="rl">재고 차감</span>
+            <span class="rv">ITEM-FG-003 / <strong>&#8722;8 EA</strong></span>
+          </div>
+          <div class="result-row">
+            <span class="rl">처리 상태</span>
+            <span class="rv"><span class="status-badge completed">완료</span></span>
+          </div>
+        </div>
+
+        <!-- 재처리 요청 버튼 -->
+        <div class="action-area">
+          <span style="font-size:11px;color:#aaa;">처리 확정 후 수정 불가 &mdash; 오류 시 정정 요청</span>
+          <button class="btn btn-sm">재처리 요청</button>
+        </div>
+      </div>
+
+    </div>
+    <!-- /RIGHT -->
+
+  </div>
+  <!-- /split-layout -->
+
+</div>
+<!-- /page -->
+
+<script>
+  var currentMethod = 'disposal';
+
+  function toggleDevNote(header) {
+    var body = document.getElementById('devNoteBody');
+    var toggle = header.querySelector('.toggle');
+    if (body.style.display === 'none') {
+      body.style.display = 'grid';
+      toggle.innerHTML = '&#9660; 접기';
+    } else {
+      body.style.display = 'none';
+      toggle.innerHTML = '&#9654; 펼치기';
+    }
+  }
+
+  function selectRow(el, status) {
+    // 모든 행 선택 해제
+    var rows = document.querySelectorAll('tbody tr');
+    rows.forEach(function(r) { r.classList.remove('selected'); });
+    el.classList.add('selected');
+
+    // 패널 전환
+    var pendingPanel = document.getElementById('panel-pending');
+    var completedPanel = document.getElementById('panel-completed');
+    if (status === 'pending') {
+      pendingPanel.style.display = 'block';
+      completedPanel.style.display = 'none';
+    } else {
+      pendingPanel.style.display = 'none';
+      completedPanel.style.display = 'block';
+    }
+  }
+
+  function selectDefectType(labelEl) {
+    var items = document.querySelectorAll('.defect-radio-item');
+    items.forEach(function(item) { item.classList.remove('selected'); });
+    labelEl.classList.add('selected');
+  }
+
+  function selectMethod(method) {
+    currentMethod = method;
+    // 처리방법 선택 UI 갱신
+    var methods = ['rework', 'disposal', 'special', 'direct'];
+    methods.forEach(function(m) {
+      var el = document.getElementById('method-' + m);
+      if (el) el.classList.toggle('selected', m === method);
+      var field = document.getElementById('field-' + m);
+      if (field) field.classList.toggle('visible', m === method);
+    });
+  }
+
+  function validateQty(input) {
+    var max = 7;
+    var val = parseInt(input.value, 10);
+    var errEl = document.getElementById('qtyError');
+    if (isNaN(val) || val < 1 || val > max) {
+      input.classList.add('error');
+      if (errEl) errEl.style.display = 'block';
+    } else {
+      input.classList.remove('error');
+      if (errEl) errEl.style.display = 'none';
+    }
+  }
+
+  function confirmProcess() {
+    var qtyInput = document.getElementById('qtyInput');
+    var qty = qtyInput ? parseInt(qtyInput.value, 10) : 7;
+    if (isNaN(qty) || qty < 1 || qty > 7) {
+      alert('처리 수량을 올바르게 입력해 주세요. (1 ~ 7 EA)');
+      return;
+    }
+    var msg = '';
+    if (currentMethod === 'disposal') {
+      msg = qty + ' EA 불량을 폐기 처리하고 재고를 차감합니다.\n이 작업은 되돌릴 수 없습니다. 확정하시겠습니까?';
+    } else if (currentMethod === 'rework') {
+      msg = qty + ' EA를 재작업 처리합니다. 재공품으로 상태가 변경됩니다. 확정하시겠습니까?';
+    } else if (currentMethod === 'special') {
+      msg = qty + ' EA를 특채 처리합니다. 재고는 유지되며 품질 이슈 메모가 기록됩니다. 확정하시겠습니까?';
+    } else {
+      msg = '불량 처리를 확정합니다. 확정하시겠습니까?';
+    }
+    if (confirm(msg)) {
+      alert('처리가 확정되었습니다. (더미 — 실제 API 연동 필요)');
+    }
+  }
+</script>
+</body>
+</html>

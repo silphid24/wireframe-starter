@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POP (혼합) - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .summary-card .label { font-size: 12px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+
+  /* BOM 특이사항 티커 */
+  .bom-ticker { display:flex; align-items:center; gap:10px; background:#fff8e1; border:1px solid #ffe082; border-radius:6px; padding:8px 14px; margin-bottom:14px; }
+  .bom-ticker-label { font-size:11px; font-weight:700; color:#e65100; white-space:nowrap; }
+  .bom-ticker-divider { width:1px; height:16px; background:#ffd54f; flex-shrink:0; }
+  .bom-ticker-text { font-size:12px; color:#555; flex:1; }
+  .bom-ticker-nav { font-size:10px; color:#aaa; white-space:nowrap; min-width:28px; text-align:right; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; transition: all .1s; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-complete { background: #1976d2; color: #fff; border-color: #1976d2; font-size: 14px; padding: 10px 24px; border-radius: 6px; cursor: pointer; border: none; }
+  .btn-print { background: #7b1fa2; color: #fff; border-color: #7b1fa2; font-size: 14px; padding: 10px 28px; border-radius: 6px; cursor: pointer; border: none; }
+  .btn-downtime { background: #e53935; color: #fff; font-size: 13px; padding: 8px 18px; cursor: pointer; border-radius: 6px; border: none; }
+  .btn-downtime:hover { background: #c62828; }
+  .modal-overlay.hidden { display: none; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 2000; display: flex; align-items: center; justify-content: center; }
+  .modal { background: #fff; border-radius: 10px; width: 520px; max-width: 95vw; box-shadow: 0 8px 40px rgba(0,0,0,.2); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 14px; border-bottom: 1px solid #eee; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #888; }
+  .modal-body { padding: 20px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+  .dt-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .dt-form-group { display: flex; flex-direction: column; gap: 5px; }
+  .dt-form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .dt-form-group input, .dt-form-group select, .dt-form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .dt-form-group textarea { resize: vertical; min-height: 60px; }
+  .dt-duration-box { background: #fff3e0; border: 1px solid #ffe082; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #e65100; text-align: center; margin-bottom: 14px; }
+  .dt-log-list { max-height: 120px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px; margin-top: 8px; }
+  .dt-log-item { padding: 7px 12px; border-bottom: 1px solid #f5f5f5; font-size: 12px; color: #555; display: flex; gap: 10px; }
+  .dt-log-item:last-child { border-bottom: none; }
+  .dt-log-time { color: #888; white-space: nowrap; }
+  .dt-log-badge { background: #ffebee; color: #c62828; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.waiting { background: #f5f5f5; color: #888; }
+  .status-badge.in-progress { background: #e3f2fd; color: #1565c0; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.mixing { background: #e8eaf6; color: #3949ab; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .section-divider { margin-top: 30px; padding-top: 20px; border-top: 3px dashed #ddd; text-align: center; color: #999; font-size: 12px; margin-bottom: 16px; }
+
+  /* 계량 라벨 스캔 영역 (상단 핵심 입력) */
+  .scan-area { background: #e8eaf6; border: 2px solid #7986cb; border-radius: 10px; padding: 20px 24px; margin-bottom: 24px; }
+  .scan-area .scan-title { font-size: 15px; font-weight: 700; color: #3949ab; margin-bottom: 8px; }
+  .scan-area .scan-input-row { display: flex; align-items: center; gap: 12px; }
+  .scan-area input { flex: 1; padding: 12px 16px; border: 2px solid #9fa8da; border-radius: 8px; font-size: 15px; font-family: monospace; background: #fff; outline: none; }
+  .scan-area input:focus { border-color: #3949ab; }
+  .scan-area .scan-hint { font-size: 12px; color: #5c6bc0; margin-top: 8px; }
+
+  /* 자재식별표 미리보기 */
+  .mid-tag { border: 3px solid #333; border-radius: 6px; padding: 16px; background: #fff; font-size: 11px; max-width: 360px; }
+  .mid-tag .tag-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 10px; }
+  .mid-tag .tag-title { font-size: 14px; font-weight: 800; color: #333; }
+  .mid-tag .tag-type { background: #333; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .mid-tag .tag-row { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; margin-bottom: 3px; }
+  .mid-tag .tag-row span:first-child { color: #888; font-size: 10px; }
+  .mid-tag .tag-row span:last-child { font-weight: 500; }
+  .mid-tag .tag-weight { font-size: 22px; font-weight: 800; color: #1565c0; text-align: center; padding: 10px 0; border-top: 1px dashed #ccc; border-bottom: 1px dashed #ccc; margin: 10px 0; }
+  .mid-tag .tag-expiry { font-size: 13px; font-weight: 700; color: #c62828; text-align: center; margin-bottom: 8px; }
+  .mid-tag .tag-barcode { text-align: center; font-family: monospace; letter-spacing: 3px; font-size: 14px; border-top: 1px solid #ccc; padding-top: 8px; }
+
+  /* 완료 폼 */
+  .complete-form { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 8px; padding: 20px; }
+  .complete-form h4 { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: #1565c0; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group input, .form-group select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+
+  /* 원료 요약 카드 */
+  .used-lot-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  .used-lot-item:last-child { border-bottom: none; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+  .blink { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / POP</div>
+      <h1>POP (혼합)</h1>
+    </div>
+    <span style="font-size:12px;color:#888;">작업자용 화면 &middot; 계량 라벨 스캔 자동 시작</span>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>[ 와이어프레임 ]</strong> 혼합 공정 전용 POP 화면입니다.
+    <strong>계량 POP에서 출력된 계량 완료 라벨(WB-...)을 스캔하면 자동으로 혼합 작업이 시작됩니다.</strong>
+    완료 시 생산 무게와 사용기한을 입력하여 반제품용 자재식별표(Material ID Tag)를 발행합니다.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; POP (혼합)
+      <!-- v1 | 2026-04-06 | 신규 생성 -->
+    </div>
+    <div class="dev-note-body">
+
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>혼합 공정 전용 작업자 화면.<br>
+          계량 완료 라벨 스캔 → 자동 시작 → 혼합 진행 → 완료 입력
+          (생산 무게 + 사용기한) → 반제품 자재식별표 발행.</p>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/pop/mixing</code><br>
+          작업지시 필터: <code>process_type = "혼합"</code><br>
+          상태: WAITING &rarr; IN_PROGRESS(라벨 스캔 시 자동) &rarr; COMPLETED<br>
+          자재식별표: 완료 후 <code>semi_product_lot</code> 생성</p>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>혼합 작업지시 목록 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/production/pop/mixing/</code></td><td>process_type=혼합 필터</td></tr>
+            <tr><td>혼합 상세 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/production/pop/mixing/{id}</code></td><td>연결된 계량 배치 정보 포함</td></tr>
+            <tr><td>계량 라벨 스캔 → 자동시작 <span class="api-dummy-note">DUMMY</span></td><td><span class="method post">POST</span></td><td><code>/api/production/pop/mixing/scan-weigh-label</code></td><td>weigh_batch_code(WB-...) → 혼합 작업지시 매핑 + 자동 시작. 응답: mixing_id, work_order</td></tr>
+            <tr><td>혼합 완료 <span class="api-dummy-note">DUMMY</span></td><td><span class="method post">POST</span></td><td><code>/api/production/pop/mixing/{id}/complete</code></td><td>actual_weight(생산무게), expiry_date(사용기한) 전송. 반제품 LOT 생성.</td></tr>
+            <tr><td>자재식별표 데이터 <span class="api-dummy-note">DUMMY</span></td><td><span class="method get">GET</span></td><td><code>/api/production/pop/mixing/{id}/material-id-tag</code></td><td>자재식별표 인쇄용 데이터 반환</td></tr>
+            <tr><td>자재식별표 재발행 <span class="api-dummy-note">DUMMY</span></td><td><span class="method post">POST</span></td><td><code>/api/production/pop/mixing/{id}/reprint-tag</code></td><td>재인쇄 이력 기록</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>계량 라벨 스캔이 작업 시작 트리거</strong>: WB-... 바코드 스캔 → POST scan-weigh-label → 자동 IN_PROGRESS</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>하나의 계량 배치(WB)는 하나의 혼합 작업에만 연결 가능 (중복 스캔 방지)</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>완료 입력: <code>actual_weight</code>(생산 무게, kg), <code>expiry_date</code>(사용기한) 모두 필수</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>완료 시 반제품 LOT 자동 생성 (<code>semi_product_lot_code</code>), 자재식별표 즉시 발행</span></div>
+        <div class="rule"><span class="dot" style="background:#1565c0;"></span> <span>자재식별표: 품목명, 반제품 LOT, 생산무게, 사용기한, 작업일, 담당자, 바코드 포함</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>사용기한 기본값: 품목 기준정보의 <code>shelf_life_days</code>로부터 자동 계산 (작업일 + shelf_life)</span></div>
+      </div>
+
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>화면 상단에 계량 라벨 스캔 입력창 항상 표시 (전체 화면에서 스캔 가능)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>스캔 성공 → 해당 혼합 작업지시 카드로 자동 포커스 + 상태 IN_PROGRESS 전환</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>스캔 실패 (잘못된 코드, 이미 사용된 배치): 명확한 오류 메시지 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>완료 폼: 생산 무게(소수점 2자리), 사용기한(date picker, 자동 계산값 기본 세팅)</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span> <span>완료 후: 자재식별표 자동 팝업 + [인쇄] 버튼. 브라우저 프린트 또는 라벨 프린터 API 연동</span></div>
+        <div class="rule"><span class="dot" style="background:#7b1fa2;"></span> <span>인쇄 후 목록 화면으로 자동 복귀, 상단 스캔창 포커스 (연속 작업 지원)</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>BOM 특이사항 티커</strong>: 목록 화면에서는 미표시. <strong>계량 라벨 스캔 성공 후 상세 화면 진입 시에만 표시</strong>. 상세 API(<code>GET /api/production/pop/mixing/{id}</code>) 응답의 <code>bom_notes[]</code>로 수신. 항목 2개 이상이면 <code>setInterval</code> 2초마다 순환 표시.</span></div>
+      </div>
+
+      <div class="dev-note-section full">
+        <h5>scan-weigh-label API &amp; 완료 API 매핑 &nbsp;<span class="api-dummy-note">DUMMY</span></h5>
+        <table class="api-table">
+          <thead><tr><th>항목</th><th>API 필드</th><th>비고</th></tr></thead>
+          <tbody>
+            <tr style="background:#f8f9ff;"><td colspan="3" style="font-weight:600;color:#555;">&#9654; POST scan-weigh-label 요청</td></tr>
+            <tr><td>계량배치 코드</td><td><code>weigh_batch_code</code></td><td>계량 라벨 바코드 값 (WB-...)</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="3" style="font-weight:600;color:#555;">&#9654; POST mixing/{id}/complete 요청</td></tr>
+            <tr><td>생산 무게</td><td><code>actual_weight</code></td><td>단위: kg, 소수점 2자리</td></tr>
+            <tr><td>사용기한</td><td><code>expiry_date</code></td><td>ISO 8601 date (YYYY-MM-DD)</td></tr>
+            <tr style="background:#f8f9ff;"><td colspan="3" style="font-weight:600;color:#555;">&#9654; 완료 응답 → 자재식별표</td></tr>
+            <tr><td>반제품 LOT</td><td><code>semi_product_lot_code</code></td><td>자동 생성 (예: SL-20260406-001)</td></tr>
+            <tr><td>품목명</td><td><code>item_name</code></td><td></td></tr>
+            <tr><td>생산 무게</td><td><code>actual_weight</code></td><td>kg</td></tr>
+            <tr><td>사용기한</td><td><code>expiry_date</code></td><td></td></tr>
+            <tr><td>작업일</td><td><code>completed_at</code></td><td></td></tr>
+            <tr><td>담당자</td><td><code>worker_name</code></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ★ 계량 라벨 스캔 입력 (화면 상단 핵심 UI) -->
+  <div class="scan-area">
+    <div class="scan-title">&#x1F4F7; 계량 완료 라벨 스캔</div>
+    <div class="scan-input-row">
+      <input type="text" id="labelScanInput" placeholder="계량 완료 라벨 바코드 스캔 (WB-...)..." autofocus
+        onkeydown="if(event.key==='Enter') scanWeighLabel(this.value)">
+      <button class="btn btn-primary" style="white-space:nowrap;" onclick="scanWeighLabel(document.getElementById('labelScanInput').value)">
+        스캔 확인
+      </button>
+    </div>
+    <div class="scan-hint">
+      &#9432; POP (계량) 화면에서 출력된 <strong>계량 완료 라벨(WB-...)</strong>의 바코드를 스캔하면 혼합 작업이 자동으로 시작됩니다.
+    </div>
+  </div>
+
+  <!-- 요약 -->
+  <div class="summary-row">
+    <div class="summary-card" style="border-top:3px solid #333;">
+      <div class="label">전체</div><div class="value">6</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #bbb;">
+      <div class="label">대기</div><div class="value">2</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #3949ab;">
+      <div class="label">혼합중</div><div class="value" style="color:#3949ab;">2</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #bbb;">
+      <div class="label">중지</div><div class="value">0</div>
+    </div>
+    <div class="summary-card" style="border-top:3px solid #4caf50;">
+      <div class="label">완료</div><div class="value" style="color:#2e7d32;">2</div>
+    </div>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar">
+    <span class="filter-label">품목명</span>
+    <input type="text" placeholder="품목명">
+    <span class="filter-label">작업지시 코드</span>
+    <input type="text" placeholder="WO-...">
+    <span class="filter-label">상태</span>
+    <select><option>전체</option><option>대기</option><option>혼합중</option><option>완료</option></select>
+    <span class="filter-label">작업일</span>
+    <input type="date" value="2026-04-06" style="width:130px;">
+    <div class="spacer"></div>
+    <button class="btn" title="새로고침">&#x21bb;</button>
+  </div>
+
+  <!-- 카드 그리드 목록 -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+    <!-- 카드 1: 혼합중 (계량 라벨 스캔 완료) -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #3949ab;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">프로틴 음료 1L (배치 A)</div>
+        <span class="status-badge mixing">혼합중</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">WO-M20260406-001 &middot; 혼합</div>
+      <div style="font-size:11px;background:#ede7f6;color:#6a1b9a;padding:4px 8px;border-radius:3px;margin-bottom:6px;">
+        &#10003; 계량 배치 연결됨: WB-20260406-001
+      </div>
+      <div style="font-size:11px;color:#888;">시작: 2026-04-06 09:45</div>
+    </div>
+    <!-- 카드 2: 대기 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #bbb;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">베리 프로틴 셰이크 500ml (배치 B)</div>
+        <span class="status-badge waiting">대기</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">WO-M20260406-002 &middot; 혼합</div>
+      <div style="font-size:11px;background:#f5f5f5;color:#999;padding:4px 8px;border-radius:3px;">
+        계량 완료 라벨 스캔 대기중
+      </div>
+    </div>
+    <!-- 카드 3: 완료 -->
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px;cursor:pointer;border-left:4px solid #4caf50;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="font-weight:600;">딸기주스 1L (배치 C)</div>
+        <span class="status-badge completed">완료</span>
+      </div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">WO-M20260406-003 &middot; 혼합</div>
+      <div style="font-size:11px;background:#e8f5e9;color:#2e7d32;padding:4px 8px;border-radius:3px;margin-bottom:4px;">
+        &#10003; 완료 &middot; 반제품 LOT: SL-20260406-001
+      </div>
+      <div style="font-size:11px;color:#888;">완료: 2026-04-06 09:22 &middot; 222.59 kg</div>
+    </div>
+  </div>
+
+  <!-- ===== 상세 화면: 혼합중 상태 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>카드 클릭 시 진입하는 상세 화면</strong> (WO-M20260406-001 · 혼합중 예시) &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;margin-bottom:24px;">
+
+    <!-- 상세 헤더 -->
+    <div style="padding:20px;border-bottom:1px solid #eee;background:#fafafa;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="font-size:18px;font-weight:600;">프로틴 음료 1L (배치 A)</h2>
+        <span class="status-badge mixing">혼합중</span>
+      </div>
+      <div style="font-size:13px;color:#888;">
+        작업지시: <strong>WO-M20260406-001</strong> &middot;
+        공정: <strong>혼합</strong> &middot;
+        작업일: <strong>2026-04-06</strong> &middot;
+        시작: <strong>09:45</strong>
+      </div>
+    </div>
+
+    <!-- BOM 특이사항 티커 (작업지시 진입 후 표시) -->
+    <div style="padding:10px 20px;border-bottom:1px solid #ffe082;background:#fff8e1;">
+      <div class="bom-ticker" style="margin-bottom:0;">
+        <span class="bom-ticker-label">&#9888; BOM 특이사항</span>
+        <span class="bom-ticker-divider"></span>
+        <span class="bom-ticker-text" id="bomTickerText">정제수는 RO 정수 처리 필수 — 수도수 투입 불가</span>
+        <span class="bom-ticker-nav" id="bomTickerNav">1/2</span>
+      </div>
+    </div>
+
+    <!-- 계량 배치 연결 정보 -->
+    <div style="padding:16px 20px;border-bottom:1px solid #eee;background:#ede7f6;">
+      <h4 style="font-size:13px;font-weight:600;margin-bottom:10px;color:#4527a0;">&#128722; 연결된 계량 배치 정보</h4>
+      <div style="display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:12px;margin-bottom:12px;">
+        <span style="color:#888;">계량 배치 ID</span>
+        <span style="font-weight:600;font-family:monospace;">WB-20260406-001</span>
+        <span style="color:#888;">계량 작업지시</span>
+        <span>WO-W20260406-001</span>
+        <span style="color:#888;">계량 완료 시각</span>
+        <span>2026-04-06 09:38</span>
+        <span style="color:#888;">계량 담당자</span>
+        <span>김계량</span>
+      </div>
+      <div style="border-top:1px solid #ce93d8;padding-top:10px;">
+        <div style="font-size:11px;color:#6a1b9a;font-weight:600;margin-bottom:6px;">사용 원료 LOT (계량 데이터)</div>
+        <div>
+          <div class="used-lot-item"><span>사과 농축액 (RAW-001)</span><span style="font-family:monospace;font-size:11px;">LOT-20260401-001</span><span style="color:#2e7d32;font-weight:600;">60.12 kg</span></div>
+          <div class="used-lot-item"><span>정제수 (RAW-002)</span><span style="font-family:monospace;font-size:11px;">LOT-20260403-001</span><span style="color:#2e7d32;font-weight:600;">119.95 kg</span></div>
+          <div class="used-lot-item"><span>설탕 (RAW-003)</span><span style="font-family:monospace;font-size:11px;">LOT-20260329-002</span><span style="color:#2e7d32;font-weight:600;">18.00 kg</span></div>
+          <div class="used-lot-item"><span>구연산 (RAW-005)</span><span style="font-family:monospace;font-size:11px;">LOT-20260320-001</span><span style="color:#2e7d32;font-weight:600;">3.00 kg</span></div>
+        </div>
+        <div style="text-align:right;padding-top:8px;font-size:12px;font-weight:600;color:#4527a0;border-top:1px solid #ce93d8;">
+          계량 총 중량: 201.07 kg
+        </div>
+      </div>
+    </div>
+
+    <!-- 혼합 진행 안내 -->
+    <div style="padding:20px;border-bottom:1px solid #eee;text-align:center;background:#f8f9ff;">
+      <div style="font-size:13px;color:#3949ab;font-weight:600;margin-bottom:8px;" class="blink">
+        &#9679; 혼합 진행중 — 혼합 완료 후 아래 완료 버튼을 클릭하세요
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:20px;">
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#888;">경과 시간</div>
+          <div style="font-size:22px;font-weight:700;color:#3949ab;font-family:monospace;">00:18:43</div>
+        </div>
+        <div style="width:1px;height:40px;background:#ddd;"></div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#888;">목표 혼합 시간</div>
+          <div style="font-size:22px;font-weight:700;color:#555;font-family:monospace;">00:30:00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 완료 입력 폼 -->
+    <div style="padding:20px;">
+      <div class="complete-form">
+        <h4>혼합 완료 입력</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>생산 무게 (kg) <span style="color:#e53935;">*</span></label>
+            <input type="number" step="0.01" placeholder="예: 218.50" id="actualWeight">
+            <span style="font-size:11px;color:#888;margin-top:2px;">계량 총 중량(201.07 kg)과 비교하여 기록됩니다.</span>
+          </div>
+          <div class="form-group">
+            <label>사용기한 <span style="color:#e53935;">*</span></label>
+            <input type="date" value="2026-07-06" id="expiryDate">
+            <span style="font-size:11px;color:#888;margin-top:2px;">기본값: 생산일 + 품목 유통기한(90일)</span>
+          </div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr;">
+          <div class="form-group">
+            <label>비고 (선택)</label>
+            <input type="text" placeholder="혼합 특이사항 입력 (선택사항)">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+          <button class="btn">취소</button>
+          <button class="btn-downtime" onclick="startDowntime()">&#9888; 비가동 확인</button>
+          <button class="btn-complete" onclick="completeMixing()">&#10003; 혼합 완료 + 자재식별표 발행</button>
+        </div>
+        <!-- 비가동 타이머 UI -->
+        <div id="dtRunning" style="display:none;justify-content:center;align-items:center;gap:12px;margin-top:12px;">
+          <div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:20px;padding:8px 20px;font-size:14px;font-weight:700;color:#e53935;animation:pulse 1.2s infinite;">&#9679; 비가동 중 &nbsp;<span id="dtElapsed">00:00</span></div>
+          <button style="background:#333;color:#fff;border:none;border-radius:6px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;" onclick="stopDowntime()">&#9632; 비가동 종료</button>
+        </div>
+        <div id="dtStopConfirm" style="display:none;background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:12px 16px;margin-top:10px;text-align:left;">
+          <div style="font-weight:600;color:#c62828;margin-bottom:8px;">&#10003; 비가동 종료 &mdash; <span id="dtStopDuration"></span></div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="dtStopMemo" placeholder="간단한 비고 (선택)" style="flex:1;padding:6px 10px;border:1px solid #ddd;border-radius:5px;font-size:12px;background:#fff;">
+            <button style="background:#e53935;color:#fff;border:none;border-radius:5px;padding:7px 16px;font-size:12px;cursor:pointer;" onclick="saveDowntimeSimple()">저장</button>
+            <button style="background:#fff;border:1px solid #ddd;border-radius:5px;padding:7px 12px;font-size:12px;cursor:pointer;" onclick="cancelStopDowntime()">취소</button>
+          </div>
+          <div style="font-size:11px;color:#888;margin-top:6px;">&#9432; 비가동 유형은 <strong>생산일보</strong>에서 상세 입력합니다.</div>
+        </div>
+        <div style="margin-top:8px;">
+          <div style="font-size:11px;color:#888;font-weight:600;margin-bottom:4px;">&#9632; 금일 비가동 기록</div>
+          <div id="dtSimpleLog" style="background:#fff;border:1px solid #eee;border-radius:5px;padding:6px 10px;font-size:12px;color:#aaa;font-style:italic;min-height:28px;">기록 없음</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 혼합 완료 후: 자재식별표 발행 화면 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>혼합 완료 후</strong> 자동 표시되는 <strong>자재식별표 발행</strong> 화면 &#9660;</div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:24px;margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="font-size:18px;">&#9989;</div>
+      <div>
+        <div style="font-size:16px;font-weight:600;color:#2e7d32;">혼합 완료 — 자재식별표를 인쇄하세요</div>
+        <div style="font-size:12px;color:#888;margin-top:2px;">반제품 LOT: SL-20260406-001 &middot; 완료: 2026-04-06 10:12</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+
+      <!-- 자재식별표 미리보기 -->
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:8px;">&#128438; 반제품 자재식별표 (Material ID Tag) 미리보기</div>
+        <div class="mid-tag">
+          <div class="tag-header">
+            <div class="tag-title">자재식별표</div>
+            <div class="tag-type">반 제 품</div>
+          </div>
+
+          <div class="tag-row"><span>품목명</span><span>프로틴 음료 1L (배치 A)</span></div>
+          <div class="tag-row"><span>품목코드</span><span>SEMI-001</span></div>
+          <div class="tag-row"><span>반제품 LOT</span><span style="font-weight:700;color:#1565c0;font-family:monospace;">SL-20260406-001</span></div>
+          <div class="tag-row"><span>작업지시</span><span style="font-family:monospace;">WO-M20260406-003</span></div>
+          <div class="tag-row"><span>계량 배치</span><span style="font-family:monospace;">WB-20260406-003</span></div>
+          <div class="tag-row"><span>담당자</span><span>이혼합</span></div>
+
+          <div class="tag-weight">222.59 kg</div>
+
+          <div class="tag-expiry">사용기한: 2026-07-06</div>
+
+          <div class="tag-row" style="font-size:10px;color:#888;"><span>생산일</span><span>2026-04-06 10:12</span></div>
+          <div class="tag-row" style="font-size:10px;color:#888;"><span>사용 LOT</span>
+            <span style="font-size:10px;line-height:1.6;">
+              사과농축액 LOT-20260401-003<br>
+              정제수 LOT-20260403-001<br>
+              설탕 LOT-20260329-002<br>
+              구연산 LOT-20260320-001
+            </span>
+          </div>
+
+          <div class="tag-barcode">|||| SL-20260406-001 ||||</div>
+        </div>
+      </div>
+
+      <!-- 인쇄 옵션 -->
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:12px;">인쇄 설정</div>
+        <div style="background:#fafafa;border:1px solid #eee;border-radius:8px;padding:16px;margin-bottom:16px;">
+          <div style="display:grid;grid-template-columns:100px 1fr;gap:8px 12px;font-size:12px;align-items:center;">
+            <label style="color:#888;">인쇄 매수</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="number" value="1" min="1" max="10" style="width:60px;padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+              <span style="color:#888;">매</span>
+            </div>
+            <label style="color:#888;">프린터</label>
+            <select style="padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;background:#fff;">
+              <option>ZEBRA ZT411 (라벨 프린터)</option>
+              <option>일반 프린터 (A4)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-print" onclick="alert('[목업] 자재식별표 인쇄 요청\n반제품 LOT: SL-20260406-001')">
+            &#128438; 자재식별표 인쇄
+          </button>
+          <button class="btn" onclick="alert('[목업] 재인쇄 이력 기록 후 인쇄')">
+            &#128438; 재인쇄 (이력 기록)
+          </button>
+          <button class="btn btn-primary" style="margin-top:8px;" onclick="alert('[목업] 목록으로 복귀')">
+            &#8592; 목록으로 (다음 작업)
+          </button>
+        </div>
+
+        <div style="margin-top:16px;background:#fff3e0;border:1px solid #ffe0b2;border-radius:4px;padding:8px 12px;font-size:11px;color:#e65100;">
+          &#9888; 자재식별표를 반제품 용기에 반드시 부착하세요.<br>
+          이 식별표의 바코드는 다음 공정 투입 또는 출하 시 스캔하여 LOT 추적에 사용됩니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 스캔 오류 케이스 ===== -->
+  <div class="section-divider">&#9660; 아래는 <strong>계량 라벨 스캔 오류</strong> 케이스 예시 &#9660;</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;">
+    <!-- 오류 1: 잘못된 코드 -->
+    <div style="background:#fff;border:1px solid #ef9a9a;border-radius:8px;padding:16px;">
+      <div style="color:#c62828;font-weight:600;margin-bottom:8px;">&#10060; 인식 실패</div>
+      <div style="font-size:12px;color:#555;">
+        스캔 코드: <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">UNKNOWN-12345</code><br>
+        <span style="color:#c62828;">계량 완료 라벨(WB-...)이 아닙니다. 다시 스캔해 주세요.</span>
+      </div>
+    </div>
+    <!-- 오류 2: 이미 사용된 배치 -->
+    <div style="background:#fff;border:1px solid #ffcc02;border-radius:8px;padding:16px;">
+      <div style="color:#f9a825;font-weight:600;margin-bottom:8px;">&#9888; 이미 사용된 배치</div>
+      <div style="font-size:12px;color:#555;">
+        스캔 코드: <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">WB-20260405-007</code><br>
+        <span style="color:#e65100;">이 계량 배치는 WO-M20260405-007에서 이미 사용되었습니다.<br>
+        올바른 계량 완료 라벨을 스캔해 주세요.</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 비가동 모달 제거 — 타이머 방식으로 변경. 유형 분류는 생산일보에서 입력. -->
+
+<script>
+/* ──────────────────────────────────────────
+   BOM 특이사항 티커
+   실제 구현:
+     - 혼합 작업지시의 item_id 기준 BOM 특이사항 조회
+     - 품목이 반제품(SEMI)이면 1단계 하위 BOM의 특이사항 표시
+     - GET /api/masterdata/bom/notes?item_id={item_id}
+   ────────────────────────────────────────── */
+var bomNotes = [
+  '\uc815\uc81c\uc218\ub294 RO \uc815\uc218 \ucc98\ub9ac \ud544\uc218 \u2014 \uc218\ub3c4\uc218 \ud22c\uc785 \ubd88\uac00',
+  '\uc0ac\uacfc\ub18d\ucd95\uc561 \ud22c\uc785 \ud6c4 pH 3.8\u00b10.2 \ubc18\ub4dc\uc2dc \ud655\uc778 \ud6c4 \ub2e4\uc74c \uacf5\uc815 \uc9c4\ud589'
+];
+var bomTickerIdx = 0;
+(function startBomTicker() {
+  if (!bomNotes.length) return;
+  function tick() {
+    document.getElementById('bomTickerText').textContent = bomNotes[bomTickerIdx];
+    document.getElementById('bomTickerNav').textContent = bomNotes.length > 1 ? (bomTickerIdx + 1) + '/' + bomNotes.length : '';
+  }
+  tick();
+  if (bomNotes.length > 1) {
+    setInterval(function() { bomTickerIdx = (bomTickerIdx + 1) % bomNotes.length; tick(); }, 2000);
+  }
+})();
+
+function scanWeighLabel(code) {
+  if (!code || !code.trim()) {
+    alert('계량 완료 라벨 바코드를 스캔하거나 입력해 주세요.');
+    return;
+  }
+  code = code.trim();
+  /* 와이어프레임 목업: 실제 API 없이 시뮬레이션 */
+  if (code.startsWith('WB-')) {
+    alert('[목업] 계량 배치 스캔 성공!\n배치: ' + code + '\n→ POST /api/production/pop/mixing/scan-weigh-label 호출\n→ 혼합 작업지시 자동 매핑 + IN_PROGRESS 전환');
+    document.getElementById('labelScanInput').value = '';
+  } else {
+    alert('[오류] 계량 완료 라벨(WB-...)이 아닙니다.\n스캔 코드: ' + code);
+    document.getElementById('labelScanInput').select();
+  }
+}
+
+/* 비가동 타이머 — POP(혼합) */
+var _dtStartTs = null, _dtEndTs = null, _dtTimerInterval = null;
+function startDowntime() {
+  _dtStartTs = new Date();
+  var btn = document.getElementById('btnDowntime');
+  if (btn) btn.style.display = 'none';
+  document.getElementById('dtRunning').style.display = 'flex';
+  _dtTimerInterval = setInterval(function() {
+    var sec = Math.floor((new Date() - _dtStartTs) / 1000);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    document.getElementById('dtElapsed').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }, 1000);
+}
+function stopDowntime() {
+  clearInterval(_dtTimerInterval);
+  _dtEndTs = new Date();
+  var dur = Math.max(1, Math.round((_dtEndTs - _dtStartTs) / 60000));
+  document.getElementById('dtRunning').style.display = 'none';
+  document.getElementById('dtStopDuration').textContent = dur + '\ubd84';
+  document.getElementById('dtStopConfirm').style.display = 'block';
+}
+function saveDowntimeSimple() {
+  var memo = document.getElementById('dtStopMemo').value.trim();
+  var dur = Math.max(1, Math.round((_dtEndTs - _dtStartTs) / 60000));
+  var log = document.getElementById('dtSimpleLog');
+  if (!log.querySelector('div')) { log.innerHTML = ''; log.style.color='#333'; log.style.fontStyle=''; }
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #f5f5f5;font-size:12px;';
+  row.innerHTML = '<span style="color:#e53935;">&#9632;</span>' +
+    '<span style="color:#888;white-space:nowrap;">' + _fmtHHMM(_dtStartTs) + '~' + _fmtHHMM(_dtEndTs) + '</span>' +
+    '<span style="font-weight:600;">' + dur + '\ubd84</span>' +
+    (memo ? '<span style="color:#555;">' + memo + '</span>' : '') +
+    '<span style="color:#bbb;font-size:10px;margin-left:auto;">\uc720\ud615: \uc0dd\uc0b0\uc77c\ubcf4</span>';
+  log.insertBefore(row, log.firstChild);
+  document.getElementById('dtStopConfirm').style.display = 'none';
+  var btn = document.getElementById('btnDowntime');
+  if (btn) btn.style.display = '';
+  document.getElementById('dtStopMemo').value = '';
+  _dtStartTs = null; _dtEndTs = null; _dtTimerInterval = null;
+}
+function cancelStopDowntime() {
+  document.getElementById('dtStopConfirm').style.display = 'none';
+  document.getElementById('dtRunning').style.display = 'flex';
+  _dtTimerInterval = setInterval(function() {
+    var sec = Math.floor((new Date() - _dtStartTs) / 1000);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    document.getElementById('dtElapsed').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }, 1000);
+}
+function _fmtHHMM(d) {
+  var h = d.getHours(), m = d.getMinutes();
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+
+function completeMixing() {
+  const weight = document.getElementById('actualWeight').value;
+  const expiry = document.getElementById('expiryDate').value;
+  if (!weight || weight <= 0) {
+    alert('생산 무게를 입력하세요.');
+    return;
+  }
+  if (!expiry) {
+    alert('사용기한을 입력하세요.');
+    return;
+  }
+  /* 와이어프레임 목업 */
+  alert('[목업] 혼합 완료 처리\n생산 무게: ' + weight + ' kg\n사용기한: ' + expiry +
+    '\n\n→ POST /api/production/pop/mixing/{id}/complete 호출\n→ 반제품 LOT 생성 + 자재식별표 발행');
+}
+</script>
+</body>
+</html>

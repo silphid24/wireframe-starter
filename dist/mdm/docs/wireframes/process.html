@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공정관리 v1 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 440px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.inactive { background: #f5f5f5; color: #888; }
+
+  /* Process Category Badge */
+  .process-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .process-badge.pre { background: #fff3e0; color: #e65100; }
+  .process-badge.processing { background: #e3f2fd; color: #1565c0; }
+  .process-badge.forming { background: #ede7f6; color: #5e35b1; }
+  .process-badge.mixing { background: #e0f2f1; color: #00695c; }
+  .process-badge.heat { background: #ffebee; color: #c62828; }
+  .process-badge.cooling { background: #e1f5fe; color: #0277bd; }
+  .process-badge.inspect { background: #e8f5e9; color: #2e7d32; }
+  .process-badge.packing { background: #f5f5f5; color: #666; }
+  .process-badge.storage { background: #efebe9; color: #5d4037; }
+  .process-badge.incoming { background: #e8f5e9; color: #2e7d32; }
+  .process-badge.shipping { background: #e8eaf6; color: #283593; }
+
+  /* CCP Badge */
+  .ccp-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; background: #e53935; color: #fff; }
+  .ccp-badge.none { background: #f5f5f5; color: #999; font-weight: 400; }
+
+  /* Check mark */
+  .check { color: #2e7d32; font-weight: 600; font-size: 12px; }
+  .nocheck { color: #ccc; font-size: 12px; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Condition Card (reusing price-card pattern) */
+  .condition-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .condition-item { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; }
+  .condition-item .cond-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .condition-item .cond-value { font-size: 16px; font-weight: 700; }
+
+  /* BOM Usage */
+  .bom-usage-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 4px; font-size: 12px; }
+  .bom-usage-item:hover { background: #f8f9ff; border-color: #ccc; }
+  .bom-usage-item .bu-main { flex: 1; }
+  .bom-usage-item .bu-name { font-weight: 500; }
+  .bom-usage-item .bu-meta { font-size: 11px; color: #888; }
+  .bom-usage-item .bu-right { text-align: right; font-size: 11px; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+
+  /* V2 Roadmap */
+  .roadmap-section { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .roadmap-section h5 { font-size: 12px; font-weight: 600; color: #7b1fa2; margin-bottom: 8px; }
+  .roadmap-item { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 6px; }
+  .roadmap-item .ri-icon { width: 18px; height: 18px; border-radius: 4px; background: #ede7f6; color: #7b1fa2; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+
+  /* Tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Dialog Modal */
+  dialog { border: none; border-radius: 12px; padding: 0; box-shadow: 0 8px 32px rgba(0,0,0,.2); max-width: 540px; width: 90%; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #999; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 기준정보설정</div>
+      <h1>공정관리 <span style="font-size:12px;color:#888;font-weight:400;">v1</span></h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="switchTab('tab-register')">+ 공정 등록</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임 v1</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 기존 UI 대비 변경: 설비(수)/비가동(수)/불량(수)/인원(수) 수동입력 제거 &rarr; 공정조건/CCP연계/설비연결(ProcessEquipment M2M)&middot;라우팅 집계 추가.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('tab-list')">공정 목록 <span class="count">13</span></div>
+    <div class="tab" onclick="switchTab('tab-register')">공정 등록</div>
+  </div>
+
+  <!-- ===== 탭1: 공정 목록 ===== -->
+  <div class="tab-content active" id="tab-list">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">공정코드</span>
+      <input type="text" placeholder="PC-001">
+      <span class="filter-label">공정명</span>
+      <input type="text" placeholder="검색">
+      <span class="filter-label">카테고리</span>
+      <select>
+        <option>전체</option>
+        <option>전처리</option>
+        <option>가공</option>
+        <option>성형</option>
+        <option>배합</option>
+        <option>열처리</option>
+        <option>냉각</option>
+        <option>검사</option>
+        <option>포장</option>
+        <option>보관</option>
+        <option>입고</option>
+        <option>출하</option>
+      </select>
+      <span class="filter-label">CCP여부</span>
+      <select>
+        <option>전체</option>
+        <option>CCP</option>
+        <option>비CCP</option>
+      </select>
+      <span class="filter-label">사용여부</span>
+      <select>
+        <option>전체</option>
+        <option selected>사용</option>
+        <option>미사용</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <!-- Split -->
+    <div class="split-layout">
+      <!-- 좌: 목록 -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>공정 목록</h3>
+          <span class="result-count">13건</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>공정코드</th>
+              <th>공정명</th>
+              <th>카테고리</th>
+              <th>표준작업시간</th>
+              <th>CCP</th>
+              <th>검사</th>
+              <th>설비사용</th>
+              <th>외주</th>
+              <th>연결설비</th>
+              <th>연결라우팅</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 1. PC-001 원료입고검수 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-001</strong></td>
+              <td>원료입고검수</td>
+              <td><span class="process-badge incoming">입고</span></td>
+              <td>15분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="check">&#10003; 검사</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">0</td>
+              <td style="text-align:center;">1</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 2. PC-002 해동 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-002</strong></td>
+              <td>해동</td>
+              <td><span class="process-badge pre">전처리</span></td>
+              <td>30분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">2</td>
+              <td style="text-align:center;">3</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 3. PC-003 세절분쇄 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-003</strong></td>
+              <td>세절분쇄</td>
+              <td><span class="process-badge processing">가공</span></td>
+              <td>20분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">3</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 4. PC-004 배합혼합 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-004</strong></td>
+              <td>배합혼합</td>
+              <td><span class="process-badge mixing">배합</span></td>
+              <td>15분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">2</td>
+              <td style="text-align:center;">4</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 5. PC-005 충전 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-005</strong></td>
+              <td>충전</td>
+              <td><span class="process-badge forming">성형</span></td>
+              <td>10분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">2</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 6. PC-006 훈연 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-006</strong></td>
+              <td>훈연</td>
+              <td><span class="process-badge heat">열처리</span></td>
+              <td>60분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">1</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 7. PC-007 가열살균 (selected) -->
+            <tr class="selected" onclick="selectRow(this)">
+              <td><strong>PC-007</strong></td>
+              <td>가열살균</td>
+              <td><span class="process-badge heat">열처리</span></td>
+              <td>30분</td>
+              <td><span class="ccp-badge">CCP</span></td>
+              <td><span class="check">&#10003; 검사</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">2</td>
+              <td style="text-align:center;">3</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 8. PC-008 냉각 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-008</strong></td>
+              <td>냉각</td>
+              <td><span class="process-badge cooling">냉각</span></td>
+              <td>20분</td>
+              <td><span class="ccp-badge">CCP</span></td>
+              <td><span class="check">&#10003; 검사</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">3</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 9. PC-009 금속검출 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-009</strong></td>
+              <td>금속검출</td>
+              <td><span class="process-badge inspect">검사</span></td>
+              <td>5분</td>
+              <td><span class="ccp-badge">CCP</span></td>
+              <td><span class="check">&#10003; 검사</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">4</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 10. PC-010 내포장 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-010</strong></td>
+              <td>내포장</td>
+              <td><span class="process-badge packing">포장</span></td>
+              <td>10분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="check">&#10003; 설비</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">1</td>
+              <td style="text-align:center;">3</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 11. PC-011 외포장 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-011</strong></td>
+              <td>외포장</td>
+              <td><span class="process-badge packing">포장</span></td>
+              <td>8분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">0</td>
+              <td style="text-align:center;">2</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 12. PC-012 냉장보관 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-012</strong></td>
+              <td>냉장보관</td>
+              <td><span class="process-badge storage">보관</span></td>
+              <td style="color:#bbb;">&mdash;</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">0</td>
+              <td style="text-align:center;">1</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <!-- 13. PC-013 출하검사 -->
+            <tr onclick="selectRow(this)">
+              <td><strong>PC-013</strong></td>
+              <td>출하검사</td>
+              <td><span class="process-badge shipping">출하</span></td>
+              <td>10분</td>
+              <td><span class="ccp-badge none">비CCP</span></td>
+              <td><span class="check">&#10003; 검사</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td><span class="nocheck">&mdash;</span></td>
+              <td style="text-align:center;">0</td>
+              <td style="text-align:center;">1</td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 우: 상세 패널 (PC-007 가열살균) -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>가열살균</h3>
+          <div class="sub">PC-007 &middot; <span class="process-badge heat">열처리</span> &middot; <span class="ccp-badge">CCP</span> &middot; 연결설비 2대</div>
+        </div>
+
+        <!-- 섹션 1: 기본 정보 -->
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">카테고리</span><span class="value"><span class="process-badge heat">열처리</span></span>
+            <span class="label">검사여부</span><span class="value"><span class="check">&#10003;</span> 사용</span>
+            <span class="label">설비사용</span><span class="value"><span class="check">&#10003;</span> 사용</span>
+            <span class="label">외주여부</span><span class="value"><span class="nocheck">&mdash;</span> 미사용</span>
+            <span class="label">사용여부</span><span class="value"><span class="status-badge active">사용</span></span>
+          </div>
+        </div>
+
+        <!-- 섹션 2: 공정 조건 -->
+        <div class="detail-section" style="background:#f0f7ff;">
+          <h4>공정 조건 <span style="font-size:10px;color:#1565c0;background:#e3f2fd;padding:1px 6px;border-radius:3px;font-weight:600;margin-left:6px;">v1</span></h4>
+          <div class="condition-card">
+            <div class="condition-item">
+              <div class="cond-label">표준작업시간</div>
+              <div class="cond-value">30분</div>
+            </div>
+            <div class="condition-item">
+              <div class="cond-label">표준온도</div>
+              <div class="cond-value" style="color:#c62828;">85°C ~ 90°C</div>
+            </div>
+            <div class="condition-item">
+              <div class="cond-label">표준습도</div>
+              <div class="cond-value" style="color:#bbb;">&mdash;</div>
+            </div>
+            <div class="condition-item">
+              <div class="cond-label">허용편차</div>
+              <div class="cond-value" style="color:#e65100;">&plusmn;2°C</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 섹션 3: CCP/HACCP 연계 (V2 예정) -->
+        <div class="detail-section" style="background:#f5f5f5;opacity:0.7;">
+          <h4>CCP/HACCP 연계 <span class="ccp-badge" style="margin-left:6px;">CCP</span> <span style="font-size:10px;color:#7b1fa2;background:#f3e5f5;padding:2px 6px;border-radius:3px;font-weight:600;margin-left:6px;">V2 예정</span></h4>
+          <div style="text-align:center;padding:16px;color:#999;font-size:12px;">
+            CCP 상세 정보(CCP구분, 한계기준, 모니터링, 개선조치)는 V2에서 CriticalLimit 연계 시 구현 예정입니다.<br>
+            현재는 <strong>is_ccp</strong> 여부만 사용합니다.
+          </div>
+        </div>
+
+        <!-- 섹션 4: 연결 설비 -->
+        <div class="detail-section">
+          <h4>
+            연결 설비
+            <button class="btn btn-sm btn-primary" onclick="document.getElementById('modal-link-equipment').showModal()">설비 연결</button>
+          </h4>
+          <div class="bom-usage-item">
+            <div class="bu-main">
+              <div class="bu-name">가열살균기-01 (EQ-007)</div>
+              <div class="bu-meta"><span class="status-badge active" style="font-size:10px;padding:1px 6px;">정상</span> <span style="font-size:10px;padding:1px 6px;border-radius:3px;background:#e3f2fd;color:#1565c0;font-weight:600;">주설비</span></div>
+            </div>
+            <div class="bu-right">
+              <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:10px;">&times;</button>
+            </div>
+          </div>
+          <div class="bom-usage-item">
+            <div class="bu-main">
+              <div class="bu-name">가열살균기-02 (EQ-012)</div>
+              <div class="bu-meta"><span class="status-badge active" style="font-size:10px;padding:1px 6px;">정상</span></div>
+            </div>
+            <div class="bu-right">
+              <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:10px;">&times;</button>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#888;margin-top:8px;text-align:right;">연결 설비 총 2대 &middot; 주설비 1대</div>
+        </div>
+
+        <!-- 섹션 5: 연결 라우팅 -->
+        <!-- API: GET /api/masterdata/processes/{id} → routings[] (routing_id, routing_name, routing_code, sequence, item_count) -->
+        <!-- 목록의 "연결라우팅" 컬럼: routing_count 필드 사용 -->
+        <div class="detail-section">
+          <h4>이 공정이 포함된 라우팅</h4>
+          <div class="bom-usage-item">
+            <div class="bu-main">
+              <div class="bu-name">스모크햄 라우팅 (RT-003)</div>
+              <div class="bu-meta">7번째 공정 &middot; 연결품목 1</div>
+            </div>
+          </div>
+          <div class="bom-usage-item">
+            <div class="bu-main">
+              <div class="bu-name">프랑크소시지 라우팅 (RT-001)</div>
+              <div class="bu-meta">5번째 공정 &middot; 연결품목 1</div>
+            </div>
+          </div>
+          <div class="bom-usage-item">
+            <div class="bu-main">
+              <div class="bu-name">비엔나소시지 라우팅 (RT-002)</div>
+              <div class="bu-meta">6번째 공정 &middot; 연결품목 1</div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#888;margin-top:8px;text-align:right;">총 3개 라우팅에서 사용 중</div>
+        </div>
+
+        <!-- 섹션 6: 외주 정보 (조건부) -->
+        <div class="detail-section" style="background:#fafafa;">
+          <h4>외주 정보</h4>
+          <div style="text-align:center;padding:16px;color:#bbb;font-size:12px;">
+            외주 미사용 공정입니다
+          </div>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="detail-section" style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;">
+          <button class="btn btn-primary">수정</button>
+          <button class="btn btn-danger">삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- V2 로드맵 -->
+    <div class="roadmap-section" style="margin-top:20px;">
+      <h5>V2 로드맵 &mdash; 향후 공정관리 v2에서 추가 예정 기능</h5>
+      <div class="roadmap-item"><div class="ri-icon">1</div><span><strong>CCP/HACCP 상세 연계</strong> &mdash; CriticalLimit 모델 연동 (CCP구분, 한계기준, 모니터링, 개선조치). 현재 is_ccp 여부만 사용</span></div>
+      <div class="roadmap-item"><div class="ri-icon">2</div><span>공정 표준 작업 지시서 (SOP) 연결</span></div>
+      <div class="roadmap-item"><div class="ri-icon">3</div><span>공정별 실시간 생산현황 대시보드 연계</span></div>
+      <div class="roadmap-item"><div class="ri-icon">4</div><span>공정 간 자동 전환 조건 설정</span></div>
+      <div class="roadmap-item"><div class="ri-icon">5</div><span>공정별 품질 검사 항목 매핑</span></div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 공정 등록 ===== -->
+  <div class="tab-content" id="tab-register">
+    <div class="form-section">
+      <h3>기본 정보</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>공정명 <span class="required">*</span></label>
+          <input type="text" placeholder="공정명 입력">
+        </div>
+        <div class="form-group">
+          <label>공정코드</label>
+          <input type="text" value="PC-014 (자동생성)" disabled style="background:#f5f5f5;color:#999;">
+          <span class="hint">코드는 자동 생성됩니다</span>
+        </div>
+        <div class="form-group">
+          <label>카테고리 <span class="required">*</span></label>
+          <select>
+            <option value="">선택</option>
+            <option>전처리</option>
+            <option>가공</option>
+            <option>성형</option>
+            <option>배합</option>
+            <option>열처리</option>
+            <option>냉각</option>
+            <option>검사</option>
+            <option>포장</option>
+            <option>보관</option>
+            <option>입고</option>
+            <option>출하</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>사용여부</label>
+          <select>
+            <option selected>사용</option>
+            <option>미사용</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>적요</label>
+          <textarea placeholder="공정에 대한 설명이나 메모"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>공정 속성</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label><input type="checkbox"> 검사여부</label>
+          <span class="hint">이 공정에서 품질 검사를 수행합니다</span>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox"> 설비사용여부</label>
+          <span class="hint">설비 연결이 필요한 공정입니다</span>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox"> 외주여부</label>
+          <span class="hint">외부 거래처에 위탁하는 공정입니다</span>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox"> CCP여부</label>
+          <span class="hint">HACCP 중요관리점(CCP) 공정입니다</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3 style="display:flex;align-items:center;justify-content:space-between;">
+        설비 연결
+        <span style="font-size:11px;color:#999;font-weight:400;">설비사용여부 체크 시 표시</span>
+      </h3>
+      <div style="padding:20px;text-align:center;color:#bbb;font-size:12px;border:2px dashed #eee;border-radius:8px;">
+        연결된 설비가 없습니다. 설비를 추가해주세요.<br>
+        <button class="btn btn-sm btn-primary" style="margin-top:8px;" onclick="document.getElementById('modal-link-equipment').showModal()">+ 설비 추가</button>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>공정 조건</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>표준작업시간 (분)</label>
+          <input type="number" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>허용편차</label>
+          <input type="text" placeholder="예: &plusmn;2°C">
+        </div>
+        <div class="form-group">
+          <label>표준온도 (최소)</label>
+          <input type="number" placeholder="°C">
+        </div>
+        <div class="form-group">
+          <label>표준온도 (최대)</label>
+          <input type="number" placeholder="°C">
+        </div>
+        <div class="form-group">
+          <label>표준습도 (최소)</label>
+          <input type="number" placeholder="%">
+        </div>
+        <div class="form-group">
+          <label>표준습도 (최대)</label>
+          <input type="number" placeholder="%">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section" style="border-left:3px solid #e53935;opacity:0.7;background:#fafafa;">
+      <h3>CCP 정보 <span style="font-size:11px;color:#7b1fa2;font-weight:600;margin-left:8px;background:#f3e5f5;padding:2px 8px;border-radius:3px;">V2 예정</span></h3>
+      <div style="padding:16px;text-align:center;color:#999;font-size:12px;">
+        CCP 상세 정보(CCP구분, 한계기준 설명)는 V2에서 CriticalLimit 모델 연계 시 구현 예정입니다.<br>
+        현재는 공정 속성의 <strong>CCP여부(is_ccp)</strong> 체크박스만 사용합니다.
+      </div>
+    </div>
+
+    <div class="form-section" style="border-left:3px solid #ff9800;">
+      <h3>외주 정보 <span style="font-size:11px;color:#999;font-weight:400;margin-left:8px;">외주여부 체크 시 표시</span></h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>외주거래처</label>
+          <select>
+            <option value="">거래처 선택</option>
+            <option>(주)한국식품가공</option>
+            <option>(주)대한외주</option>
+          </select>
+          <span class="hint">BusinessPartner 매입처(SUPPLIER/BOTH)만 선택 가능</span>
+        </div>
+        <div class="form-group">
+          <label>외주 리드타임 (일)</label>
+          <input type="number" placeholder="0">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn" onclick="switchTab('tab-list')">취소</button>
+      <button class="btn btn-success">저장</button>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+
+  <!-- 설비 연결 모달 -->
+  <dialog id="modal-link-equipment">
+    <div class="modal-header">
+      <h3>설비 연결</h3>
+      <button class="modal-close" onclick="this.closest('dialog').close()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>설비 검색</label>
+        <input type="text" placeholder="설비명 또는 설비코드 검색">
+      </div>
+      <div style="max-height:200px;overflow-y:auto;border:1px solid #eee;border-radius:6px;">
+        <table style="font-size:12px;">
+          <thead>
+            <tr>
+              <th style="padding:8px;width:30px;"></th>
+              <th style="padding:8px;">설비코드</th>
+              <th style="padding:8px;">설비명</th>
+              <th style="padding:8px;">상태</th>
+              <th style="padding:8px;">연결공정</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="cursor:pointer;" onclick="this.querySelector('input').checked=!this.querySelector('input').checked">
+              <td style="padding:8px;"><input type="checkbox"></td>
+              <td style="padding:8px;">EQ-007</td>
+              <td style="padding:8px;">가열살균기-01</td>
+              <td style="padding:8px;"><span class="status-badge active" style="font-size:10px;padding:1px 6px;">정상</span></td>
+              <td style="padding:8px;color:#bbb;">미연결</td>
+            </tr>
+            <tr style="cursor:pointer;" onclick="this.querySelector('input').checked=!this.querySelector('input').checked">
+              <td style="padding:8px;"><input type="checkbox"></td>
+              <td style="padding:8px;">EQ-012</td>
+              <td style="padding:8px;">가열살균기-02</td>
+              <td style="padding:8px;"><span class="status-badge active" style="font-size:10px;padding:1px 6px;">정상</span></td>
+              <td style="padding:8px;color:#bbb;">미연결</td>
+            </tr>
+            <tr style="cursor:pointer;" onclick="this.querySelector('input').checked=!this.querySelector('input').checked">
+              <td style="padding:8px;"><input type="checkbox"></td>
+              <td style="padding:8px;">EQ-003</td>
+              <td style="padding:8px;">냉각기-01</td>
+              <td style="padding:8px;"><span class="status-badge active" style="font-size:10px;padding:1px 6px;">정상</span></td>
+              <td style="padding:8px;font-size:11px;color:#888;">냉각 공정</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="form-group">
+          <label><input type="checkbox"> 주설비로 지정</label>
+          <span class="hint">주설비는 공정당 1개만 지정 가능합니다. 라우팅 추가 시 기본 설비로 자동 선택됩니다.</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="this.closest('dialog').close()">취소</button>
+      <button class="btn btn-primary" onclick="this.closest('dialog').close()">연결</button>
+    </div>
+  </dialog>
+</div>
+
+<script>
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  const tabMap = { 'tab-list': 0, 'tab-register': 1 };
+  var idx = tabMap[tabId];
+  if (idx !== undefined) document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+function selectRow(el) {
+  document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>

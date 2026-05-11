@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(원부자재) 반납현황 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 필터바 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 130px; }
+  .filter-bar input[type="text"] { width: 180px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .date-range { display: flex; align-items: center; gap: 6px; }
+  .filter-bar .date-sep { font-size: 12px; color: #bbb; }
+  .filter-bar .spacer { flex: 1; }
+
+  /* 버튼 */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-reset { background: #fff; border: 1px solid #ddd; color: #666; }
+  .btn-reset:hover { background: #f5f5f5; }
+
+  /* 테이블 섹션 */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f0faf9; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* LOT 칩 */
+  .lot-chip { font-family: 'SF Mono', Consolas, monospace; font-size: 11px; color: #4527a0; background: #ede7f6; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
+
+  /* 창고 배지 */
+  .wh-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .wh-virtual  { background: #e8f5e9; color: #2e7d32; }
+  .wh-field    { background: #e0f2f1; color: #00695c; }
+  .wh-material { background: #e3f2fd; color: #1565c0; }
+  .wh-prod     { background: #fff3e0; color: #e65100; }
+
+  /* 날짜/시간 */
+  .datetime { font-size: 12px; white-space: nowrap; }
+  .datetime .date { font-weight: 600; color: #333; }
+  .datetime .time { color: #999; margin-left: 4px; }
+
+  /* 처리자 */
+  .user-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #444; }
+  .user-chip::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #00897b; flex-shrink: 0; }
+
+  /* 비고 */
+  .note-text { font-size: 12px; color: #888; }
+  .note-empty { font-size: 12px; color: #ddd; }
+
+  /* 빈 상태 */
+  .empty-state { padding: 60px 20px; text-align: center; color: #bbb; }
+  .empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* dev-note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+  .api-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .api-table th { padding: 6px 10px; font-size: 11px; font-weight: 600; color: #666; background: #f5f5f5; border: 1px solid #eee; text-align: left; }
+  .api-table td { padding: 6px 10px; font-size: 11px; border: 1px solid #eee; }
+  .api-table code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 36px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+
+  /* wireframe-note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 생산관리</div>
+      <h1>(원부자재) 반납현황</h1>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- 개발자 주석 -->
+  <!-- 필터바 -->
+  <div class="filter-bar">
+    <span class="filter-label">반납일</span>
+    <div class="date-range">
+      <input type="date" id="dateFrom" value="2026-03-23" />
+      <span class="date-sep">~</span>
+      <input type="date" id="dateTo" value="2026-04-22" />
+    </div>
+    <span class="filter-label">품목명/코드</span>
+    <input type="text" id="itemKeyword" placeholder="품목명 또는 코드 검색..." />
+    <span class="filter-label">출처창고</span>
+    <select id="sourceWh">
+      <option value="">전체</option>
+      <option value="fw-living">현장창고(리빙동)</option>
+      <option value="fw-hansam">현장창고(한섬동)</option>
+    </select>
+    <span class="filter-label">목적지창고</span>
+    <select id="targetWh">
+      <option value="">전체</option>
+      <option value="mat">자재창고</option>
+      <option value="weigh">생산창고 (계량)</option>
+      <option value="mix">생산창고 (혼합)</option>
+      <option value="pack">생산창고 (포장)</option>
+    </select>
+    <div class="spacer"></div>
+    <button class="btn btn-reset" onclick="resetFilters()">초기화</button>
+    <button class="btn btn-primary" onclick="doSearch()">조회</button>
+  </div>
+
+  <!-- 조회 결과 테이블 -->
+  <div class="table-section">
+    <div class="table-header">
+      <h3>반납 내역</h3>
+      <span class="result-count" id="resultCount">총 8건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>반납일시</th>
+          <th>품목코드</th>
+          <th>품목명</th>
+          <th>LOT번호</th>
+          <th>단위</th>
+          <th class="amount">반납수량</th>
+          <th>출처창고</th>
+          <th>목적지창고</th>
+          <th>처리자</th>
+          <th>비고</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody">
+
+        <tr data-src="fw-living" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:32</span></span></td>
+          <td>RM-001</td>
+          <td>사과농축액 (Brix 65°)</td>
+          <td><span class="lot-chip">LOT-20260420-003</span></td>
+          <td>kg</td>
+          <td class="amount">12.5</td>
+          <td><span class="wh-badge wh-field">현장창고(리빙동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">김민준</span></td>
+          <td><span class="note-empty">—</span></td>
+        </tr>
+
+        <tr data-src="fw-living" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:32</span></span></td>
+          <td>RM-002</td>
+          <td>구연산 (무수)</td>
+          <td><span class="lot-chip">LOT-20260419-007</span></td>
+          <td>kg</td>
+          <td class="amount">3.2</td>
+          <td><span class="wh-badge wh-field">현장창고(리빙동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">김민준</span></td>
+          <td><span class="note-empty">—</span></td>
+        </tr>
+
+        <tr data-src="fw-living" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-21</span><span class="time">09:15</span></span></td>
+          <td>RM-006</td>
+          <td>포도과즙 (농축)</td>
+          <td><span class="lot-chip">LOT-20260418-004</span></td>
+          <td>kg</td>
+          <td class="amount">7.0</td>
+          <td><span class="wh-badge wh-field">현장창고(리빙동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">이수현</span></td>
+          <td><span class="note-text">품질 이상 없음 확인 후 반납</span></td>
+        </tr>
+
+        <tr data-src="fw-hansam" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-21</span><span class="time">09:15</span></span></td>
+          <td>RM-003</td>
+          <td>정백당 (설탕)</td>
+          <td><span class="lot-chip">LOT-20260417-011</span></td>
+          <td>kg</td>
+          <td class="amount">2.5</td>
+          <td><span class="wh-badge wh-field">현장창고(한섬동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">이수현</span></td>
+          <td><span class="note-empty">—</span></td>
+        </tr>
+
+        <tr data-src="fw-hansam" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-20</span><span class="time">16:48</span></span></td>
+          <td>PM-012</td>
+          <td>PET병 250mL</td>
+          <td><span class="lot-chip">LOT-20260415-022</span></td>
+          <td>EA</td>
+          <td class="amount">500</td>
+          <td><span class="wh-badge wh-field">현장창고(한섬동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">박지훈</span></td>
+          <td><span class="note-empty">—</span></td>
+        </tr>
+
+        <tr data-src="fw-hansam" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-20</span><span class="time">16:48</span></span></td>
+          <td>PM-015</td>
+          <td>라벨 (프로틴 음료 250mL)</td>
+          <td><span class="lot-chip">LOT-20260414-008</span></td>
+          <td>EA</td>
+          <td class="amount">300</td>
+          <td><span class="wh-badge wh-field">현장창고(한섬동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">박지훈</span></td>
+          <td><span class="note-text">라벨 여분 전량 반납</span></td>
+        </tr>
+
+        <tr data-src="fw-living" data-tgt="weigh">
+          <td><span class="datetime"><span class="date">2026-04-18</span><span class="time">11:20</span></span></td>
+          <td>RM-007</td>
+          <td>비타민C (L-아스코르빈산)</td>
+          <td><span class="lot-chip">LOT-20260416-003</span></td>
+          <td>kg</td>
+          <td class="amount">0.8</td>
+          <td><span class="wh-badge wh-field">현장창고(리빙동)</span></td>
+          <td><span class="wh-badge wh-prod">생산창고 (계량)</span></td>
+          <td><span class="user-chip">김민준</span></td>
+          <td><span class="note-text">다음 WO 즉시 투입 예정</span></td>
+        </tr>
+
+        <tr data-src="fw-hansam" data-tgt="mat">
+          <td><span class="datetime"><span class="date">2026-04-17</span><span class="time">15:05</span></span></td>
+          <td>RM-004</td>
+          <td>정제수</td>
+          <td><span class="lot-chip">LOT-20260410-001</span></td>
+          <td>L</td>
+          <td class="amount">15.0</td>
+          <td><span class="wh-badge wh-field">현장창고(한섬동)</span></td>
+          <td><span class="wh-badge wh-material">자재창고</span></td>
+          <td><span class="user-chip">이수현</span></td>
+          <td><span class="note-empty">—</span></td>
+        </tr>
+
+      </tbody>
+    </table>
+
+    <!-- 빈 상태 (JS로 토글) -->
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="icon">&#128196;</div>
+      <p>조회 조건에 해당하는 반납 내역이 없습니다.</p>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+var _allRows = null;
+
+function resetFilters() {
+  var today = new Date();
+  var past  = new Date(today);
+  past.setDate(past.getDate() - 30);
+  document.getElementById('dateFrom').value    = _fmt(past);
+  document.getElementById('dateTo').value      = _fmt(today);
+  document.getElementById('itemKeyword').value = '';
+  document.getElementById('sourceWh').value    = '';
+  document.getElementById('targetWh').value    = '';
+  doSearch();
+}
+
+function _fmt(d) {
+  var m = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+}
+
+function doSearch() {
+  if (!_allRows) {
+    _allRows = Array.from(document.querySelectorAll('#resultBody tr'));
+  }
+
+  var keyword = (document.getElementById('itemKeyword').value || '').trim().toLowerCase();
+  var srcVal  = document.getElementById('sourceWh').value;
+  var tgtVal  = document.getElementById('targetWh').value;
+
+  var visible = 0;
+  _allRows.forEach(function(tr) {
+    var itemName = tr.cells[2].textContent.toLowerCase();
+    var itemCode = tr.cells[1].textContent.toLowerCase();
+    var rowSrc   = tr.getAttribute('data-src') || '';
+    var rowTgt   = tr.getAttribute('data-tgt') || '';
+
+    var matchKw  = !keyword || itemName.includes(keyword) || itemCode.includes(keyword);
+    var matchSrc = !srcVal  || rowSrc === srcVal;
+    var matchTgt = !tgtVal  || rowTgt === tgtVal;
+
+    var show = matchKw && matchSrc && matchTgt;
+    tr.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  document.getElementById('resultCount').textContent = '총 ' + visible + '건';
+  document.getElementById('emptyState').style.display = visible === 0 ? '' : 'none';
+}
+
+doSearch();
+</script>
+</body>
+</html>

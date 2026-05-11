@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수주대비 출하현황 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 와이어프레임 안내 */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; background: #1976d2; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #795548; }
+  .api-dummy-note code { background: #fff3cd; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+
+  /* 버튼 */
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+
+  /* 요약 카드 */
+  .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; cursor: pointer; transition: all .15s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .summary-card .value { font-size: 24px; font-weight: 700; }
+  .summary-card .sub { font-size: 10px; color: #aaa; margin-top: 3px; }
+  .summary-card.s1 { border-top: 3px solid #333; }
+  .summary-card.s2 { border-top: 3px solid #4caf50; }
+  .summary-card.s3 { border-top: 3px solid #2196f3; }
+  .summary-card.s4 { border-top: 3px solid #ff9800; }
+  .summary-card.s5 { border-top: 3px solid #e53935; }
+
+  /* 필터 바 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 130px; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .filter-bar .sep { width: 1px; height: 20px; background: #e0e0e0; }
+
+  /* 테이블 섹션 */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+  .table-actions { display: flex; gap: 8px; align-items: center; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 상태 배지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.completed { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.partial { background: #e3f2fd; color: #1565c0; }
+  .status-badge.pending { background: #fff3e0; color: #e65100; }
+  .status-badge.overdue { background: #ffebee; color: #c62828; }
+  .status-badge.direct { background: #f3e5f5; color: #7b1fa2; }
+
+  /* 출하율 게이지 바 */
+  .rate-cell { min-width: 130px; }
+  .rate-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .rate-bar-bg { flex: 1; height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .rate-bar-fill { height: 100%; border-radius: 4px; }
+  .rate-bar-fill.full { background: #4caf50; }
+  .rate-bar-fill.high { background: #2196f3; }
+  .rate-bar-fill.mid { background: #ff9800; }
+  .rate-bar-fill.low { background: #e53935; }
+  .rate-pct { font-size: 12px; font-weight: 600; white-space: nowrap; min-width: 36px; text-align: right; }
+  .rate-pct.full { color: #2e7d32; }
+  .rate-pct.high { color: #1565c0; }
+  .rate-pct.mid { color: #e65100; }
+  .rate-pct.low { color: #c62828; }
+
+  /* 납기 D-day 배지 */
+  .dday { display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+  .dday.over { background: #ffebee; color: #c62828; }
+  .dday.d3 { background: #fff3e0; color: #e65100; }
+  .dday.d7 { background: #fff8e1; color: #f9a825; }
+  .dday.ok { background: #e8f5e9; color: #2e7d32; }
+
+  /* 거래처별 소계 행 */
+  tr.subtotal-row td { background: #f5f5f5; font-weight: 600; font-size: 12px; color: #555; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; }
+
+  /* 상세 모달 */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.lg { width: 820px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  .info-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; font-size: 12px; margin-bottom: 16px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+  .info-section { margin-bottom: 20px; }
+  .info-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #eee; color: #555; }
+
+  /* 출하이력 미니 테이블 */
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .mini-table th { padding: 7px 10px; background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #888; font-weight: 600; text-align: left; }
+  .mini-table td { padding: 7px 10px; border-bottom: 1px solid #f5f5f5; }
+
+  /* 납기 경고 배너 */
+  .overdue-banner { background: #ffebee; border: 1px solid #ef9a9a; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #c62828; }
+  .overdue-banner .icon { font-size: 16px; }
+  .overdue-banner strong { font-weight: 600; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 출하관리</div>
+      <h1>수주대비 출하현황</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn">📊 엑셀 다운로드</button>
+      <button class="btn btn-primary">🖨 출력</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 납기초과 경고 배너 -->
+  <div class="overdue-banner">
+    <span class="icon">🚨</span>
+    <span><strong>납기초과 수주 2건</strong> — 즉시 출하지시 확정이 필요합니다. &nbsp;<a href="#" style="color:#c62828;font-weight:600;">납기초과 건 보기 &rarr;</a></span>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-row">
+    <div class="summary-card s1 active">
+      <div class="label">전체 수주</div>
+      <div class="value">18건</div>
+      <div class="sub">이번 달 기준</div>
+    </div>
+    <div class="summary-card s2">
+      <div class="label">출하완료</div>
+      <div class="value" style="color:#2e7d32;">7건</div>
+      <div class="sub">출하율 100%</div>
+    </div>
+    <div class="summary-card s3">
+      <div class="label">출하진행중</div>
+      <div class="value" style="color:#1565c0;">6건</div>
+      <div class="sub">부분 출하</div>
+    </div>
+    <div class="summary-card s4">
+      <div class="label">미출하</div>
+      <div class="value" style="color:#e65100;">3건</div>
+      <div class="sub">출하지시 미생성</div>
+    </div>
+    <div class="summary-card s5">
+      <div class="label">납기초과</div>
+      <div class="value" style="color:#c62828;">2건</div>
+      <div class="sub">납기일 경과</div>
+    </div>
+  </div>
+
+  <!-- 필터 바 -->
+  <div class="filter-bar">
+    <span class="filter-label">납기일</span>
+    <input type="date" value="2026-03-01">
+    <span class="filter-label">~</span>
+    <input type="date" value="2026-03-31">
+    <div class="sep"></div>
+    <span class="filter-label">거래처</span>
+    <select>
+      <option>전체</option>
+      <option>BB유통</option>
+      <option>AA제과</option>
+      <option>CC마트</option>
+      <option>DD유통</option>
+    </select>
+    <span class="filter-label">납품장소</span>
+    <select>
+      <option>전체</option>
+      <option>본사 창고 (기본)</option>
+      <option>수원 물류센터</option>
+    </select>
+    <span class="filter-label">출하상태</span>
+    <select>
+      <option>전체</option>
+      <option>출하완료</option>
+      <option>출하진행중</option>
+      <option>미출하</option>
+      <option>납기초과</option>
+    </select>
+    <div class="sep"></div>
+    <input type="text" placeholder="품목명 검색">
+    <div class="spacer"></div>
+    <button class="btn btn-primary">조회</button>
+    <button class="btn">초기화</button>
+  </div>
+
+  <!-- 수주대비 출하 테이블 -->
+  <div class="table-section">
+    <div class="table-header">
+      <div>
+        <h3>수주대비 출하 목록</h3>
+        <span class="result-count">총 18건 (2026-03-01 ~ 2026-03-31)</span>
+      </div>
+      <div class="table-actions">
+        <button class="btn">📊 엑셀 다운로드</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수주번호</th>
+          <th>거래처</th>
+          <th>납품장소</th>
+          <th>품목명</th>
+          <th>납기일</th>
+          <th class="amount">수주수량</th>
+          <th class="amount">출하완료</th>
+          <th class="amount">미출하</th>
+          <th style="min-width:160px;">출하율</th>
+          <th>출하상태</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- BB유통 그룹 -->
+        <tr class="selected" onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260301-001</td>
+          <td>BB유통</td>
+          <td style="font-size:11px;color:#888;">📍 본사 창고</td>
+          <td>벌크업 가이너 2kg</td>
+          <td>2026-03-15 <span class="dday ok">D+15</span></td>
+          <td class="amount">3,000 box</td>
+          <td class="amount" style="color:#2e7d32;font-weight:600;">3,000 box</td>
+          <td class="amount" style="color:#aaa;">0</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill full" style="width:100%;"></div></div>
+              <span class="rate-pct full">100%</span>
+            </div>
+          </td>
+          <td><span class="status-badge completed">출하완료</span></td>
+        </tr>
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260308-003</td>
+          <td>BB유통</td>
+          <td style="font-size:11px;color:#888;">📍 본사 창고</td>
+          <td>카제인 프로틴 200g</td>
+          <td>2026-03-31 <span class="dday d3">D+1</span></td>
+          <td class="amount">1,500 box</td>
+          <td class="amount" style="color:#1565c0;font-weight:600;">900 box</td>
+          <td class="amount" style="color:#e65100;">600 box</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill high" style="width:60%;"></div></div>
+              <span class="rate-pct high">60%</span>
+            </div>
+          </td>
+          <td><span class="status-badge partial">출하진행중</span></td>
+        </tr>
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260315-007</td>
+          <td>BB유통</td>
+          <td style="font-size:11px;color:#888;">📍 수원 물류센터</td>
+          <td>가이너 1L</td>
+          <td style="color:#c62828;">2026-03-28 <span class="dday over">D+2 초과</span></td>
+          <td class="amount">2,000 box</td>
+          <td class="amount" style="color:#e53935;font-weight:600;">400 box</td>
+          <td class="amount" style="color:#c62828;font-weight:600;">1,600 box</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill low" style="width:20%;"></div></div>
+              <span class="rate-pct low">20%</span>
+            </div>
+          </td>
+          <td><span class="status-badge overdue">납기초과</span></td>
+        </tr>
+        <!-- BB유통 소계 -->
+        <tr class="subtotal-row">
+          <td colspan="5" style="padding-left:20px;">BB유통 소계 (3건)</td>
+          <td class="amount">6,500 box</td>
+          <td class="amount">4,300 box</td>
+          <td class="amount">2,200 box</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill high" style="width:66%;"></div></div>
+              <span class="rate-pct high">66%</span>
+            </div>
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- AA제과 그룹 -->
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260305-002</td>
+          <td>AA제과</td>
+          <td style="font-size:11px;color:#888;">📍 수원 물류센터</td>
+          <td>프로틴 음료 250ml</td>
+          <td>2026-03-20 <span class="dday ok">D+20</span></td>
+          <td class="amount">5,000 ea</td>
+          <td class="amount" style="color:#2e7d32;font-weight:600;">5,000 ea</td>
+          <td class="amount" style="color:#aaa;">0</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill full" style="width:100%;"></div></div>
+              <span class="rate-pct full">100%</span>
+            </div>
+          </td>
+          <td><span class="status-badge completed">출하완료</span></td>
+        </tr>
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260318-009</td>
+          <td>AA제과</td>
+          <td style="font-size:11px;color:#888;">📍 수원 물류센터</td>
+          <td>베리 프로틴 셰이크 500ml</td>
+          <td>2026-04-05 <span class="dday ok">D-6</span></td>
+          <td class="amount">2,000 ea</td>
+          <td class="amount" style="color:#1565c0;font-weight:600;">1,600 ea</td>
+          <td class="amount" style="color:#e65100;">400 ea</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill high" style="width:80%;"></div></div>
+              <span class="rate-pct high">80%</span>
+            </div>
+          </td>
+          <td><span class="status-badge partial">출하진행중</span></td>
+        </tr>
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260325-012</td>
+          <td>AA제과</td>
+          <td style="font-size:11px;color:#888;">📍 본사 창고</td>
+          <td>프로틴 스프레드 400g</td>
+          <td>2026-04-10 <span class="dday ok">D-11</span></td>
+          <td class="amount">800 ea</td>
+          <td class="amount" style="color:#aaa;">0</td>
+          <td class="amount" style="color:#e65100;font-weight:600;">800 ea</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill low" style="width:0%;"></div></div>
+              <span class="rate-pct low">0%</span>
+            </div>
+          </td>
+          <td><span class="status-badge pending">미출하</span></td>
+        </tr>
+        <!-- AA제과 소계 -->
+        <tr class="subtotal-row">
+          <td colspan="5" style="padding-left:20px;">AA제과 소계 (3건)</td>
+          <td class="amount">7,800 ea</td>
+          <td class="amount">6,600 ea</td>
+          <td class="amount">1,200 ea</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill high" style="width:85%;"></div></div>
+              <span class="rate-pct high">85%</span>
+            </div>
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- CC마트 그룹 -->
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260310-005</td>
+          <td>CC마트</td>
+          <td style="font-size:11px;color:#888;">📍 본사 창고</td>
+          <td>벌크업 가이너 2kg <span class="status-badge direct" style="font-size:10px;padding:1px 5px;">직출하</span></td>
+          <td>2026-03-25 <span class="dday ok">D+5</span></td>
+          <td class="amount">1,200 box</td>
+          <td class="amount" style="color:#2e7d32;font-weight:600;">1,200 box</td>
+          <td class="amount" style="color:#aaa;">0</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill full" style="width:100%;"></div></div>
+              <span class="rate-pct full">100%</span>
+            </div>
+          </td>
+          <td><span class="status-badge completed">출하완료</span></td>
+        </tr>
+        <tr onclick="showModal('detail-modal')">
+          <td style="font-family:monospace;font-size:12px;color:#1976d2;">SO-20260322-011</td>
+          <td>CC마트</td>
+          <td style="font-size:11px;color:#888;">📍 본사 창고</td>
+          <td>카제인 프로틴 500g</td>
+          <td style="color:#c62828;">2026-03-29 <span class="dday over">D+1 초과</span></td>
+          <td class="amount">600 box</td>
+          <td class="amount" style="color:#1565c0;font-weight:600;">300 box</td>
+          <td class="amount" style="color:#c62828;font-weight:600;">300 box</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill mid" style="width:50%;"></div></div>
+              <span class="rate-pct mid">50%</span>
+            </div>
+          </td>
+          <td><span class="status-badge overdue">납기초과</span></td>
+        </tr>
+        <!-- CC마트 소계 -->
+        <tr class="subtotal-row">
+          <td colspan="5" style="padding-left:20px;">CC마트 소계 (2건)</td>
+          <td class="amount">1,800 box</td>
+          <td class="amount">1,500 box</td>
+          <td class="amount">300 box</td>
+          <td class="rate-cell">
+            <div class="rate-bar-wrap">
+              <div class="rate-bar-bg"><div class="rate-bar-fill high" style="width:83%;"></div></div>
+              <span class="rate-pct high">83%</span>
+            </div>
+          </td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- 출하이력 상세 모달 -->
+<div class="modal-overlay hidden" id="detail-modal">
+  <div class="modal lg">
+    <div class="modal-header">
+      <h3>수주 출하이력 — SO-20260301-001</h3>
+      <button class="modal-close" onclick="hideModal('detail-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 수주 기본정보 -->
+      <div class="info-section">
+        <h4>수주 기본정보</h4>
+        <div class="info-grid">
+          <span class="label">수주번호</span><span class="value" style="font-family:monospace;color:#1976d2;">SO-20260301-001</span>
+          <span class="label">거래처</span><span class="value">BB유통</span>
+          <span class="label">납품장소</span><span class="value">📍 본사 창고 — 경기도 성남시 분당구 판교로 123</span>
+          <span class="label">품목</span><span class="value">벌크업 가이너 2kg</span>
+          <span class="label">수주구분</span><span class="value">일반 수주</span>
+          <span class="label">수주수량</span><span class="value">3,000 box</span>
+          <span class="label">납기일</span><span class="value">2026-03-15 <span class="dday ok">출하완료</span></span>
+          <span class="label">수주금액</span><span class="value">₩ 45,000,000</span>
+        </div>
+      </div>
+
+      <!-- 출하 이행 요약 -->
+      <div class="info-section">
+        <h4>출하 이행 요약</h4>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+          <div style="background:#f5f5f5;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:#888;margin-bottom:4px;">수주수량</div>
+            <div style="font-size:22px;font-weight:700;">3,000</div>
+            <div style="font-size:10px;color:#aaa;">box</div>
+          </div>
+          <div style="background:#e8f5e9;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:#888;margin-bottom:4px;">출하완료</div>
+            <div style="font-size:22px;font-weight:700;color:#2e7d32;">3,000</div>
+            <div style="font-size:10px;color:#aaa;">box</div>
+          </div>
+          <div style="background:#f5f5f5;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:#888;margin-bottom:4px;">미출하</div>
+            <div style="font-size:22px;font-weight:700;color:#aaa;">0</div>
+            <div style="font-size:10px;color:#aaa;">box</div>
+          </div>
+          <div style="background:#e8f5e9;border-radius:8px;padding:14px;text-align:center;">
+            <div style="font-size:11px;color:#888;margin-bottom:4px;">출하율</div>
+            <div style="font-size:22px;font-weight:700;color:#2e7d32;">100%</div>
+            <div style="font-size:10px;color:#aaa;">이행완료</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 출하지시 이력 -->
+      <div class="info-section">
+        <h4>출하지시 이력 (2건)</h4>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>출하지시번호</th>
+              <th>출하지시일</th>
+              <th>확정일</th>
+              <th class="amount">출하수량</th>
+              <th>상태</th>
+              <th>비고</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:monospace;color:#1976d2;font-size:11px;">SH-20260305-001</td>
+              <td>2026-03-05</td>
+              <td>2026-03-07</td>
+              <td class="amount">2,000 box</td>
+              <td><span class="status-badge completed">출하완료</span></td>
+              <td style="font-size:11px;color:#888;">1차 분할 출하</td>
+            </tr>
+            <tr>
+              <td style="font-family:monospace;color:#1976d2;font-size:11px;">SH-20260312-004</td>
+              <td>2026-03-12</td>
+              <td>2026-03-14</td>
+              <td class="amount">1,000 box</td>
+              <td><span class="status-badge completed">출하완료</span></td>
+              <td style="font-size:11px;color:#888;">2차 분할 출하</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('detail-modal')">닫기</button>
+      <button class="btn btn-primary">출하지시 바로가기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function hideModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay').forEach(function(m) {
+      m.classList.add('hidden');
+    });
+  }
+});
+</script>
+</body>
+</html>

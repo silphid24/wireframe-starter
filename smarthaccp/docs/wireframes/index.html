@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartHACCP 화면 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; }
+  .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #888; margin-bottom: 24px; font-size: 14px; }
+
+  /* 서비스 전환 탭 */
+  .service-nav { display: flex; gap: 0; margin-bottom: 28px; border-bottom: 2px solid #e0e0e0; }
+  .service-nav a { padding: 10px 24px; font-size: 14px; font-weight: 600; color: #888; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; }
+  .service-nav a:hover { color: #333; }
+  .service-nav a.active { color: #1976d2; border-bottom-color: #1976d2; }
+
+  .menu-group { margin-bottom: 32px; }
+  .menu-group-title { font-size: 13px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e0e0e0; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; text-decoration: none; color: inherit; transition: all .15s; display: block; }
+  .card:hover { border-color: #333; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .card .title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .card .title a { color: inherit; text-decoration: none; }
+  .card .title a:hover { text-decoration: underline; }
+  .card .desc { font-size: 12px; color: #666; line-height: 1.5; }
+  .card .tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 3px; margin-top: 8px; }
+  .card .version-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f0f0; font-size: 11px; }
+  .card .version-links a { color: #1976d2; text-decoration: none; margin-right: 8px; }
+  .card .version-links a:hover { text-decoration: underline; }
+  .card .version-links a.current { font-weight: 700; color: #333; }
+  .card .version-links a.archive { color: #999; }
+  .tag.new { background: #e3f2fd; color: #1976d2; }
+  .tag.enhance { background: #fff3e0; color: #e65100; }
+  .tag.crud { background: #f5f5f5; color: #666; }
+  .tag.confirmed { background: #e8f5e9; color: #2e7d32; font-weight: 600; }
+  .tag.wip { background: #fff8e1; color: #f9a825; }
+  .tag.planned { background: #f3e5f5; color: #7b1fa2; }
+  .tag.archive { background: #f5f5f5; color: #999; }
+
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; display: flex; justify-content: space-between; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .stat .s-value { font-size: 24px; font-weight: 700; }
+  .stat .s-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* 버전 필터 */
+  .version-filter { display: flex; gap: 6px; margin-bottom: 24px; align-items: center; }
+  .version-filter-label { font-size: 12px; color: #888; margin-right: 4px; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .15s; }
+  .filter-btn:hover { border-color: #999; }
+  .filter-btn.active { background: #333; color: #fff; border-color: #333; }
+  .filter-btn .filter-count { font-size: 10px; opacity: .7; margin-left: 2px; }
+
+  /* 카드 숨김 */
+  .card.hidden { display: none; }
+
+  /* 변경 로그 */
+  .changelog { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 32px; }
+  .changelog-header { padding: 14px 20px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  .changelog-header h3 { font-size: 14px; font-weight: 600; }
+  .changelog-header .toggle-btn { font-size: 11px; color: #1976d2; cursor: pointer; background: none; border: none; }
+  .changelog-body { max-height: 300px; overflow-y: auto; }
+  .changelog-body.collapsed { max-height: 0; overflow: hidden; }
+  .log-item { display: grid; grid-template-columns: 90px 140px 1fr; gap: 12px; padding: 10px 20px; border-bottom: 1px solid #f5f5f5; font-size: 12px; align-items: center; }
+  .log-item:last-child { border-bottom: none; }
+  .log-date { color: #888; font-variant-numeric: tabular-nums; }
+  .log-screen { font-weight: 600; color: #333; }
+  .log-screen .log-ver { font-weight: 400; color: #1976d2; font-size: 10px; margin-left: 4px; }
+  .log-desc { color: #555; }
+  .log-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; margin-right: 4px; }
+  .log-tag.add { background: #e3f2fd; color: #1565c0; }
+  .log-tag.update { background: #fff3e0; color: #e65100; }
+  .log-tag.new { background: #e8f5e9; color: #2e7d32; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- 서비스 전환 탭 -->
+  <nav class="service-nav">
+    <a href="../../../mdm/docs/wireframes/index.html">MDM</a>
+    <a href="../../../mes/docs/wireframes/index.html">MES</a>
+    <a href="#" class="active">SmartHACCP</a>
+  </nav>
+
+  <h1>SmartHACCP 화면 와이어프레임</h1>
+  <p class="sub">프론트엔드 개발 참고용 - 각 화면을 클릭하여 레이아웃을 확인하세요</p>
+
+  <div class="stats">
+    <div class="stat"><div class="s-value">83</div><div class="s-label">전체 화면</div></div>
+    <div class="stat"><div class="s-value" style="color:#2e7d32;">0</div><div class="s-label">기획확정</div></div>
+    <div class="stat"><div class="s-value" style="color:#f9a825;">83</div><div class="s-label">기획중</div></div>
+    <div class="stat"><div class="s-value" style="color:#666;">0</div><div class="s-label">아카이브</div></div>
+  </div>
+
+  <!-- 버전 필터 -->
+  <div class="version-filter">
+    <span class="version-filter-label">버전 필터:</span>
+    <button class="filter-btn active" onclick="filterVersion('all')">전체 <span class="filter-count">83</span></button>
+    <button class="filter-btn" onclick="filterVersion('current')">현재 버전 <span class="filter-count">83</span></button>
+    <button class="filter-btn" onclick="filterVersion('archive')">아카이브 <span class="filter-count">0</span></button>
+  </div>
+
+  <!-- 변경 로그 -->
+  <div class="changelog">
+    <div class="changelog-header">
+      <h3>변경 로그</h3>
+      <button class="toggle-btn" onclick="toggleChangelog()">접기/펼치기</button>
+    </div>
+    <div class="changelog-body" id="changelogBody">
+      <div class="log-item">
+        <span class="log-date">2026-03-10</span>
+        <span class="log-screen">전체 <span class="log-ver">v1</span></span>
+        <span class="log-desc"><span class="log-tag new">신규</span>버전 관리 시스템 적용 (필터, 변경 로그, 아카이브)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 대시보드 -->
+  <div class="menu-group">
+    <div class="menu-group-title">대시보드</div>
+    <div class="cards">
+      <a class="card" href="dashboard.html" data-version="current">
+        <div class="title">SmartHACCP 대시보드 v1</div>
+        <div class="desc">HACCP 준수 점수, CCP/교육/서류/점검 종합 현황. 실시간 모니터링.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. 결재관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">결재관리</div>
+    <div class="cards">
+      <a class="card" href="approval-inbox.html" data-version="current">
+        <div class="title">결재함 v1</div>
+        <div class="desc">결재대기/승인완료/반려 건을 한 곳에서 확인. CCP/선행점검/검교정 3개 도메인 공통.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 3. 자동기록등록 -->
+  <div class="menu-group">
+    <div class="menu-group-title">자동기록등록</div>
+    <div class="cards">
+      <a class="card" href="auto-record.html" data-version="current">
+        <div class="title">자동기록설정 v1</div>
+        <div class="desc">CCP 모니터링 자동기록 설정. MDM 한계기준 연동, 기록방법, 알람 수신자 관리.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 4. 선행요건관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">선행요건관리</div>
+    <div class="cards">
+      <a class="card" href="form-template.html" data-version="current">
+        <div class="title">문서양식관리 v1</div>
+        <div class="desc">선행점검/검교정 양식 관리. PDF 업로드 시 썸네일 자동 생성, cell_mappings 정의.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="inspection-record.html" data-version="current">
+        <div class="title">선행점검일지 v1</div>
+        <div class="desc">양식 기반 선행점검 기록. 동적 입력 폼, 상태 전이(DRAFT→SAVED), 결재 연동.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="calibration-record.html" data-version="current">
+        <div class="title">검교정일지 v1</div>
+        <div class="desc">설비 검교정 기록. 양식 기반 동적 입력, 설비 연결, 공인기관 여부 관리.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5. CCP관리 (공통) -->
+  <div class="menu-group">
+    <div class="menu-group-title">CCP관리 (공통)</div>
+    <div class="cards">
+      <a class="card" href="ccp-process.html" data-version="current">
+        <div class="title">CCP 점검일지 v1</div>
+        <div class="desc">CCP 공정별 점검 기록 작성/조회. 실시간 차트, 이력 테이블.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-record-detail.html" data-version="current">
+        <div class="title">CCP 점검일지 상세 v1</div>
+        <div class="desc">점검 기록 상세 풀페이지 모달. 기본정보, 결재란, 작업 목록, 이탈 데이터.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5-1. CCP-P -->
+  <div class="menu-group">
+    <div class="menu-group-title">CCP-P</div>
+    <div class="cards">
+      <a class="card" href="ccp-detail-metal-detection.html" data-version="current">
+        <div class="title">금속검출공정 v1</div>
+        <div class="desc">금속검출 점검표. 시편 테스트 + 건별 탐지. 차트 없음, 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-xray-detection.html" data-version="current">
+        <div class="title">X-ray검출공정 v1</div>
+        <div class="desc">X-ray검출 점검표. 시편 테스트 + 건별 탐지. 차트 없음, 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-iron-removal.html" data-version="current">
+        <div class="title">철가루제거공정 v1</div>
+        <div class="desc">철가루제거 모니터링 점검표. 자력(Gauss) ≥3000 상시 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-bottle-wash.html" data-version="current">
+        <div class="title">포장재(세병)세척공정 v1</div>
+        <div class="desc">포장재세척 모니터링 점검표. 공기압·수압/세척시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-semi-auto-wash.html" data-version="current">
+        <div class="title">반자동세척(세병)공정 v1</div>
+        <div class="desc">반자동세척 모니터링 점검표. 공기압·수압/세척시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-filtration.html" data-version="current">
+        <div class="title">여과공정 v1</div>
+        <div class="desc">여과 모니터링 점검표. 여과압력/탁도 이중 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-ebi.html" data-version="current">
+        <div class="title">EBI v1</div>
+        <div class="desc">EBI(빈병 검사기) 점검표. 빈병 이물/파손 건별 탐지.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-fbi.html" data-version="current">
+        <div class="title">FBI v1</div>
+        <div class="desc">FBI(충전병 검사기) 점검표. 충전병 액위/캡 불량 건별 탐지.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5-2. CCP-B(비가열) -->
+  <div class="menu-group">
+    <div class="menu-group-title">CCP-B(비가열)</div>
+    <div class="cards">
+      <a class="card" href="ccp-detail-fermentation.html" data-version="current">
+        <div class="title">발효공정 v1</div>
+        <div class="desc">발효 모니터링 점검표. 온도/시간/알콜농도 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-hot-air-dry.html" data-version="current">
+        <div class="title">열풍건조 v1</div>
+        <div class="desc">열풍건조 모니터링 점검표. 열풍온도/처리시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-freeze-dry.html" data-version="current">
+        <div class="title">동결건조공정 v1</div>
+        <div class="desc">동결건조 모니터링 점검표. 온도/시간/압력 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-water-activity.html" data-version="current">
+        <div class="title">수분활성도관리 v1</div>
+        <div class="desc">수분활성도 모니터링 점검표. Aw ≤0.85 상시 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-washing.html" data-version="current">
+        <div class="title">세척공정 v1</div>
+        <div class="desc">세척 모니터링 점검표. 원료량/수량/시간 복합 한계기준. 차트 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-disinfection.html" data-version="current">
+        <div class="title">소독공정 v1</div>
+        <div class="desc">소독 모니터링 점검표. 소독농도/소독시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-uv-sterilization.html" data-version="current">
+        <div class="title">자외선살균공정 v1</div>
+        <div class="desc">자외선살균 모니터링 점검표. UV강도/조사시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-ph.html" data-version="current">
+        <div class="title">pH측정 v1</div>
+        <div class="desc">pH 모니터링 점검표. pH 4.0~6.5 상시 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-carbon-gas.html" data-version="current">
+        <div class="title">탄소가스주입 v1</div>
+        <div class="desc">탄소가스주입 모니터링 점검표. 압력 2.0~4.0bar 상시 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-hpp.html" data-version="current">
+        <div class="title">초고압살균공정 v1</div>
+        <div class="desc">초고압살균 모니터링 점검표. 압력/압력유지시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-puffing.html" data-version="current">
+        <div class="title">팽화 v1</div>
+        <div class="desc">팽화 모니터링 점검표. 온도/시간/압력 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-drying.html" data-version="current">
+        <div class="title">건조 v1</div>
+        <div class="desc">건조 모니터링 점검표. 온도/시간/감압 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-uv-water-disinfection.html" data-version="current">
+        <div class="title">용수소독(자외선) v1</div>
+        <div class="desc">용수 자외선소독 점검표. UV강도/조사시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 5-3. CCP-B(온도) -->
+  <div class="menu-group">
+    <div class="menu-group-title">CCP-B(온도)</div>
+    <div class="cards">
+      <a class="card" href="ccp-detail-rapid-freeze.html" data-version="current">
+        <div class="title">급속동결공정 v1</div>
+        <div class="desc">급속동결 모니터링 점검표. 동결온도/동결시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-smoking.html" data-version="current">
+        <div class="title">훈연공정 v1</div>
+        <div class="desc">훈연 모니터링 점검표. 훈연온도/훈연시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-cold-storage.html" data-version="current">
+        <div class="title">냉장보관 v1</div>
+        <div class="desc">냉장보관 모니터링 점검표. 냉장온도/냉장시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-heating.html" data-version="current">
+        <div class="title">가열공정 v1</div>
+        <div class="desc">가열 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-packaging-sterilization.html" data-version="current">
+        <div class="title">포장재멸균공정 v1</div>
+        <div class="desc">포장재 멸균 모니터링 점검표. 온도/농도/압력 3중 모니터링. 작업 목록 없음.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-cream.html" data-version="current">
+        <div class="title">크림관리 v1</div>
+        <div class="desc">크림보관 모니터링 점검표. 크림보관온도/보관시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-baking.html" data-version="current">
+        <div class="title">굽기 v1</div>
+        <div class="desc">굽기 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-steaming.html" data-version="current">
+        <div class="title">증숙(찜) v1</div>
+        <div class="desc">증숙(찜) 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-boiling.html" data-version="current">
+        <div class="title">열탕(삶기) v1</div>
+        <div class="desc">열탕(삶기) 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-deep-fry.html" data-version="current">
+        <div class="title">유탕 v1</div>
+        <div class="desc">유탕 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-stir-fry.html" data-version="current">
+        <div class="title">볶음 v1</div>
+        <div class="desc">볶음 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-extrusion.html" data-version="current">
+        <div class="title">압출 v1</div>
+        <div class="desc">압출 모니터링 점검표. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-thawing.html" data-version="current">
+        <div class="title">해동 v1</div>
+        <div class="desc">해동 모니터링 점검표. 저온 해동 온도/시간/품온 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-htst.html" data-version="current">
+        <div class="title">HTST(UHT) v1</div>
+        <div class="desc">HTST/UHT 살균 점검표. 초고온단시간 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-mixed-heat.html" data-version="current">
+        <div class="title">혼합가열 v1</div>
+        <div class="desc">혼합가열 모니터링 점검표. 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="ccp-detail-retort.html" data-version="current">
+        <div class="title">레토르트 v1</div>
+        <div class="desc">레토르트 살균 점검표. 고온고압 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 6. 법적서류관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">법적서류관리</div>
+    <div class="cards">
+      <a class="card" href="certificate.html" data-version="current">
+        <div class="title">수료증관리 v1</div>
+        <div class="desc">직원별 수료증 CRUD. 법정교육 여부 추적, 파일 관리 (S3 Presigned URL).</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="health-card.html" data-version="current">
+        <div class="title">보건증관리 v1</div>
+        <div class="desc">직원별 보건증 CRUD. 만료일 추적, 상태 시각화, PDF 파일 관리 (S3 Presigned URL).</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 7. 교육관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">교육관리</div>
+    <div class="cards">
+      <a class="card" href="education.html" data-version="current">
+        <div class="title">교육등록 v1</div>
+        <div class="desc">교육 CRUD, 첨부파일/이수자 Nested 관리. Split 레이아웃.</div>
+        <span class="tag crud">CRUD</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="education-statistics.html" data-version="current">
+        <div class="title">교육이수현황 v1</div>
+        <div class="desc">교육별 이수율 통계. 이수완료/전체 인원, 프로그레스 바 시각화.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8. POP 공통 -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP (공통)</div>
+    <div class="cards">
+      <a class="card" href="pop-entry.html" data-version="current">
+        <div class="title">POP 진입 v1</div>
+        <div class="desc">CCP 카테고리 선택 + 최근방문/즐겨찾기. POP 모니터링 랜딩 화면.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8-1. POP CCP-P (건별 검출) -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP CCP-P (건별 검출)</div>
+    <div class="cards">
+      <a class="card" href="pop-metal-detection.html" data-version="current">
+        <div class="title">POP 금속검출 v1</div>
+        <div class="desc">건별 검출 CCP 모니터링. 시편테스트 램프, 품목명 기반 이탈 데이터.</div>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-xray-detection.html" data-version="current">
+        <div class="title">POP X-ray검출 v1</div>
+        <div class="desc">건별 검출 CCP 모니터링. X-ray 이물 검출.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-ebi.html" data-version="current">
+        <div class="title">POP EBI검출 v1</div>
+        <div class="desc">빈병 검사기 건별 검출 모니터링. 이물/파손 검출.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-fbi.html" data-version="current">
+        <div class="title">POP FBI검출 v1</div>
+        <div class="desc">충전병 검사기 건별 검출 모니터링. 액위/캡 불량 검출.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8-2. POP CCP-P (연속 모니터링) -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP CCP-P (연속 모니터링)</div>
+    <div class="cards">
+      <a class="card" href="pop-iron-removal.html" data-version="current">
+        <div class="title">POP 철가루제거 v1</div>
+        <div class="desc">연속 모니터링. 자력(Gauss) 상시 감시.</div>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-filtration.html" data-version="current">
+        <div class="title">POP 여과 v1</div>
+        <div class="desc">연속 모니터링. 여과압력/탁도 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-bottle-wash.html" data-version="current">
+        <div class="title">POP 포장재세척 v1</div>
+        <div class="desc">연속 모니터링. 공기압/수압 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-semi-auto-wash.html" data-version="current">
+        <div class="title">POP 반자동세척 v1</div>
+        <div class="desc">연속 모니터링. 공기압/수압 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8-3. POP CCP-B 비가열 (작업 기반) -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP CCP-B 비가열 (작업 기반)</div>
+    <div class="cards">
+      <a class="card" href="pop-fermentation.html" data-version="current">
+        <div class="title">POP 발효 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/알콜농도 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-hot-air-dry.html" data-version="current">
+        <div class="title">POP 열풍건조 v1</div>
+        <div class="desc">작업 기반 모니터링. 열풍온도/처리시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-freeze-dry.html" data-version="current">
+        <div class="title">POP 동결건조 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/압력 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-washing.html" data-version="current">
+        <div class="title">POP 세척 v1</div>
+        <div class="desc">작업 기반 모니터링. 원료량/수량/시간 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-disinfection.html" data-version="current">
+        <div class="title">POP 소독 v1</div>
+        <div class="desc">작업 기반 모니터링. 소독농도/소독시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-uv-sterilization.html" data-version="current">
+        <div class="title">POP 자외선살균 v1</div>
+        <div class="desc">작업 기반 모니터링. UV강도/조사시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-hpp.html" data-version="current">
+        <div class="title">POP 초고압살균 v1</div>
+        <div class="desc">작업 기반 모니터링. 압력/가압시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-drying.html" data-version="current">
+        <div class="title">POP 건조 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/감압 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-puffing.html" data-version="current">
+        <div class="title">POP 팽화 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/압력 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8-4. POP CCP-B 비가열 (연속 모니터링) -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP CCP-B 비가열 (연속 모니터링)</div>
+    <div class="cards">
+      <a class="card" href="pop-water-activity.html" data-version="current">
+        <div class="title">POP 수분활성도 v1</div>
+        <div class="desc">연속 모니터링. Aw 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-ph.html" data-version="current">
+        <div class="title">POP pH측정 v1</div>
+        <div class="desc">연속 모니터링. pH 범위 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-carbon-gas.html" data-version="current">
+        <div class="title">POP 탄소가스주입 v1</div>
+        <div class="desc">연속 모니터링. 압력 범위 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-uv-water-disinfection.html" data-version="current">
+        <div class="title">POP 용수소독 v1</div>
+        <div class="desc">연속 모니터링. UV강도/조사시간 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 8-5. POP CCP-B 온도 (작업 기반) -->
+  <div class="menu-group">
+    <div class="menu-group-title">POP CCP-B 온도 (작업 기반)</div>
+    <div class="cards">
+      <a class="card" href="pop-heating.html" data-version="current">
+        <div class="title">POP 가열 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-boiling.html" data-version="current">
+        <div class="title">POP 열탕 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-steaming.html" data-version="current">
+        <div class="title">POP 증숙 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-htst.html" data-version="current">
+        <div class="title">POP HTST v1</div>
+        <div class="desc">작업 기반 모니터링. 초고온단시간 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-mixed-heat.html" data-version="current">
+        <div class="title">POP 혼합가열 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-deep-fry.html" data-version="current">
+        <div class="title">POP 유탕 v1</div>
+        <div class="desc">작업 기반 모니터링. 유온/시간/가열후품온 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-stir-fry.html" data-version="current">
+        <div class="title">POP 볶음 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-rapid-freeze.html" data-version="current">
+        <div class="title">POP 급속동결 v1</div>
+        <div class="desc">작업 기반 모니터링. 동결온도/동결시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-smoking.html" data-version="current">
+        <div class="title">POP 훈연 v1</div>
+        <div class="desc">작업 기반 모니터링. 훈연온도/훈연시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-cold-storage.html" data-version="current">
+        <div class="title">POP 냉장보관 v1</div>
+        <div class="desc">연속 모니터링. 냉장온도 상시 감시.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-packaging-sterilization.html" data-version="current">
+        <div class="title">POP 포장재멸균 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/농도/압력 3중 모니터링.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-cream.html" data-version="current">
+        <div class="title">POP 크림 v1</div>
+        <div class="desc">작업 기반 모니터링. 크림보관온도/보관시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-baking.html" data-version="current">
+        <div class="title">POP 굽기 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-extrusion.html" data-version="current">
+        <div class="title">POP 압출 v1</div>
+        <div class="desc">작업 기반 모니터링. 온도/시간/가열후품온 복합 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-thawing.html" data-version="current">
+        <div class="title">POP 해동 v1</div>
+        <div class="desc">작업 기반 모니터링. 저온 해동 온도/시간/품온 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+      <a class="card" href="pop-retort.html" data-version="current">
+        <div class="title">POP 레토르트 v1</div>
+        <div class="desc">작업 기반 모니터링. 고온고압 온도/시간 한계기준.</div>
+        <span class="tag new">신규 화면</span>
+        <span class="tag wip">기획중</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>AIXERA SmartHACCP &middot; 와이어프레임 v1.0</span>
+    <span>API 매핑은 각 와이어프레임 dev-note 참조</span>
+  </div>
+</div>
+
+<script>
+function filterVersion(version) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.closest('.filter-btn').classList.add('active');
+
+  document.querySelectorAll('.card').forEach(card => {
+    var v = card.getAttribute('data-version');
+    if (version === 'all') {
+      card.classList.remove('hidden');
+      card.style.opacity = v === 'archive' ? '0.5' : '1';
+    } else if (version === 'current') {
+      if (v === 'archive') {
+        card.classList.add('hidden');
+      } else {
+        card.classList.remove('hidden');
+        card.style.opacity = '1';
+      }
+    } else if (version === 'archive') {
+      if (v === 'archive') {
+        card.classList.remove('hidden');
+        card.style.opacity = '1';
+      } else {
+        card.classList.add('hidden');
+      }
+    }
+  });
+}
+
+function toggleChangelog() {
+  document.getElementById('changelogBody').classList.toggle('collapsed');
+}
+</script>
+</body>
+</html>

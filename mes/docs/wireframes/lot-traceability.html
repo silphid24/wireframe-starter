@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOT추적 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 240px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .view-content { display: none; }
+  .view-content.active { display: block; }
+
+  /* 추적 흐름도 */
+  .flow-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .flow-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .flow-chain { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding-bottom: 4px; }
+  .flow-node { background: #fff; border: 2px solid #e0e0e0; border-radius: 10px; padding: 16px; min-width: 200px; flex-shrink: 0; position: relative; }
+  .flow-node.active { border-color: #1976d2; background: #e3f2fd; }
+  .flow-node.highlight { border-color: #e65100; background: #fff3e0; }
+  .flow-node .node-label { font-size: 10px; font-weight: 700; color: #fff; padding: 2px 8px; border-radius: 3px; display: inline-block; margin-bottom: 8px; }
+  .flow-node .node-label.inbound { background: #4caf50; }
+  .flow-node .node-label.production-out { background: #ff9800; }
+  .flow-node .node-label.production { background: #2196f3; }
+  .flow-node .node-label.production-in { background: #9c27b0; }
+  .flow-node .node-label.outbound { background: #e53935; }
+  .flow-node .node-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .flow-node .node-detail { font-size: 11px; color: #666; line-height: 1.5; }
+  .flow-node .node-detail strong { color: #333; }
+  .flow-arrow { display: flex; align-items: center; justify-content: center; padding: 0 6px; font-size: 20px; color: #bbb; flex-shrink: 0; }
+
+  /* 상세 테이블 (아코디언) */
+  .accordion-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+  .accordion-header { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; border-bottom: 1px solid transparent; }
+  .accordion-header:hover { background: #fafafa; }
+  .accordion-header.open { border-bottom-color: #eee; }
+  .accordion-header h4 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .accordion-header .count { font-size: 11px; color: #fff; background: #1976d2; padding: 1px 8px; border-radius: 10px; font-weight: 500; }
+  .accordion-header .arrow { font-size: 12px; color: #999; transition: transform .2s; }
+  .accordion-header.open .arrow { transform: rotate(180deg); }
+  .accordion-body { display: none; }
+  .accordion-body.open { display: block; }
+
+  .empty-state { text-align: center; padding: 40px; color: #999; }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 13px; }
+  .empty-state .empty-hint { font-size: 12px; color: #bbb; margin-top: 4px; }
+
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .status-badge.shipping { background: #e3f2fd; color: #1565c0; }
+  .status-badge.delivered { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.pending { background: #f5f5f5; color: #666; }
+
+  .lot-link { color: #1976d2; text-decoration: none; cursor: pointer; }
+  .lot-link:hover { text-decoration: underline; }
+
+  .trace-direction { font-size: 11px; color: #888; font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 자재관리</div>
+      <h1>LOT추적</h1>
+    </div>
+  </div>
+
+  <!-- 개발 가이드 -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; LOT추적
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>LOT 기반 정추적/역추적/출하추적 화면.<br>
+          리콜 등 대비 전체 자재 추적 체인 시각화.<br>
+          단일 화면에 3개 탭으로 구성.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/material/lot-traceability</code><br>
+          탭: 정추적 / 역추적 / 출하추적<br>
+          검색: LOT번호 (정추적/역추적), 출하코드 (출하추적)</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>LOT 목록</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/material/traceability/lots?search=</code></td>
+              <td>LOT select/검색용 (LOT번호/품목코드/품목명 통합검색, item_id/warehouse_id 필터)</td>
+            </tr>
+            <tr>
+              <td>정추적</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/material/traceability/lot/{lot_id}/forward</code></td>
+              <td>원자재 LOT &rarr; 생산 &rarr; 완제품 LOT &rarr; 출하</td>
+            </tr>
+            <tr>
+              <td>역추적</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/material/traceability/lot/{lot_id}/backward</code></td>
+              <td>완제품 LOT &rarr; 생산 &rarr; 원자재 LOT &rarr; 입고</td>
+            </tr>
+            <tr>
+              <td>출하추적</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/material/traceability/shipment/{shipment_id}</code></td>
+              <td>출하 &rarr; 완제품 LOT &rarr; 생산 &rarr; 원자재 LOT (리콜 핵심)</td>
+            </tr>
+            <tr>
+              <td>LOT 이력</td>
+              <td><span class="method get">GET</span></td>
+              <td><code>/api/material/traceability/lot/{lot_id}/history</code></td>
+              <td>LOT의 전체 입출고 이력 (흐름도 내 LOT 클릭 시)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>정추적: "이 원자재가 어디에 사용되었나?" &mdash; 원자재 LOT &rarr; 출하까지</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>역추적: "이 완제품은 무엇으로 만들었나?" &mdash; 완제품 LOT &rarr; 원자재까지</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>출하추적: "이 출하건의 전체 원자재는?" &mdash; 리콜 대응 핵심 기능</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>다단계 BOM 재귀 추적 지원 (child_work_orders 탐색)</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>LOT 검색: LOT 목록 API로 자동완성 or LOT번호 직접 입력</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>추적 흐름도: 노드 클릭 시 해당 LOT의 history API 호출</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세 테이블: 아코디언(접이식) 섹션으로 구분</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>정추적 LOT 클릭 &rarr; 해당 LOT의 정추적 재검색 (연쇄 추적)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('forward')">정추적 <span class="trace-direction">(원자재 &rarr; 출하)</span></div>
+    <div class="tab" onclick="switchTab('backward')">역추적 <span class="trace-direction">(완제품 &rarr; 원자재)</span></div>
+    <div class="tab" onclick="switchTab('shipment')">출하추적 <span class="trace-direction">(출하 &rarr; 원자재)</span></div>
+  </div>
+
+  <!-- ===== 탭1: 정추적 ===== -->
+  <div class="view-content active" id="tab-forward">
+    <div class="filter-bar">
+      <span class="filter-label">LOT번호</span>
+      <input type="text" placeholder="LOT번호 입력 또는 검색" value="LOT-20260201-001">
+      <button class="btn btn-primary">검색</button>
+      <div class="spacer"></div>
+      <span style="font-size:11px;color:#888;">원자재 LOT &rarr; 생산 &rarr; 완제품 LOT &rarr; 출하</span>
+    </div>
+
+    <!-- 추적 흐름도 -->
+    <div class="flow-section">
+      <h3>추적 흐름도</h3>
+      <div class="flow-chain">
+        <div class="flow-node active">
+          <span class="node-label inbound">입고(원자재)</span>
+          <div class="node-title">LOT-20260201-001</div>
+          <div class="node-detail">
+            <strong>사과 농축액</strong> (RAW-001)<br>
+            원재료 창고 &middot; 잔량 <strong>150</strong><br>
+            제조: 2026-02-01 &middot; 유효: 2026-08-01
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production-out">자재투입</span>
+          <div class="node-title">WO-000012</div>
+          <div class="node-detail">
+            <strong>프로틴 음료 1L</strong> 생산<br>
+            생산지시: PO-000005<br>
+            투입량: <strong>300</strong>
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production">생산</span>
+          <div class="node-title">WO-000012</div>
+          <div class="node-detail">
+            <strong>프로틴 음료 1L</strong> (PROD-001)<br>
+            생산지시: PO-000005<br>
+            생산계획: PP-0003
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production-in">완제품 LOT</span>
+          <div class="node-title"><a class="lot-link">LOT-20260205-001</a></div>
+          <div class="node-detail">
+            <strong>프로틴 음료 1L</strong> (PROD-001)<br>
+            제품 창고 &middot; 잔량 <strong>0</strong><br>
+            제조: 2026-02-05
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node highlight">
+          <span class="node-label outbound">출하</span>
+          <div class="node-title">SH-000008</div>
+          <div class="node-detail">
+            출하일: 2026-02-06<br>
+            수주: SO-000015<br>
+            거래처: <strong>(주)푸드마트</strong><br>
+            <span class="status-badge shipping">출하중</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 원자재 LOT -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>원자재 LOT <span class="count">1</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목코드</th><th>품목명</th><th>창고</th><th class="amount">투입수량</th><th class="amount">현재잔량</th><th>제조일자</th><th>유효기간</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>LOT-20260201-001</strong></td>
+              <td>RAW-001</td>
+              <td>사과 농축액</td>
+              <td>원재료 창고</td>
+              <td class="amount">300</td>
+              <td class="amount">150</td>
+              <td>2026-02-01</td>
+              <td>2026-08-01</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 생산정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>생산정보 <span class="count">1</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>작업지시코드</th><th>생산지시코드</th><th>생산계획코드</th><th>품목코드</th><th>품목명</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WO-000012</strong></td>
+              <td>PO-000005</td>
+              <td>PP-0003</td>
+              <td>PROD-001</td>
+              <td>프로틴 음료 1L</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 완제품 LOT -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>완제품 LOT <span class="count">1</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목코드</th><th>품목명</th><th>창고</th><th class="amount">수량</th><th>제조일자</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260205-001</strong></a></td>
+              <td>PROD-001</td>
+              <td>프로틴 음료 1L</td>
+              <td>제품 창고</td>
+              <td class="amount">200</td>
+              <td>2026-02-05</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 출하정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>출하정보 <span class="count">1</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>출하코드</th><th>출하일자</th><th>상태</th><th>수주코드</th><th>거래처</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SH-000008</strong></td>
+              <td>2026-02-06</td>
+              <td><span class="status-badge shipping">출하중</span></td>
+              <td>SO-000015</td>
+              <td>(주)푸드마트</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 역추적 ===== -->
+  <div class="view-content" id="tab-backward">
+    <div class="filter-bar">
+      <span class="filter-label">LOT번호</span>
+      <input type="text" placeholder="완제품 LOT번호 입력 또는 검색" value="LOT-20260205-001">
+      <button class="btn btn-primary">검색</button>
+      <div class="spacer"></div>
+      <span style="font-size:11px;color:#888;">완제품 LOT &rarr; 생산 &rarr; 원자재 LOT &rarr; 입고</span>
+    </div>
+
+    <!-- 추적 흐름도 -->
+    <div class="flow-section">
+      <h3>추적 흐름도</h3>
+      <div class="flow-chain">
+        <div class="flow-node active">
+          <span class="node-label production-in">완제품 LOT</span>
+          <div class="node-title">LOT-20260205-001</div>
+          <div class="node-detail">
+            <strong>프로틴 음료 1L</strong> (PROD-001)<br>
+            제품 창고 &middot; 잔량 <strong>0</strong><br>
+            제조: 2026-02-05
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production">생산</span>
+          <div class="node-title">WO-000012</div>
+          <div class="node-detail">
+            <strong>프로틴 음료 1L</strong> (PROD-001)<br>
+            생산지시: PO-000005<br>
+            생산계획: PP-0003
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production-out">원자재 투입</span>
+          <div class="node-title">3개 LOT</div>
+          <div class="node-detail">
+            투입 원자재 3건<br>
+            사과 농축액, 정제수, PET병
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node highlight">
+          <span class="node-label inbound">입고(구매)</span>
+          <div class="node-title">3건</div>
+          <div class="node-detail">
+            PO-000010 (사과 농축액)<br>
+            PO-000008 (정제수)<br>
+            PO-000012 (PET병)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 생산정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>생산정보 <span class="count">1</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>작업지시코드</th><th>생산지시코드</th><th>생산계획코드</th><th>품목코드</th><th>품목명</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WO-000012</strong></td>
+              <td>PO-000005</td>
+              <td>PP-0003</td>
+              <td>PROD-001</td>
+              <td>프로틴 음료 1L</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 원자재 LOT -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>원자재 LOT <span class="count">3</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목코드</th><th>품목명</th><th>창고</th><th class="amount">투입수량</th><th class="amount">현재잔량</th><th>제조일자</th><th>유효기간</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260201-001</strong></a></td>
+              <td>RAW-001</td>
+              <td>사과 농축액</td>
+              <td>원재료 창고</td>
+              <td class="amount">300</td>
+              <td class="amount">150</td>
+              <td>2026-02-01</td>
+              <td>2026-08-01</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260201-002</strong></a></td>
+              <td>RAW-002</td>
+              <td>정제수</td>
+              <td>원재료 창고</td>
+              <td class="amount">500</td>
+              <td class="amount">700</td>
+              <td>2026-02-01</td>
+              <td>2027-02-01</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260203-001</strong></a></td>
+              <td>PKG-001</td>
+              <td>PET병 1L</td>
+              <td>원재료 창고</td>
+              <td class="amount">200</td>
+              <td class="amount">4,800</td>
+              <td>2026-02-03</td>
+              <td>-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 상세 테이블: 입고정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>입고(구매) 정보 <span class="count">3</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목명</th><th>참조유형</th><th>참조번호</th><th>입고일시</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>LOT-20260201-001</strong></td>
+              <td>사과 농축액</td>
+              <td>구매발주</td>
+              <td>PO-000010</td>
+              <td>2026-02-01 09:30</td>
+            </tr>
+            <tr>
+              <td><strong>LOT-20260201-002</strong></td>
+              <td>정제수</td>
+              <td>구매발주</td>
+              <td>PO-000008</td>
+              <td>2026-02-01 10:15</td>
+            </tr>
+            <tr>
+              <td><strong>LOT-20260203-001</strong></td>
+              <td>PET병 1L</td>
+              <td>구매발주</td>
+              <td>PO-000012</td>
+              <td>2026-02-03 14:00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭3: 출하추적 ===== -->
+  <div class="view-content" id="tab-shipment">
+    <div class="filter-bar">
+      <span class="filter-label">출하코드</span>
+      <input type="text" placeholder="출하코드 입력 또는 검색" value="SH-000008">
+      <button class="btn btn-primary">검색</button>
+      <div class="spacer"></div>
+      <span style="font-size:11px;color:#e65100;font-weight:600;">리콜 대응: 출하 &rarr; 완제품 LOT &rarr; 모든 원자재 LOT</span>
+    </div>
+
+    <!-- 추적 흐름도 -->
+    <div class="flow-section">
+      <h3>추적 흐름도 <span style="font-size:11px;color:#e65100;font-weight:400;margin-left:8px;">리콜 추적 결과</span></h3>
+      <div class="flow-chain">
+        <div class="flow-node highlight">
+          <span class="node-label outbound">출하</span>
+          <div class="node-title">SH-000008</div>
+          <div class="node-detail">
+            출하일: 2026-02-06<br>
+            수주: SO-000015<br>
+            거래처: <strong>(주)푸드마트</strong><br>
+            <span class="status-badge shipping">출하중</span>
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production-in">출하 LOT</span>
+          <div class="node-title">2개 LOT</div>
+          <div class="node-detail">
+            <a class="lot-link">LOT-20260205-001</a> (프로틴 음료 1L) &middot; 100<br>
+            <a class="lot-link">LOT-20260205-002</a> (베리 프로틴 셰이크 500ml) &middot; 50
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">
+          <span class="node-label production">생산</span>
+          <div class="node-title">2건</div>
+          <div class="node-detail">
+            WO-000012 (프로틴 음료 1L)<br>
+            WO-000015 (베리 프로틴 셰이크 500ml)
+          </div>
+        </div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node active" style="border-color: #e65100;">
+          <span class="node-label production-out">원자재 LOT</span>
+          <div class="node-title" style="color:#e65100;">5개 LOT</div>
+          <div class="node-detail">
+            사과 농축액, 정제수, PET병,<br>
+            WPC 농축액, PET병 500ml<br>
+            <strong style="color:#e65100;">전체 원자재 추적 완료</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 출하 정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>출하정보</h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>출하코드</th><th>출하일자</th><th>상태</th><th>수주코드</th><th>거래처</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SH-000008</strong></td>
+              <td>2026-02-06</td>
+              <td><span class="status-badge shipping">출하중</span></td>
+              <td>SO-000015</td>
+              <td>(주)푸드마트</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 출하 LOT -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>출하된 완제품 LOT <span class="count">2</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목코드</th><th>품목명</th><th>창고</th><th class="amount">출하수량</th><th>제조일자</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260205-001</strong></a></td>
+              <td>PROD-001</td>
+              <td>프로틴 음료 1L</td>
+              <td>제품 창고</td>
+              <td class="amount">100</td>
+              <td>2026-02-05</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260205-002</strong></a></td>
+              <td>PROD-002</td>
+              <td>베리 프로틴 셰이크 500ml</td>
+              <td>제품 창고</td>
+              <td class="amount">50</td>
+              <td>2026-02-05</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 생산정보 -->
+    <div class="accordion-section">
+      <div class="accordion-header open" onclick="toggleAccordion(this)">
+        <h4>생산정보 <span class="count">2</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>작업지시코드</th><th>생산지시코드</th><th>생산계획코드</th><th>품목코드</th><th>품목명</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WO-000012</strong></td>
+              <td>PO-000005</td>
+              <td>PP-0003</td>
+              <td>PROD-001</td>
+              <td>프로틴 음료 1L</td>
+            </tr>
+            <tr>
+              <td><strong>WO-000015</strong></td>
+              <td>PO-000007</td>
+              <td>PP-0003</td>
+              <td>PROD-002</td>
+              <td>베리 프로틴 셰이크 500ml</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 원자재 LOT (리콜 핵심) -->
+    <div class="accordion-section" style="border-color: #ffcc80;">
+      <div class="accordion-header open" onclick="toggleAccordion(this)" style="background:#fff8e1;">
+        <h4 style="color:#e65100;">투입된 전체 원자재 LOT (리콜 추적) <span class="count" style="background:#e65100;">5</span></h4>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="accordion-body open">
+        <table>
+          <thead>
+            <tr><th>LOT번호</th><th>품목코드</th><th>품목명</th><th>창고</th><th class="amount">투입수량</th><th class="amount">현재잔량</th><th>제조일자</th><th>유효기간</th><th>입고참조</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260201-001</strong></a></td>
+              <td>RAW-001</td>
+              <td>사과 농축액</td>
+              <td>원재료 창고</td>
+              <td class="amount">300</td>
+              <td class="amount">150</td>
+              <td>2026-02-01</td>
+              <td>2026-08-01</td>
+              <td>PO-000010</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260201-002</strong></a></td>
+              <td>RAW-002</td>
+              <td>정제수</td>
+              <td>원재료 창고</td>
+              <td class="amount">500</td>
+              <td class="amount">700</td>
+              <td>2026-02-01</td>
+              <td>2027-02-01</td>
+              <td>PO-000008</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260203-001</strong></a></td>
+              <td>PKG-001</td>
+              <td>PET병 1L</td>
+              <td>원재료 창고</td>
+              <td class="amount">200</td>
+              <td class="amount">4,800</td>
+              <td>2026-02-03</td>
+              <td>-</td>
+              <td>PO-000012</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260202-001</strong></a></td>
+              <td>RAW-003</td>
+              <td>WPC 농축액</td>
+              <td>원재료 창고</td>
+              <td class="amount">150</td>
+              <td class="amount">50</td>
+              <td>2026-02-02</td>
+              <td>2026-08-02</td>
+              <td>PO-000011</td>
+            </tr>
+            <tr>
+              <td><a class="lot-link"><strong>LOT-20260203-002</strong></a></td>
+              <td>PKG-002</td>
+              <td>PET병 500ml</td>
+              <td>원재료 창고</td>
+              <td class="amount">50</td>
+              <td class="amount">2,950</td>
+              <td>2026-02-03</td>
+              <td>-</td>
+              <td>PO-000012</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="background:#fff3e0;border-top:1px solid #ffcc80;padding:12px 16px;font-size:12px;color:#e65100;">
+          동일 원자재 LOT가 사용된 다른 출하건을 확인하려면 LOT번호를 클릭하여 <strong>정추적</strong>을 실행하세요.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const tabs = ['forward','backward','shipment'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.view-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function toggleAccordion(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+</script>
+</body>
+</html>

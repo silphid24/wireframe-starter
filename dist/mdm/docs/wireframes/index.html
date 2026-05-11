@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDM 화면 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; }
+  .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #888; margin-bottom: 24px; font-size: 14px; }
+
+  /* 서비스 전환 탭 */
+  .service-nav { display: flex; gap: 0; margin-bottom: 28px; border-bottom: 2px solid #e0e0e0; }
+  .service-nav a { padding: 10px 24px; font-size: 14px; font-weight: 600; color: #888; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; }
+  .service-nav a:hover { color: #333; }
+  .service-nav a.active { color: #1976d2; border-bottom-color: #1976d2; }
+  .service-nav a.disabled { color: #ccc; cursor: not-allowed; pointer-events: none; text-decoration: line-through; }
+  .service-nav a.disabled::after { content: " (비활성)"; font-size: 11px; font-weight: 400; color: #bbb; }
+
+  .menu-group { margin-bottom: 32px; }
+  .menu-group-title { font-size: 13px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #e0e0e0; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; text-decoration: none; color: inherit; transition: all .15s; display: block; }
+  .card:hover { border-color: #333; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .card .title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .card .title a { color: inherit; text-decoration: none; }
+  .card .title a:hover { text-decoration: underline; }
+  .card .desc { font-size: 12px; color: #666; line-height: 1.5; }
+  .card .tag { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 3px; margin-top: 8px; }
+  .card .version-links { margin-top: 10px; padding-top: 8px; border-top: 1px solid #f0f0f0; font-size: 11px; }
+  .card .version-links a { color: #1976d2; text-decoration: none; margin-right: 8px; }
+  .card .version-links a:hover { text-decoration: underline; }
+  .card .version-links a.current { font-weight: 700; color: #333; }
+  .card .version-links a.archive { color: #999; }
+  .tag.new { background: #e3f2fd; color: #1976d2; }
+  .tag.enhance { background: #fff3e0; color: #e65100; }
+  .tag.crud { background: #f5f5f5; color: #666; }
+  .tag.confirmed { background: #e8f5e9; color: #2e7d32; font-weight: 600; }
+  .tag.wip { background: #fff8e1; color: #f9a825; }
+  .tag.tree { background: #ede7f6; color: #5e35b1; }
+  .tag.archive { background: #f5f5f5; color: #999; }
+
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e0e0e0; font-size: 12px; color: #999; display: flex; justify-content: space-between; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; text-align: center; }
+  .stat .s-value { font-size: 24px; font-weight: 700; }
+  .stat .s-label { font-size: 11px; color: #888; margin-top: 2px; }
+
+  /* 버전 필터 */
+  .version-filter { display: flex; gap: 6px; margin-bottom: 24px; align-items: center; }
+  .version-filter-label { font-size: 12px; color: #888; margin-right: 4px; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; transition: all .15s; }
+  .filter-btn:hover { border-color: #999; }
+  .filter-btn.active { background: #333; color: #fff; border-color: #333; }
+  .filter-btn .filter-count { font-size: 10px; opacity: .7; margin-left: 2px; }
+
+  /* 카드 숨김 */
+  .card.hidden { display: none; }
+
+  /* 변경 로그 */
+  .changelog { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 32px; }
+  .changelog-header { padding: 14px 20px; border-bottom: 1px solid #eee; background: #fafafa; display: flex; align-items: center; justify-content: space-between; }
+  .changelog-header h3 { font-size: 14px; font-weight: 600; }
+  .changelog-header .toggle-btn { font-size: 11px; color: #1976d2; cursor: pointer; background: none; border: none; }
+  .changelog-body { max-height: 300px; overflow-y: auto; }
+  .changelog-body.collapsed { max-height: 0; overflow: hidden; }
+  .log-item { display: grid; grid-template-columns: 90px 140px 1fr; gap: 12px; padding: 10px 20px; border-bottom: 1px solid #f5f5f5; font-size: 12px; align-items: center; }
+  .log-item:last-child { border-bottom: none; }
+  .log-item.superseded { opacity: 0.35; }
+  .log-date { color: #888; font-variant-numeric: tabular-nums; }
+  .log-screen { font-weight: 600; color: #333; }
+  .log-screen .log-ver { font-weight: 400; color: #1976d2; font-size: 10px; margin-left: 4px; }
+  .log-desc { color: #555; }
+  .log-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; margin-right: 4px; }
+  .log-tag.add { background: #e3f2fd; color: #1565c0; }
+  .log-tag.update { background: #fff3e0; color: #e65100; }
+  .log-tag.new { background: #e8f5e9; color: #2e7d32; }
+</style>
+</head>
+<body><div class="container">
+  <!-- 서비스 전환 탭 -->
+  <nav class="service-nav">
+    <a href="#" class="active">MDM</a>
+    <a href="../../../mes/docs/wireframes/index.html">MES</a>
+    <a href="#" class="disabled" aria-disabled="true" title="사용하지 않는 서비스입니다">SmartHACCP</a>
+  </nav>
+
+  <h1>MDM 화면 와이어프레임</h1>
+  <p class="sub">프론트엔드 개발 참고용 - 각 화면을 클릭하여 레이아웃을 확인하세요</p>
+  <!-- 버전 필터 -->
+  <!-- 변경 로그 -->
+  <!-- 1. 대시보드 -->
+  <div class="menu-group">
+    <div class="menu-group-title">대시보드</div>
+    <div class="cards">
+      <a class="card" href="dashboard.html">
+        <div class="title">기준정보 대시보드 v1</div>
+        <div class="desc">기준정보 통계, 데이터 품질, 설비 상태, 변경 이력 종합 현황.</div>
+
+
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. 시스템설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">시스템설정</div>
+    <div class="cards">
+      <a class="card" href="system-settings.html">
+        <div class="title">시스템 설정 v1</div>
+        <div class="desc">MES/SmartHACCP 운영 설정, 결재 권한 설정. 3탭 구성, 조직 단위 적용.</div>
+
+
+      </a>
+      <a class="card" href="authority.html">
+        <div class="title">권한관리 v1</div>
+        <div class="desc">사용자 초대/역할 할당, 부서 트리, 직급, 역할/권한 설정. IAM 연동.</div>
+
+
+      </a>
+      <a class="card" href="custom-field.html">
+        <div class="title">커스텀 필드 관리 v1</div>
+        <div class="desc">모델별 커스텀 필드 추가/바인딩. 표준코드/기준정보 연결, 단위 변경 제어, EAV 패턴.</div>
+
+
+      </a>
+    </div>
+  </div>
+
+  <!-- 3. 기준정보설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">기준정보설정</div>
+    <div class="cards">
+      <a class="card" href="common-code.html">
+        <div class="title">공통코드 관리 v1</div>
+        <div class="desc">수입검사 항목/코드, 설비 비가동 유형(대/중분류 2단계 계층), 불량유형 코드 통합 관리. 생산일보 특이사항 콤보박스 및 품목 수입검사 항목과 연동.</div>
+
+
+      </a>
+      <a class="card" href="business-partner.html">
+        <div class="title">거래처관리 v2</div>
+        <div class="desc">매입/매출/겸용 거래처. 거래처별 품목단가 관리 (Nested). 납품장소 탭 추가 — 거래처별 복수 납품장소 등록·기본장소 지정.</div>
+
+
+
+      </a>
+      <div class="card">
+        <div class="title"><a href="item.html">품목관리 v2</a></div>
+        <div class="desc">대분류별 상세패널 분기(완제품/반제품/원자재/소모품), 단위변환, BOM 정전개/역전개, 마진분석, 거래처별 단가. LOT관리. <strong>제조 리드타임</strong>(수주 출하일 검증용) 추가.</div>
+
+
+
+
+        <div class="version-links">
+          <a href="item.html" class="current">v2 (현재)</a>
+          <a href="item-v1.html" class="archive">v1</a>
+        </div>
+      </div>
+<div class="card">
+        <div class="title"><a href="bom.html">BOM관리 v2</a></div>
+        <div class="desc">정전개/역전개/LOSS율/소요량시뮬레이션/공정연계/버전유효기간/원가계산. MPTT 트리.</div>
+
+
+
+        <div class="version-links">
+          <a href="bom.html" class="current">v2 (현재)</a>
+          <a href="bom-v1.html" class="archive">v1</a>
+        </div>
+      </div>
+<a class="card" href="process.html">
+        <div class="title">공정관리 v1</div>
+        <div class="desc">공정조건(온도/시간), CCP/HACCP연계, 연결설비/라우팅 집계. 카테고리 Enum 11종.</div>
+
+
+
+      </a>
+      <a class="card" href="routing.html">
+        <div class="title">라우팅관리 v1</div>
+        <div class="desc">공정 플로우 시각화(설비/시간/온도), 총리드타임 자동합산, 품목배정, 라우팅복사.</div>
+
+
+
+      </a>
+      <a class="card" href="warehouse.html">
+        <div class="title">창고관리 v1</div>
+        <div class="desc">보관조건(온도/습도), 재고요약, 유통기한 임박 LOT, 입출고이력. Split 레이아웃.</div>
+
+
+      </a>
+      <a class="card" href="location.html">
+        <div class="title">로케이션 관리 v2</div>
+        <div class="desc">창고별 랙(Rack) 등록/관리. 랙코드·랙명·층·칸 입력. Location 조회에서 층×칸 시각 그리드. 셀 라벨 인쇄(QR + 창고/랙/층/칸).</div>
+
+
+
+      </a>
+      <a class="card" href="equipment.html">
+        <div class="title">설비관리 v1</div>
+        <div class="desc">설비 CRUD. Split 레이아웃(목록 + 상세 패널). 고장 내역·부품 교체 내역 이력 탭. 설비 등록(코드 자동채번), 고장 등록, 부품 교체 등록 모달.</div>
+
+
+
+      </a>
+    </div>
+  </div>
+
+  <!-- 4. 승인관리 -->
+  <div class="menu-group">
+    <div class="menu-group-title">승인관리</div>
+    <div class="cards">
+      <a class="card" href="approval-line.html">
+        <div class="title">결재선관리 v1</div>
+        <div class="desc">결재선 CRUD. 문서유형별(생산계획/CCP/선행점검/검교정) 결재선 + 유형별 기본 결재선. MES/SmartHACCP 공유.</div>
+
+
+      </a>
+    </div>
+  </div>
+
+  <!-- 5. 라벨바코드설정 -->
+  <div class="menu-group">
+    <div class="menu-group-title">라벨바코드설정</div>
+    <div class="cards">
+      <a class="card" href="printer.html">
+        <div class="title">프린터관리 v1</div>
+        <div class="desc">Zebra 프린터 CRUD. IP 직접전송 또는 큐 기반 인쇄. 코드 자동생성 PRT-0001.</div>
+
+
+      </a>
+      <a class="card" href="label.html">
+        <div class="title">라벨관리 v1</div>
+        <div class="desc">라벨 양식 CRUD. form_json으로 디자인 정의, 플레이스홀더 치환. 코드 LB-0001.</div>
+
+
+      </a>
+      <a class="card" href="label-print.html">
+        <div class="title">라벨인쇄 v1</div>
+        <div class="desc">프린터+라벨 선택, 품목 데이터 입력 후 ZPL 생성 &rarr; 인쇄. 큐 조회.</div>
+
+
+      </a>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>AIXERA MDM &middot; 와이어프레임 v2.0</span>
+    <span>API 매핑은 각 와이어프레임 내 API 매핑 섹션 참조</span>
+  </div>
+</div>
+
+<script>
+</script>
+</body>
+</html>

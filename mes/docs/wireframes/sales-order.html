@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수주관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* 요약 카드 */
+  .summary-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; margin-bottom: 20px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; transition: all .15s; }
+  .summary-card:hover { border-color: #999; }
+  .summary-card.active { border-color: #333; box-shadow: 0 0 0 1px #333; }
+  .summary-card .label { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .summary-card .value { font-size: 22px; font-weight: 700; }
+  .summary-card.s1 { border-top: 3px solid #333; }
+  .summary-card.s2 { border-top: 3px solid #ff9800; }
+  .summary-card.s3 { border-top: 3px solid #2196f3; }
+  .summary-card.s4 { border-top: 3px solid #9c27b0; }
+  .summary-card.s5 { border-top: 3px solid #4caf50; }
+  .summary-card.s6 { border-top: 3px solid #607d8b; }
+
+  /* 필터 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+  .filter-bar .sep { width: 1px; height: 20px; background: #e0e0e0; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+
+  /* 레이아웃 */
+  .split-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; }
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  /* 테이블 */
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* 상태 뱃지 */
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.received { background: #fff3e0; color: #e65100; }
+  .status-badge.pending-approval { background: #fff8e1; color: #f57f17; border: 1px solid #ffe082; }
+  .status-badge.confirmed { background: #e3f2fd; color: #1565c0; }
+  .status-badge.in-production { background: #f3e5f5; color: #7b1fa2; }
+  .status-badge.ready { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.shipped { background: #e0e0e0; color: #555; }
+
+  /* 수주구분 뱃지 */
+  .cls-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .cls-badge.normal { background: #f5f5f5; color: #666; }
+  .cls-badge.urgent { background: #ffebee; color: #c62828; }
+  .cls-badge.sample { background: #e8f5e9; color: #2e7d32; }
+  .cls-badge.return { background: #fce4ec; color: #ad1457; }
+
+  /* 납기 경고 */
+  .due-warn { font-size: 10px; font-weight: 600; margin-left: 4px; }
+  .due-warn.danger { color: #e53935; }
+  .due-warn.warning { color: #ff9800; }
+
+  /* 상세 패널 */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; }
+
+  .info-grid { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  .item-table { width: 100%; border: 1px solid #eee; border-radius: 6px; overflow: hidden; }
+  .item-table th { padding: 8px 10px; font-size: 11px; }
+  .item-table td { padding: 8px 10px; font-size: 12px; border-bottom: 1px solid #f5f5f5; }
+
+  /* 타임라인 */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before { content: ''; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; background: #e0e0e0; }
+  .timeline-item { position: relative; padding-bottom: 12px; font-size: 12px; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before { content: ''; position: absolute; left: -19px; top: 4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #bbb; background: #fff; }
+  .timeline-item.active::before { border-color: #4caf50; background: #4caf50; }
+  .timeline-item.current::before { border-color: #2196f3; background: #2196f3; }
+  .timeline-item .tl-title { font-weight: 600; color: #333; }
+  .timeline-item .tl-date { color: #999; font-size: 11px; }
+
+  /* 연관 문서 */
+  .related-doc { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 6px; font-size: 12px; cursor: pointer; transition: background .1s; }
+  .related-doc:hover { background: #f8f9ff; }
+  .related-doc:last-child { margin-bottom: 0; }
+  .related-doc .rd-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .related-doc .rd-icon.production { background: #f3e5f5; color: #7b1fa2; }
+  .related-doc .rd-icon.shipment { background: #e3f2fd; color: #1565c0; }
+  .related-doc .rd-info { flex: 1; }
+  .related-doc .rd-info .rd-label { font-size: 10px; color: #999; }
+  .related-doc .rd-info .rd-code { font-weight: 600; color: #333; }
+  .related-doc .rd-arrow { color: #ccc; font-size: 14px; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+
+  /* 체크박스 & 액션바 */
+  .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #333; }
+
+  /* 모달 */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.lg { width: 860px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+
+  /* 등록 폼 (토글) */
+  .register-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 20px; display: none; }
+  .register-section.active { display: block; }
+
+  /* 제조 리드타임 경고 모달 */
+  .modal.lead-time-warn { width: 480px; }
+  .lead-time-warn-header { background: #fff3e0; border-bottom: 1px solid #ffe0b2; }
+  .lead-time-warn-header h3 { color: #e65100; }
+  .lead-time-warn-body { padding: 24px; }
+  .lead-time-warn-icon { font-size: 32px; text-align: center; margin-bottom: 12px; }
+  .lead-time-warn-msg { font-size: 14px; color: #333; line-height: 1.7; margin-bottom: 16px; }
+  .lead-time-warn-detail { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 12px 14px; font-size: 12px; color: #555; }
+  .lead-time-warn-detail .lw-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .lead-time-warn-detail .lw-row:last-child { margin-bottom: 0; }
+  .lead-time-warn-detail .lw-label { color: #888; }
+  .lead-time-warn-detail .lw-val { font-weight: 600; color: #e65100; }
+  .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .form-row.col4 { grid-template-columns: repeat(4, 1fr); }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #333; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .items-form-table { width: 100%; border: 1px solid #eee; border-radius: 6px; overflow: hidden; margin-top: 16px; }
+  .items-form-table th { padding: 8px 10px; font-size: 11px; background: #fafafa; text-align: left; }
+  .items-form-table td { padding: 6px 8px; }
+  .items-form-table input { width: 100%; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+  .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; }
+
+  /* ===== 엑셀 업로드 ===== */
+  .upload-zone { border: 2px dashed #ccc; border-radius: 8px; padding: 36px 24px; text-align: center; color: #999; cursor: pointer; transition: all .15s; }
+  .upload-zone:hover { border-color: #4caf50; background: #f1f8e9; color: #2e7d32; }
+  .upload-zone .upload-icon { font-size: 40px; margin-bottom: 8px; }
+  .upload-zone .upload-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .upload-zone .upload-hint { font-size: 11px; color: #bbb; }
+  .upload-notice { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px; color: #555; line-height: 1.7; }
+  .upload-file-selected { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f1f8e9; border: 1px solid #c8e6c9; border-radius: 6px; margin-top: 12px; font-size: 12px; }
+  .upload-preview { margin-top: 16px; }
+  .upload-preview table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .upload-preview th { background: #fafafa; padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: #666; border-bottom: 1px solid #eee; }
+  .upload-preview td { padding: 8px 10px; border-bottom: 1px solid #f5f5f5; }
+  .upload-result-ok { color: #2e7d32; font-weight: 700; }
+  .upload-result-err { color: #e53935; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 영업관리</div>
+      <h1>수주관리</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="showModal('excelUploadModal')" style="color:#2e7d32;border-color:#a5d6a7;">&#128229; 엑셀 업로드</button>
+      <button class="btn btn-primary" onclick="toggleRegister()">+ 수주 등록</button>
+    </div>
+  </div>
+
+  <!-- 개발 가이드 -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 수주관리
+    </div>
+    <div class="dev-note-body">
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>수주 등록/조회/수정/삭제/확정/직출하를 처리하는 화면.<br>
+          items 배열 포함 등록, 상태별 필터링, 거래처별 조회 지원.<br>
+          등록 폼은 상단 토글 방식으로 열림.</p>
+      </div>
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p><code>/sales/orders</code><br>
+          수주구분: <code>NORMAL</code> / <code>SAMPLE</code> / <code>URGENT</code> / <code>RETURN</code><br>
+          수주유형: <code>DIRECT</code> / <code>OUTSOURCING</code> / <code>PURCHASE</code> / <code>STOCK</code><br>
+          상태: RECEIVED &rarr; <strong>PENDING_APPROVAL(결재중)</strong> &rarr; CONFIRMED &rarr; IN_PRODUCTION &rarr; READY &rarr; <strong>PARTIALLY_SHIPPED</strong> &rarr; SHIPPED<br>
+          <strong style="color:#ff9800;">[결재 연동]</strong> 수주 등록 시 자동 결재 상신 (RECEIVED → PENDING_APPROVAL). 자재팀 → 생산팀 2단계 순차 결재. 최종 승인 완료 후 "수주 확정" 버튼 활성화 → CONFIRMED 전환. 결재 완료 전 수주 확정 불가.<br>
+          <strong style="color:#e65100;">[분할 출하 규칙]</strong> 일부 품목·수량만 출하된 경우 <code>PARTIALLY_SHIPPED</code>로 유지. 전체 품목·수량이 완전 출하되어야 <code>SHIPPED</code> 전환. 즉, 출하 잔량이 남아있으면 여전히 "출하 전(미완결)" 상태로 간주.</p>
+      </div>
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>수주 목록</td><td><span class="method get">GET</span></td><td><code>/api/sales/orders/</code></td><td>status, business_partner, order_classification, order_date, expected_delivery_date 필터</td></tr>
+            <tr><td>수주 상세</td><td><span class="method get">GET</span></td><td><code>/api/sales/orders/{id}</code></td><td>items 배열 포함</td></tr>
+            <tr><td>수주 등록</td><td><span class="method post">POST</span></td><td><code>/api/sales/orders/</code></td><td>items 배열 + remark 포함 등록</td></tr>
+            <tr><td>수주 수정</td><td><span class="method put">PUT</span></td><td><code>/api/sales/orders/{id}</code></td><td>RECEIVED 상태에서만 수정 가능</td></tr>
+            <tr><td>수주 삭제</td><td><span class="method delete">DELETE</span></td><td><code>/api/sales/orders/{id}</code></td><td>Soft Delete, RECEIVED 상태에서만</td></tr>
+            <tr><td>결재 상신</td><td><span class="method post">POST</span></td><td><code>/api/approval/approvals/submit</code></td><td>수주 등록 시 자동 상신. <code>{ reference_type: "SALES_ORDER", reference_id }</code></td></tr>
+            <tr><td>수주 확정</td><td><span class="method post">POST</span></td><td><code>/api/sales/orders/{id}/confirm</code></td><td>결재 완료(PENDING_APPROVAL) 후 CONFIRMED 전환. 재고 확인 결과 반환</td></tr>
+            <tr><td>직출하 요청</td><td><span class="method post">POST</span></td><td><code>/api/sales/orders/{id}/direct-shipment</code></td><td>재고 충분 시 출하지시 자동 생성</td></tr>
+            <tr><td>상태 이력</td><td><span class="method get">GET</span></td><td><code>/api/sales/orders/{id}/status-logs/</code></td><td>StatusLog 기반 타임라인 데이터</td></tr>
+            <tr><td>거래처 조회</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/business-partners/?partner_type=CUSTOMER</code></td><td>MDM API - 매출처 + 겸용</td></tr>
+            <tr style="background:#f0f7ff;"><td colspan="4" style="font-weight:600;color:#1565c0;font-size:11px;padding:6px 8px;">▼ 엑셀 업로드 (더미 — 새로 설계 필요)</td></tr>
+            <tr><td>엑셀 업로드</td><td><span class="method post">POST</span></td><td><code>/api/sales/orders/upload-excel/</code></td><td>multipart/form-data (file: .xlsx) · 응답: 성공건수/오류건수/오류목록</td></tr>
+            <tr><td>양식 다운로드</td><td><span class="method get">GET</span></td><td><code>/api/sales/orders/excel-template/</code></td><td>업로드용 양식 파일 다운로드 · 양식은 리빙라이프 확정 후 제공</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span>SalesOrder 상태는 SalesOrderItem 상태를 집계하여 <strong>자동 결정</strong></span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span>수주 확정 시 재고 확인 &rarr; 직출하 가능 여부 응답</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>직출하: CONFIRMED 상태 + 재고 충분 시 출하지시 자동 생성</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>수정/삭제는 RECEIVED(접수) 상태에서만 가능 (결재 상신 후 PENDING_APPROVAL 전환 시 수정 불가)</span></div>
+        <div class="rule"><span class="dot" style="background:#ff9800;"></span> <span><strong>[결재 연동]</strong> 수주 등록 시 결재 자동 상신 → PENDING_APPROVAL 전환. 자재팀 → 생산팀 2단계 순차 결재. 결재 완료 전 "수주 확정" 버튼 비활성(disabled). 반려 시 수주 재등록 필요.</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span>납기 임박 표시: D-3 이내 빨강, D-7 이내 주황</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong style="color:#e53935;">[NEW] 제조 리드타임 경고</strong> &mdash; 수주 등록 시 <code>출고예상일 &lt; 오늘 + 품목.mfg_lead_time</code>이면 "출하일이 제조 리드타임보다 빠릅니다" 경고 모달 표시. 확인 시 등록 진행, 취소 시 폼 유지. 복수 품목 시 리드타임이 가장 긴 품목 기준으로 검증</span></div>
+        <div class="rule"><span class="dot" style="background:#6a1b9a;"></span> <span><strong style="color:#6a1b9a;">[NEW] 입금기한</strong> &mdash; 수주 등록 시 <code>payment_due_days</code>(출고완료 후 N일) 필수 입력. 매출마감관리에서 <code>last_shipment_completed_date + payment_due_days = 입금 마감일</code>로 계산하여 기한 초과 판단. 기본값 30일, 범위 0~180일.</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong style="color:#e65100;">[NEW] 분할 출하 상태 규칙</strong> &mdash; 하나의 수주가 여러 번 출하될 수 있음(1수주 : N출하). 일부만 출하되면 <code>PARTIALLY_SHIPPED</code> 상태로 유지되며 <strong>아직 "출하 전"(미완결)로 간주</strong>. 모든 품목의 수량이 100% 출하되어야 <code>SHIPPED</code>로 전환. 배지: "부분 출하 2/3" 형태로 표시. 매출마감·입금기한 계산도 <strong>마지막 출하가 완료된 시점</strong>부터 시작.</span></div>
+      </div>
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>필터: status, business_partner, order_classification, order_type, 수주일/출고예상일 범위</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>items 배열 동적 추가/삭제 UI (수주 품목 인라인 편집)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상태 카드(요약) 클릭 &rarr; 해당 상태 필터 적용</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세패널 액션 버튼: 현재 상태에 따라 조건부 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세패널 연관문서: 생산지시/출하지시 링크 (해당 시에만 표시)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>진행 이력(타임라인): StatusLog API 기반 &mdash; 실제 거쳐간 단계만 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong style="color:#e53935;">[NEW]</strong> 등록 버튼 클릭 시 수주 품목의 <code>mfg_lead_time</code>을 확인 → <code>출고예상일 &lt; today + max(mfg_lead_time)</code>이면 경고 모달 표시 → 확인 시 등록 API 호출, 취소 시 모달 닫고 폼 유지. 품목 선택 시 MDM Items API에서 <code>mfg_lead_time</code> 함께 로드</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>[담당자]</strong> 등록 폼 담당자 select의 기본값은 로그인 세션의 사용자 (<code>user.id</code> / <code>user.name</code>). 담당자 목록은 <code>GET /api/users/?role=sales</code>로 조회하여 select 옵션 바인딩. 수주 등록 시 <code>assigned_user_id</code> 필드로 전송. 상세패널 info-grid에서도 <code>assigned_user.name</code> 표시.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 등록 폼 (토글) ===== -->
+  <div class="register-section" id="registerForm">
+    <h3 style="font-size:16px;font-weight:600;margin-bottom:20px;">수주 등록</h3>
+    <div class="form-row col4">
+      <div class="form-group">
+        <label>거래처 <span class="req">*</span></label>
+        <select>
+          <option>-- 거래처 선택 --</option>
+          <option>OO식품 (매출처)</option>
+          <option selected>XX유통 (매출처)</option>
+          <option>CC상사 (매입/매출 겸용)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>납품장소</label>
+        <select>
+          <option>-- 거래처 선택 후 자동 로드 --</option>
+          <option selected>본사 창고 (기본) — 경기 성남시 분당구</option>
+          <option>수원 물류센터 — 경기 수원시 영통구</option>
+        </select>
+        <span style="font-size:10px;color:#999;">거래처 선택 시 해당 거래처의 납품장소 목록이 표시됩니다</span>
+      </div>
+      <div class="form-group">
+        <label>수주구분 <span class="req">*</span></label>
+        <select><option selected>일반</option><option>긴급</option><option>샘플</option><option>반품</option></select>
+      </div>
+      <div class="form-group">
+        <label>수주유형</label>
+        <select><option selected>직접생산</option><option>외주</option><option>구매</option><option>재고판매</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>수주일자 <span class="req">*</span></label>
+        <input type="date" value="2026-02-09">
+      </div>
+      <div class="form-group">
+        <label>출고예상일자</label>
+        <input type="date" value="2026-02-16" id="deliveryDate" onchange="previewLeadTimeCheck()">
+        <span style="font-size:11px;color:#888;" id="leadTimeHint">&nbsp;</span>
+      </div>
+      <div class="form-group">
+        <label>담당자 <span class="req">*</span></label>
+        <select>
+          <option selected>김영업 (로그인 계정)</option>
+          <option>이영업</option>
+          <option>박영업</option>
+          <option>정영업</option>
+        </select>
+        <span style="font-size:11px;color:#888;">기본: 로그인 계정 자동 설정</span>
+      </div>
+    </div>
+    <div class="form-row" style="grid-template-columns: auto auto 1fr;">
+      <div class="form-group">
+        <label>부가세</label>
+        <select style="width:100px;"><option selected>포함</option><option>별도</option></select>
+      </div>
+      <div class="form-group">
+        <label>입금기한 <span class="req">*</span></label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:12px;color:#555;">출고완료 후</span>
+          <input type="number" value="30" min="0" max="180" style="width:80px;">
+          <span style="font-size:12px;color:#555;">일 이내 입금</span>
+        </div>
+        <span style="font-size:11px;color:#888;">매출마감관리에서 기한 초과 판단 기준으로 사용됨</span>
+      </div>
+      <div class="form-group">
+        <label>비고</label>
+        <input type="text" placeholder="수주 관련 메모 입력" value="월말 정산 건, 배송지 별도 안내 예정">
+      </div>
+    </div>
+
+    <h4 style="font-size:13px;font-weight:600;margin:16px 0 8px;display:flex;justify-content:space-between;">
+      <span>수주 품목</span>
+      <button class="btn" style="font-size:11px;padding:4px 10px;">+ 품목 추가</button>
+    </h4>
+    <table class="items-form-table">
+      <thead>
+        <tr>
+          <th style="width:36px;">#</th>
+          <th>품목 <span style="color:#e53935;">*</span></th>
+          <th style="width:70px;">수량 <span style="color:#e53935;">*</span></th>
+          <th style="width:90px;">단가</th>
+          <th style="width:100px;">공급가액</th>
+          <th style="width:70px;">부가세</th>
+          <th style="width:100px;">총금액</th>
+          <th style="width:120px;">비고</th>
+          <th style="width:36px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align:center;color:#888;">1</td>
+          <td><select style="width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;font-size:12px;"><option>완제품A (프로틴 음료 1L)</option></select></td>
+          <td><input type="number" value="100"></td>
+          <td><input type="number" value="8000"></td>
+          <td style="text-align:right;font-size:12px;color:#555;">800,000</td>
+          <td style="text-align:right;font-size:12px;color:#555;">80,000</td>
+          <td style="text-align:right;font-size:12px;font-weight:600;">880,000</td>
+          <td><input type="text" value="" placeholder="품목 비고"></td>
+          <td style="text-align:center;"><button style="background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;">&times;</button></td>
+        </tr>
+        <tr>
+          <td style="text-align:center;color:#888;">2</td>
+          <td><select style="width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;font-size:12px;"><option>완제품B (베리 프로틴 셰이크 500ml)</option></select></td>
+          <td><input type="number" value="200"></td>
+          <td><input type="number" value="5000"></td>
+          <td style="text-align:right;font-size:12px;color:#555;">1,000,000</td>
+          <td style="text-align:right;font-size:12px;color:#555;">100,000</td>
+          <td style="text-align:right;font-size:12px;font-weight:600;">1,100,000</td>
+          <td><input type="text" value="라벨 변경분"></td>
+          <td style="text-align:center;"><button style="background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;">&times;</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="text-align:right;padding:12px 0;font-size:13px;">
+      합계: 공급가액 <strong>1,800,000</strong> + 부가세 <strong>180,000</strong> = 총 <strong style="font-size:15px;color:#333;">1,980,000</strong>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="toggleRegister()">취소</button>
+      <button class="btn btn-primary" onclick="checkLeadTimeAndSubmit()">등록</button>
+    </div>
+  </div>
+
+  <!-- ===== 요약 카드 ===== -->
+  <div class="summary-row">
+    <div class="summary-card s1 active"><div class="label">전체</div><div class="value">42</div></div>
+    <div class="summary-card s2"><div class="label">접수</div><div class="value">5</div></div>
+    <div class="summary-card" style="border-top:3px solid #ff9800;"><div class="label">결재중</div><div class="value" style="color:#f57f17;">3</div></div>
+    <div class="summary-card s3"><div class="label">확정</div><div class="value">12</div></div>
+    <div class="summary-card s4"><div class="label">생산중</div><div class="value">10</div></div>
+    <div class="summary-card s5"><div class="label">출하준비</div><div class="value">5</div></div>
+    <div class="summary-card s6" style="border-top:3px solid #ff9800;"><div class="label">부분출하</div><div class="value" style="color:#e65100;">2</div></div>
+    <div class="summary-card s6"><div class="label">출하완료</div><div class="value">5</div></div>
+  </div>
+
+  <!-- ===== 필터 (확장) ===== -->
+  <div class="filter-bar">
+    <span class="filter-label">거래처</span>
+    <input type="text" placeholder="거래처명">
+    <span class="filter-label">수주구분</span>
+    <select><option>전체</option><option>일반</option><option>긴급</option><option>샘플</option><option>반품</option></select>
+    <span class="filter-label">수주유형</span>
+    <select><option>전체</option><option>직접생산</option><option>외주</option><option>구매</option><option>재고판매</option></select>
+    <div class="sep"></div>
+    <span class="filter-label">수주일</span>
+    <input type="date" value="2026-02-01"> <span>~</span> <input type="date" value="2026-02-28">
+    <span class="filter-label">출고예상일</span>
+    <input type="date" value=""> <span>~</span> <input type="date" value="">
+    <div class="spacer"></div>
+    <button class="btn">초기화</button>
+    <button class="btn btn-primary">검색</button>
+  </div>
+
+  <!-- ===== 메인: 목록 + 상세 ===== -->
+  <div class="split-layout">
+    <div class="table-section">
+      <div class="table-header">
+        <h3>수주 목록</h3>
+        <span class="result-count">42건 조회됨</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" class="cb" id="soCheckAll" onchange="toggleAllSO(this)"></th>
+              <th>수주번호</th>
+              <th>거래처</th>
+              <th>구분</th>
+              <th>수주일</th>
+              <th>출고예상일</th>
+              <th class="amount">품목수</th>
+              <th class="amount">총금액</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 결재중 상태: 납기 D-5 -->
+            <tr class="selected" onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" checked onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260208-001</strong></td>
+              <td>OO식품</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td>2026-02-08</td>
+              <td>2026-02-14 <span class="due-warn warning">D-5</span></td>
+              <td class="amount">3</td>
+              <td class="amount">2,420,000</td>
+              <td><span class="status-badge pending-approval">결재중</span></td>
+            </tr>
+            <!-- 확정 상태: 납기 D-3 (빨간 경고) -->
+            <tr onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260208-002</strong></td>
+              <td>XX유통</td>
+              <td><span class="cls-badge urgent">긴급</span></td>
+              <td>2026-02-08</td>
+              <td>2026-02-12 <span class="due-warn danger">D-3</span></td>
+              <td class="amount">1</td>
+              <td class="amount">1,540,000</td>
+              <td><span class="status-badge confirmed">확정</span></td>
+            </tr>
+            <!-- 생산중 -->
+            <tr onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260207-001</strong></td>
+              <td>AA제과</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td>2026-02-07</td>
+              <td>2026-02-20</td>
+              <td class="amount">4</td>
+              <td class="amount">5,830,000</td>
+              <td><span class="status-badge in-production">생산중</span></td>
+            </tr>
+            <!-- 출하준비 -->
+            <tr onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260205-001</strong></td>
+              <td>BB유통</td>
+              <td><span class="cls-badge normal">일반</span></td>
+              <td>2026-02-05</td>
+              <td>2026-02-15 <span class="due-warn warning">D-6</span></td>
+              <td class="amount">2</td>
+              <td class="amount">3,300,000</td>
+              <td><span class="status-badge ready">출하준비</span></td>
+            </tr>
+            <!-- 출하완료: 샘플 -->
+            <tr onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260203-001</strong></td>
+              <td>CC식품</td>
+              <td><span class="cls-badge sample">샘플</span></td>
+              <td>2026-02-03</td>
+              <td>2026-02-10</td>
+              <td class="amount">1</td>
+              <td class="amount">0</td>
+              <td><span class="status-badge shipped">출하완료</span></td>
+            </tr>
+            <!-- 반품 -->
+            <tr onclick="toggleSORow(this)">
+              <td><input type="checkbox" class="cb so-cb" onclick="event.stopPropagation();updateSOCount()"></td>
+              <td><strong>SO-20260201-001</strong></td>
+              <td>DD마트</td>
+              <td><span class="cls-badge return">반품</span></td>
+              <td>2026-02-01</td>
+              <td>2026-02-08</td>
+              <td class="amount">1</td>
+              <td class="amount">-550,000</td>
+              <td><span class="status-badge received">접수</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== 상세 패널: 결재중 상태 예시 ===== -->
+    <div class="detail-panel">
+      <div class="detail-panel-header">
+        <h3>SO-20260208-001</h3>
+        <div class="sub">OO식품 &middot; <span class="status-badge pending-approval">결재중</span></div>
+      </div>
+
+      <!-- 기본 정보 -->
+      <div class="detail-section">
+        <h4>기본 정보</h4>
+        <div class="info-grid">
+          <span class="label">거래처</span><span class="value">OO식품</span>
+          <span class="label">납품장소</span><span class="value" style="color:#1565c0;">📍 본사 창고 — 경기도 성남시 분당구 판교로 123</span>
+          <span class="label">수주구분</span><span class="value"><span class="cls-badge normal">일반</span></span>
+          <span class="label">수주유형</span><span class="value">직접생산</span>
+          <span class="label">수주일</span><span class="value">2026-02-08</span>
+          <span class="label">출고예상일</span><span class="value">2026-02-14 <span class="due-warn warning">D-5</span></span>
+          <span class="label">부가세</span><span class="value">포함</span>
+          <span class="label">담당자</span><span class="value">김영업</span>
+          <span class="label">비고</span><span class="value">월말 정산 건, 배송지 별도 안내 예정</span>
+        </div>
+      </div>
+
+      <!-- 수주 품목 -->
+      <div class="detail-section">
+        <h4>수주 품목 (3건)</h4>
+        <table class="item-table">
+          <thead>
+            <tr><th>품목명</th><th class="amount">수량</th><th class="amount">단가</th><th class="amount">금액</th><th>상태</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>완제품A (프로틴 음료 1L)<br><span style="font-size:10px;color:#888;">PROD-001</span></td>
+              <td class="amount">100</td>
+              <td class="amount">8,000</td>
+              <td class="amount">880,000</td>
+              <td><span class="status-badge received" style="font-size:10px;">대기</span></td>
+            </tr>
+            <tr>
+              <td>완제품B (베리 프로틴 셰이크 500ml)<br><span style="font-size:10px;color:#888;">PROD-002</span></td>
+              <td class="amount">200</td>
+              <td class="amount">5,000</td>
+              <td class="amount">1,100,000</td>
+              <td><span class="status-badge received" style="font-size:10px;">대기</span></td>
+            </tr>
+            <tr>
+              <td>완제품E (망고스무디 300ml)<br><span style="font-size:10px;color:#888;">PROD-005</span></td>
+              <td class="amount">80</td>
+              <td class="amount">5,000</td>
+              <td class="amount">440,000</td>
+              <td><span class="status-badge received" style="font-size:10px;">대기</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="text-align:right;padding:8px 0;font-size:12px;color:#555;">
+          공급가액: <strong>2,200,000</strong> &middot;
+          부가세: <strong>220,000</strong> &middot;
+          총금액: <strong style="font-size:14px;color:#333;">2,420,000</strong>
+        </div>
+      </div>
+
+      <!-- 결재 진행 현황 -->
+      <div class="detail-section" style="background:#fff8e1;border-left:3px solid #ff9800;">
+        <h4 style="color:#e65100;margin-bottom:10px;">결재 진행 중</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+            <span style="width:20px;height:20px;border-radius:50%;background:#fff3e0;color:#e65100;border:2px solid #ff9800;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">1</span>
+            <span style="flex:1;"><strong>자재팀 확인</strong> — 자재팀장 김자재</span>
+            <span class="status-badge pending-approval" style="font-size:10px;">대기</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+            <span style="width:20px;height:20px;border-radius:50%;background:#f5f5f5;color:#bbb;border:2px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">2</span>
+            <span style="flex:1;color:#bbb;"><strong>생산팀 확인</strong> — 생산팀장 이생산</span>
+            <span style="font-size:11px;color:#bbb;">미도달</span>
+          </div>
+        </div>
+        <a href="approval-inbox.html" class="link" style="display:block;margin-top:10px;font-size:12px;">결재함 바로가기 &rarr;</a>
+      </div>
+
+      <!-- 진행 이력 -->
+      <div class="detail-section">
+        <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API)</span></h4>
+        <div class="timeline">
+          <div class="timeline-item active">
+            <div class="tl-title">접수</div>
+            <div class="tl-date">2026-02-08 09:30 &middot; 김영업</div>
+          </div>
+          <div class="timeline-item current">
+            <div class="tl-title">결재중</div>
+            <div class="tl-date">2026-02-08 09:30 &middot; 자동 상신</div>
+          </div>
+        </div>
+        <p style="font-size:11px;color:#999;margin-top:8px;">* StatusLog API 응답 기반으로 렌더링 &mdash; 실제 거쳐간 단계만 표시</p>
+      </div>
+
+      <!-- 액션 버튼: 결재중 상태 (수주 확정 비활성) -->
+      <div class="detail-section" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-success" style="flex:1;opacity:.4;cursor:not-allowed;" disabled>수주 확정</button>
+      </div>
+
+      <div class="detail-section" style="background:#fff8e1;font-size:11px;color:#666;border-left:3px solid #ffe082;">
+        <strong style="color:#e65100;">결재 완료 후 수주 확정이 가능합니다.</strong><br>
+        자재팀 → 생산팀 결재 진행 상황은 결재함에서 확인하세요.<br>
+        <strong>수정/삭제:</strong> 결재 진행 중에는 불가 (재등록 필요 시 반려 후 재등록)
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 결재 완료 후 수주 확정 대기 예시 ===== -->
+  <div style="margin-top:40px;padding-top:30px;border-top:3px dashed #ddd;">
+    <div style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">
+      &#9660; 아래는 <strong>결재 완료 후</strong> 상세 패널 예시 (수주 확정 버튼 활성화) &#9660;
+    </div>
+    <div style="max-width:420px;margin:0 auto 40px;">
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260208-003</h3>
+          <div class="sub">AA제과 &middot; <span class="status-badge pending-approval">결재중</span></div>
+        </div>
+        <div class="detail-section" style="background:#e8f5e9;border-left:3px solid #4caf50;">
+          <h4 style="color:#2e7d32;margin-bottom:10px;">결재 완료 &mdash; 수주 확정 가능</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+              <span style="width:20px;height:20px;border-radius:50%;background:#e8f5e9;color:#2e7d32;border:2px solid #4caf50;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">1</span>
+              <span style="flex:1;"><strong>자재팀 확인</strong> — 자재팀장 김자재</span>
+              <span class="badge approved" style="font-size:10px;">승인</span>
+            </div>
+            <div style="font-size:11px;color:#888;padding:2px 0 4px 30px;">2026-02-08 10:15 승인</div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+              <span style="width:20px;height:20px;border-radius:50%;background:#e8f5e9;color:#2e7d32;border:2px solid #4caf50;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">2</span>
+              <span style="flex:1;"><strong>생산팀 확인</strong> — 생산팀장 이생산</span>
+              <span class="badge approved" style="font-size:10px;">승인</span>
+            </div>
+            <div style="font-size:11px;color:#888;padding:2px 0 0 30px;">2026-02-08 14:30 승인</div>
+          </div>
+          <a href="approval-inbox.html" class="link" style="display:block;margin-top:10px;font-size:12px;">결재 이력 확인 &rarr;</a>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">AA제과</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge normal">일반</span></span>
+            <span class="label">출고예상일</span><span class="value">2026-02-20</span>
+          </div>
+        </div>
+        <div class="detail-section" style="display:flex;gap:8px;">
+          <button class="btn btn-success" style="flex:1;" onclick="alert('수주 확정 처리됩니다.\nPOST /api/sales/orders/{id}/confirm\n재고 확인 후 직출하 가능 여부를 안내합니다.')">수주 확정</button>
+        </div>
+        <div class="detail-section" style="background:#e8f5e9;font-size:11px;color:#2e7d32;">
+          &#10003; <strong>자재팀 + 생산팀 결재 완료.</strong> 수주 확정 버튼이 활성화되었습니다.<br>
+          확정 후 직출하 또는 생산지시 연결이 가능합니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 상세 패널 상태별 변형 안내 ===== -->
+  <div style="margin-top:40px;padding-top:30px;border-top:3px dashed #ddd;">
+    <div style="text-align:center;color:#999;font-size:12px;margin-bottom:20px;">
+      &#9660; 아래는 <strong>상태별 상세패널 변형</strong> 예시 &#9660;
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <!-- 확정 상태 패널 -->
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260208-002</h3>
+          <div class="sub">XX유통 &middot; <span class="status-badge confirmed">확정</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">XX유통</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge urgent">긴급</span></span>
+            <span class="label">수주유형</span><span class="value">직접생산</span>
+            <span class="label">수주일</span><span class="value">2026-02-08</span>
+            <span class="label">출고예상일</span><span class="value">2026-02-12 <span class="due-warn danger">D-3</span></span>
+            <span class="label">부가세</span><span class="value">포함</span>
+            <span class="label">담당자</span><span class="value">이영업</span>
+            <span class="label">비고</span><span class="value" style="color:#888;">-</span>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>수주 품목 (1건)</h4>
+          <table class="item-table">
+            <thead><tr><th>품목명</th><th class="amount">수량</th><th class="amount">금액</th><th>상태</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>완제품E (망고스무디 300ml)<br><span style="font-size:10px;color:#888;">PROD-005</span></td>
+                <td class="amount">80</td>
+                <td class="amount">1,540,000</td>
+                <td><span class="status-badge received" style="font-size:10px;">대기</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API)</span></h4>
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="tl-title">접수</div>
+              <div class="tl-date">2026-02-08 09:30 &middot; 이영업</div>
+            </div>
+            <div class="timeline-item current">
+              <div class="tl-title">확정</div>
+              <div class="tl-date">2026-02-08 11:15 &middot; 이영업</div>
+            </div>
+            <div class="timeline-item">
+              <div class="tl-title" style="color:#bbb;">생산중</div>
+              <div class="tl-date">-</div>
+            </div>
+          </div>
+        </div>
+        <!-- 확정 상태: 직출하 + 생산지시 분기 -->
+        <div class="detail-section" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" style="flex:1;color:#1976d2;border-color:#90caf9;">직출하</button>
+          <button class="btn" style="flex:1;color:#7b1fa2;border-color:#ce93d8;">생산지시 연결</button>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>직출하:</strong> 재고 충분 시 바로 출하지시 생성<br>
+          <strong>생산지시 연결:</strong> 생산지시 화면으로 이동 (수주품목 자동 선택)
+        </div>
+      </div>
+
+      <!-- 생산중 상태 패널 -->
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260207-001</h3>
+          <div class="sub">AA제과 &middot; <span class="status-badge in-production">생산중</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">AA제과</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge normal">일반</span></span>
+            <span class="label">수주유형</span><span class="value">직접생산</span>
+            <span class="label">수주일</span><span class="value">2026-02-07</span>
+            <span class="label">출고예상일</span><span class="value">2026-02-20</span>
+            <span class="label">담당자</span><span class="value">김영업</span>
+            <span class="label">비고</span><span class="value">포장 디자인 확인 후 출고</span>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>수주 품목 (4건)</h4>
+          <table class="item-table">
+            <thead><tr><th>품목명</th><th class="amount">수량</th><th class="amount">금액</th><th>상태</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>완제품A (프로틴 음료 1L)<br><span style="font-size:10px;color:#888;">PROD-001</span></td>
+                <td class="amount">200</td>
+                <td class="amount">1,760,000</td>
+                <td><span class="status-badge in-production" style="font-size:10px;">생산중</span></td>
+              </tr>
+              <tr>
+                <td>완제품C (딸기주스 1L)<br><span style="font-size:10px;color:#888;">PROD-003</span></td>
+                <td class="amount">150</td>
+                <td class="amount">1,650,000</td>
+                <td><span class="status-badge ready" style="font-size:10px;background:#e8f5e9;color:#2e7d32;">생산완료</span></td>
+              </tr>
+              <tr>
+                <td>완제품D (프로틴 셰이크 500ml)<br><span style="font-size:10px;color:#888;">PROD-004</span></td>
+                <td class="amount">100</td>
+                <td class="amount">1,100,000</td>
+                <td><span class="status-badge in-production" style="font-size:10px;">생산중</span></td>
+              </tr>
+              <tr>
+                <td>완제품E (망고스무디 300ml)<br><span style="font-size:10px;color:#888;">PROD-005</span></td>
+                <td class="amount">120</td>
+                <td class="amount">1,320,000</td>
+                <td><span class="status-badge received" style="font-size:10px;">대기</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API)</span></h4>
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="tl-title">접수</div>
+              <div class="tl-date">2026-02-07 10:00 &middot; 김영업</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">확정</div>
+              <div class="tl-date">2026-02-07 14:20 &middot; 김영업</div>
+            </div>
+            <div class="timeline-item current">
+              <div class="tl-title">생산중</div>
+              <div class="tl-date">2026-02-07 15:00 &middot; 생산지시 등록</div>
+            </div>
+          </div>
+        </div>
+        <!-- 연관 문서 -->
+        <div class="detail-section">
+          <h4>연관 문서</h4>
+          <div class="related-doc">
+            <div class="rd-icon production">P</div>
+            <div class="rd-info">
+              <div class="rd-label">생산지시</div>
+              <div class="rd-code">PO-20260207-001</div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+          <div class="related-doc">
+            <div class="rd-icon production">P</div>
+            <div class="rd-info">
+              <div class="rd-label">생산지시</div>
+              <div class="rd-code">PO-20260207-002</div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+        </div>
+        <!-- 생산중: 액션 없음 (읽기 전용) -->
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>생산 진행 중:</strong> 생산지시 화면에서 진행 상황 확인<br>
+          <strong>부분 생산완료:</strong> 완료된 품목은 출하지시 화면에서 출하 가능
+        </div>
+      </div>
+    </div>
+
+    <!-- 출하준비 상태 패널 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260205-001</h3>
+          <div class="sub">BB유통 &middot; <span class="status-badge ready">출하준비</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">BB유통</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge normal">일반</span></span>
+            <span class="label">출고예상일</span><span class="value">2026-02-15 <span class="due-warn warning">D-6</span></span>
+            <span class="label">담당자</span><span class="value">박영업</span>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API)</span></h4>
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="tl-title">접수</div>
+              <div class="tl-date">2026-02-05 09:00</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">확정</div>
+              <div class="tl-date">2026-02-05 10:30</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">생산중</div>
+              <div class="tl-date">2026-02-05 11:00</div>
+            </div>
+            <div class="timeline-item current">
+              <div class="tl-title">출하준비</div>
+              <div class="tl-date">2026-02-08 16:00 &middot; 전체 생산 완료</div>
+            </div>
+          </div>
+        </div>
+        <!-- 연관 문서 -->
+        <div class="detail-section">
+          <h4>연관 문서</h4>
+          <div class="related-doc">
+            <div class="rd-icon production">P</div>
+            <div class="rd-info">
+              <div class="rd-label">생산지시</div>
+              <div class="rd-code">PO-20260205-001</div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+          <div class="related-doc">
+            <div class="rd-icon shipment">S</div>
+            <div class="rd-info">
+              <div class="rd-label">출하지시</div>
+              <div class="rd-code">SH-20260208-001 <span class="status-badge received" style="font-size:9px;padding:1px 5px;">대기</span></div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>출하준비 완료:</strong> 출하지시 화면에서 출하확정 처리
+        </div>
+      </div>
+
+      <!-- 출하완료 상태 패널 -->
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260203-001</h3>
+          <div class="sub">CC식품 &middot; <span class="status-badge shipped">출하완료</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">CC식품</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge sample">샘플</span></span>
+            <span class="label">출고예상일</span><span class="value">2026-02-10</span>
+            <span class="label">담당자</span><span class="value">이영업</span>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API)</span></h4>
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="tl-title">접수</div>
+              <div class="tl-date">2026-02-03 09:00</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">확정</div>
+              <div class="tl-date">2026-02-03 09:30</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">생산중</div>
+              <div class="tl-date">2026-02-04 08:00</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">출하준비</div>
+              <div class="tl-date">2026-02-09 14:00</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">출하완료</div>
+              <div class="tl-date">2026-02-10 10:00 &middot; 배송 완료</div>
+            </div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>연관 문서</h4>
+          <div class="related-doc">
+            <div class="rd-icon production">P</div>
+            <div class="rd-info">
+              <div class="rd-label">생산지시</div>
+              <div class="rd-code">PO-20260203-001</div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+          <div class="related-doc">
+            <div class="rd-icon shipment">S</div>
+            <div class="rd-info">
+              <div class="rd-label">출하지시</div>
+              <div class="rd-code">SH-20260210-001 <span class="status-badge shipped" style="font-size:9px;padding:1px 5px;">완료</span></div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>출하 완료:</strong> 모든 처리가 종료된 건 (읽기 전용)
+        </div>
+      </div>
+    </div>
+
+    <!-- 직출하 경로 패널 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header">
+          <h3>SO-20260209-001</h3>
+          <div class="sub">EE마트 &middot; <span class="status-badge shipped">출하완료</span> &middot; <span style="font-size:10px;color:#ff9800;">직출하</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">거래처</span><span class="value">EE마트</span>
+            <span class="label">수주구분</span><span class="value"><span class="cls-badge normal">일반</span></span>
+            <span class="label">수주유형</span><span class="value">재고판매</span>
+            <span class="label">출고예상일</span><span class="value">2026-02-09</span>
+            <span class="label">담당자</span><span class="value">정영업</span>
+            <span class="label">비고</span><span class="value">재고 충분 &rarr; 직출하 처리</span>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>진행 이력 <span style="font-size:10px;color:#999;font-weight:400;">(StatusLog API &mdash; 직출하 경로)</span></h4>
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="tl-title">접수</div>
+              <div class="tl-date">2026-02-09 09:00 &middot; 김영업</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">확정</div>
+              <div class="tl-date">2026-02-09 09:10 &middot; 김영업</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">출하준비</div>
+              <div class="tl-date">2026-02-09 09:10 &middot; 김영업 &middot; 직출하 요청</div>
+            </div>
+            <div class="timeline-item active">
+              <div class="tl-title">출하완료</div>
+              <div class="tl-date">2026-02-09 14:00 &middot; SYSTEM</div>
+            </div>
+          </div>
+          <p style="font-size:11px;color:#999;margin-top:8px;">* 직출하 경로: 생산중 단계 없이 확정 &rarr; 출하준비 &rarr; 출하완료</p>
+        </div>
+        <div class="detail-section">
+          <h4>연관 문서</h4>
+          <div class="related-doc">
+            <div class="rd-icon shipment">S</div>
+            <div class="rd-info">
+              <div class="rd-label">출하지시 (직출하)</div>
+              <div class="rd-code">SH-20260209-001 <span class="status-badge shipped" style="font-size:9px;padding:1px 5px;">완료</span></div>
+            </div>
+            <div class="rd-arrow">&rsaquo;</div>
+          </div>
+        </div>
+        <div class="detail-section" style="background:#fff8e1;font-size:11px;color:#666;">
+          <strong>직출하 경로:</strong> 재고 충분 시 생산 단계 없이 바로 출하<br>
+          <strong>타임라인:</strong> StatusLog API 기반으로 실제 거쳐간 단계만 표시 (생산중 단계 생략됨)
+        </div>
+      </div>
+
+      <!-- StatusLog API 데이터 구조 안내 -->
+      <div class="detail-panel" style="position:static;max-height:none;">
+        <div class="detail-panel-header" style="background:#e3f2fd;">
+          <h3 style="font-size:13px;">StatusLog API 응답 구조</h3>
+          <div class="sub">GET /api/sales/orders/{id}/status-logs/</div>
+        </div>
+        <div class="detail-section">
+          <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:11px;line-height:1.6;overflow-x:auto;">[
+  {
+    "id": 1,
+    "target_type": "sales_order",
+    "target_id": 42,
+    "previous_status": null,
+    "previous_status_label": "",
+    "new_status": "RECEIVED",
+    "new_status_label": "접수",
+    "changed_by_name": "김영업",
+    "changed_at": "2026-02-09T09:00:00",
+    "remark": ""
+  },
+  {
+    "id": 2,
+    "previous_status": "RECEIVED",
+    "previous_status_label": "접수",
+    "new_status": "CONFIRMED",
+    "new_status_label": "확정",
+    "changed_by_name": "김영업",
+    "changed_at": "2026-02-09T09:10:00",
+    "remark": ""
+  },
+  {
+    "id": 3,
+    "previous_status": "CONFIRMED",
+    "previous_status_label": "확정",
+    "new_status": "READY",
+    "new_status_label": "출하준비",
+    "changed_by_name": "김영업",
+    "changed_at": "2026-02-09T09:10:00",
+    "remark": "직출하 요청"
+  }
+]</pre>
+        </div>
+        <div class="detail-section" style="background:#f8f9ff;font-size:11px;color:#666;">
+          <strong>렌더링 규칙:</strong><br>
+          &bull; 배열 각 항목이 타임라인 한 단계<br>
+          &bull; 마지막 항목 = current (파란색 점), 이전 항목 = active (초록색 점)<br>
+          &bull; <code>changed_by_name</code>이 "SYSTEM"이면 자동 전이 표시<br>
+          &bull; <code>remark</code>가 있으면 날짜 옆에 표시
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== 모달: 엑셀 업로드 ===== -->
+<div class="modal-overlay hidden" id="excelUploadModal">
+  <div class="modal lg">
+    <div class="modal-header">
+      <h3>&#128229; 수주 엑셀 업로드</h3>
+      <button class="modal-close" onclick="hideModal('excelUploadModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 양식 안내 -->
+      <div class="upload-notice">
+        <strong style="color:#e65100;">&#9888; 엑셀 양식 안내</strong><br>
+        업로드 양식은 <strong>리빙라이프 확정 후 제공</strong>될 예정입니다.<br>
+        양식이 확정되면 아래 "양식 다운로드" 버튼을 통해 내려받을 수 있으며, 해당 양식에 맞게 작성 후 업로드해 주세요.
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+        <button class="btn" style="font-size:12px;color:#1976d2;border-color:#90caf9;" onclick="alert('[목업] 엑셀 업로드 양식은 리빙라이프에서 확정 후 제공됩니다.\n현재 미제공 상태입니다.')">&#128229; 양식 다운로드</button>
+      </div>
+
+      <!-- 업로드 드롭존 -->
+      <div class="upload-zone" id="excelDropZone" onclick="document.getElementById('excelFileInput').click()">
+        <div class="upload-icon">&#128196;</div>
+        <div class="upload-title">엑셀 파일을 드래그하거나 클릭하여 선택하세요</div>
+        <div class="upload-hint">.xlsx 파일만 허용 &middot; 최대 5MB</div>
+      </div>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none;" onchange="handleExcelSelect(this)">
+
+      <!-- 파일 선택 후 노출 영역 -->
+      <div id="excelFileInfo" style="display:none;">
+        <div class="upload-file-selected">
+          <span style="font-size:22px;">&#128196;</span>
+          <div style="flex:1;">
+            <div style="font-weight:600;" id="excelFileName"></div>
+            <div style="font-size:11px;color:#888;" id="excelFileSize"></div>
+          </div>
+          <button class="btn btn-sm" onclick="clearExcelFile()" style="color:#e53935;border-color:#ffcdd2;">&#10005; 파일 제거</button>
+        </div>
+
+        <!-- 미리보기 -->
+        <div class="upload-preview">
+          <div style="font-size:12px;font-weight:600;color:#555;margin:12px 0 8px;display:flex;align-items:center;justify-content:space-between;">
+            <span>미리보기 <span style="font-weight:400;color:#888;">(3행 파싱됨 — 목업)</span></span>
+            <span style="font-size:11px;color:#2e7d32;">&#10003; 오류 없음</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>거래처</th>
+                <th>품목명</th>
+                <th style="text-align:right;">수량</th>
+                <th style="text-align:right;">단가</th>
+                <th>출고예상일</th>
+                <th>결과</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:#aaa;">1</td>
+                <td>OO식품</td>
+                <td>완제품A (프로틴 음료 1L)</td>
+                <td style="text-align:right;">150</td>
+                <td style="text-align:right;">8,000</td>
+                <td>2026-04-20</td>
+                <td><span class="upload-result-ok">&#10003;</span></td>
+              </tr>
+              <tr>
+                <td style="color:#aaa;">2</td>
+                <td>XX유통</td>
+                <td>완제품B (베리 프로틴 셰이크 500ml)</td>
+                <td style="text-align:right;">300</td>
+                <td style="text-align:right;">5,000</td>
+                <td>2026-04-22</td>
+                <td><span class="upload-result-ok">&#10003;</span></td>
+              </tr>
+              <tr>
+                <td style="color:#aaa;">3</td>
+                <td>BB유통</td>
+                <td>완제품C (딸기주스 1L)</td>
+                <td style="text-align:right;">200</td>
+                <td style="text-align:right;">9,500</td>
+                <td>2026-04-25</td>
+                <td><span class="upload-result-ok">&#10003;</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- API 더미 노트 -->
+        <div style="margin-top:14px;padding:10px 12px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;font-size:11px;color:#666;line-height:1.8;">
+          <strong style="color:#e65100;">API (더미 &mdash; 새로 설계 필요)</strong><br>
+          POST <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">/api/sales/orders/upload-excel/</code> &mdash; multipart/form-data, file 파라미터<br>
+          응답: <code style="background:#f5f5f5;padding:1px 4px;border-radius:3px;">&#123; success_count, error_count, errors: [&#123;row, message&#125;] &#125;</code>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('excelUploadModal')">취소</button>
+      <button class="btn btn-success" id="excelUploadBtn" disabled onclick="doExcelUpload()">업로드</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 모달: 제조 리드타임 경고 [NEW] ===== -->
+<div class="modal-overlay hidden" id="leadTimeWarnModal">
+  <div class="modal lead-time-warn">
+    <div class="modal-header lead-time-warn-header">
+      <h3>&#9888; 제조 리드타임 경고</h3>
+      <button class="modal-close" onclick="hideModal('leadTimeWarnModal')">&times;</button>
+    </div>
+    <div class="lead-time-warn-body">
+      <div class="lead-time-warn-icon">&#9888;&#65039;</div>
+      <div class="lead-time-warn-msg">
+        선택하신 <strong>출하일이 제조 리드타임보다 빠릅니다.</strong><br>
+        품목의 제조 리드타임을 충분히 확보하지 못할 수 있습니다.<br>
+        그래도 수주를 등록하시겠습니까?
+      </div>
+      <div class="lead-time-warn-detail">
+        <div class="lw-row">
+          <span class="lw-label">대상 품목</span>
+          <span class="lw-val" id="warnItemName">프로틴 바 (ITEM-0004)</span>
+        </div>
+        <div class="lw-row">
+          <span class="lw-label">제조 리드타임</span>
+          <span class="lw-val" id="warnLeadTime">7일</span>
+        </div>
+        <div class="lw-row">
+          <span class="lw-label">최소 출하 가능일</span>
+          <span class="lw-val" id="warnEarliestDate">2026-02-15 이후</span>
+        </div>
+        <div class="lw-row">
+          <span class="lw-label">입력하신 출하일</span>
+          <span class="lw-val" id="warnInputDate" style="color:#e53935;">2026-02-12</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#999;margin-top:12px;">
+        * 확인을 누르면 리드타임 경고를 무시하고 수주가 등록됩니다.<br>
+        * 취소를 누르면 폼으로 돌아가 출하일을 수정할 수 있습니다.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="hideModal('leadTimeWarnModal')">취소</button>
+      <button class="btn btn-primary" onclick="confirmLeadTimeWarning()">확인 (수주 등록)</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ===================================================
+   [NEW] 제조 리드타임 검증 & 경고 모달
+   실제 구현 시: 품목 선택 API 응답에서 mfg_lead_time 값을 로드하여 사용
+   =================================================== */
+
+// 와이어프레임용 더미 리드타임 데이터 (실제: 품목 선택 시 API에서 로드)
+var DUMMY_ITEM_LEAD_TIMES = {
+  '완제품A (프로틴 음료 1L)': { name: '프로틴 음료 1L (ITEM-0004)', leadTime: 7 },
+  '완제품B (베리 프로틴 셰이크 500ml)': { name: '베리 프로틴 셰이크 500ml (ITEM-0008)', leadTime: 10 }
+};
+
+function getMaxLeadTimeFromForm() {
+  // 수주 품목 폼의 품목 선택 셀렉트 순회
+  var maxLeadTime = 0;
+  var triggerItem = null;
+  document.querySelectorAll('#registerForm select').forEach(function(sel) {
+    var val = sel.value;
+    if (DUMMY_ITEM_LEAD_TIMES[val]) {
+      var lt = DUMMY_ITEM_LEAD_TIMES[val].leadTime;
+      if (lt > maxLeadTime) {
+        maxLeadTime = lt;
+        triggerItem = DUMMY_ITEM_LEAD_TIMES[val];
+      }
+    }
+  });
+  return { maxLeadTime: maxLeadTime, triggerItem: triggerItem };
+}
+
+function previewLeadTimeCheck() {
+  var hint = document.getElementById('leadTimeHint');
+  var dateVal = document.getElementById('deliveryDate').value;
+  if (!dateVal) { hint.textContent = ''; return; }
+  var result = getMaxLeadTimeFromForm();
+  if (result.maxLeadTime > 0) {
+    var delivDate = new Date(dateVal);
+    var today = new Date('2026-02-08'); // 와이어프레임 기준 오늘
+    var diffDays = Math.round((delivDate - today) / (1000 * 60 * 60 * 24));
+    if (diffDays < result.maxLeadTime) {
+      hint.innerHTML = '<span style="color:#e65100;">&#9888; 출하일까지 ' + diffDays + '일 — 제조 리드타임(' + result.maxLeadTime + '일)보다 빠릅니다. 등록 시 경고가 표시됩니다.</span>';
+    } else {
+      hint.innerHTML = '<span style="color:#2e7d32;">&#10003; 출하일까지 ' + diffDays + '일 — 제조 리드타임(' + result.maxLeadTime + '일) 이상 확보됨</span>';
+    }
+  } else {
+    hint.textContent = '';
+  }
+}
+
+function checkLeadTimeAndSubmit() {
+  var dateVal = document.getElementById('deliveryDate') ? document.getElementById('deliveryDate').value : '2026-02-16';
+  var result = getMaxLeadTimeFromForm();
+
+  if (result.maxLeadTime > 0 && dateVal) {
+    var delivDate = new Date(dateVal);
+    var today = new Date('2026-02-08'); // 와이어프레임 기준 오늘
+    var diffDays = Math.round((delivDate - today) / (1000 * 60 * 60 * 24));
+
+    if (diffDays < result.maxLeadTime) {
+      // 최소 출하 가능일 계산
+      var earliest = new Date(today);
+      earliest.setDate(earliest.getDate() + result.maxLeadTime);
+      var earliestStr = earliest.toISOString().slice(0, 10);
+
+      // 경고 모달 데이터 채우기
+      document.getElementById('warnItemName').textContent = result.triggerItem.name;
+      document.getElementById('warnLeadTime').textContent = result.maxLeadTime + '일';
+      document.getElementById('warnEarliestDate').textContent = earliestStr + ' 이후';
+      document.getElementById('warnInputDate').textContent = dateVal;
+
+      showModal('leadTimeWarnModal');
+      return; // 등록 중단, 모달 확인 대기
+    }
+  }
+
+  // 리드타임 문제 없음 → 바로 등록 처리
+  doSubmitOrder();
+}
+
+function confirmLeadTimeWarning() {
+  // 경고 확인 후 수주 등록 진행
+  hideModal('leadTimeWarnModal');
+  doSubmitOrder();
+}
+
+function doSubmitOrder() {
+  // [더미] 실제 구현: POST /api/sales/orders/
+  alert('수주가 등록되었습니다. (와이어프레임 시뮬레이션)\n실제 구현: POST /api/sales/orders/');
+  document.getElementById('registerForm').classList.remove('active');
+}
+
+function toggleRegister() {
+  const form = document.getElementById('registerForm');
+  form.classList.toggle('active');
+}
+
+/* ===== 엑셀 업로드 ===== */
+function handleExcelSelect(input) {
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  document.getElementById('excelFileName').textContent = file.name;
+  document.getElementById('excelFileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+  document.getElementById('excelFileInfo').style.display = 'block';
+  document.getElementById('excelDropZone').style.display = 'none';
+  document.getElementById('excelUploadBtn').disabled = false;
+}
+function clearExcelFile() {
+  document.getElementById('excelFileInput').value = '';
+  document.getElementById('excelFileInfo').style.display = 'none';
+  document.getElementById('excelDropZone').style.display = '';
+  document.getElementById('excelUploadBtn').disabled = true;
+}
+function doExcelUpload() {
+  alert('[목업] 엑셀 업로드 완료 시뮬레이션\n3건 수주 등록됨\n실제 구현: POST /api/sales/orders/upload-excel/');
+  hideModal('excelUploadModal');
+  clearExcelFile();
+}
+function showModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
+function hideModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+function toggleSORow(tr) {
+  const cb = tr.querySelector('.so-cb');
+  cb.checked = !cb.checked;
+  tr.classList.toggle('selected', cb.checked);
+  updateSOCount();
+}
+function toggleAllSO(masterCb) {
+  document.querySelectorAll('.so-cb').forEach(cb => {
+    cb.checked = masterCb.checked;
+    cb.closest('tr').classList.toggle('selected', masterCb.checked);
+  });
+  updateSOCount();
+}
+function updateSOCount() {
+  // 소요자재 현재고 조회 기능 제거됨 — 선택 카운트 표시 불필요
+}
+</script>
+</body>
+</html>

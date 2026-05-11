@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>커스텀 필드 관리 v1 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-info { background: #2196f3; color: #fff; border-color: #2196f3; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 6px; padding: 14px 16px; font-size: 12px; color: #888; text-align: center; }
+  .api-dummy-note strong { color: #666; }
+
+  /* Model Tabs */
+  .model-tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .model-tab { padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .model-tab:hover { color: #333; }
+  .model-tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .model-tab .count { background: #eee; color: #666; font-size: 10px; padding: 1px 5px; border-radius: 8px; margin-left: 4px; }
+  .model-tab.active .count { background: #333; color: #fff; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 440px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+
+  /* Badges */
+  .type-tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .type-tag.text { background: #f5f5f5; color: #666; }
+  .type-tag.select { background: #e3f2fd; color: #1565c0; }
+  .type-tag.multi { background: #e0f7fa; color: #00695c; }
+  .type-tag.number { background: #fff3e0; color: #e65100; }
+  .type-tag.date { background: #fce4ec; color: #c62828; }
+  .type-tag.boolean { background: #e8f5e9; color: #2e7d32; }
+  .type-tag.range { background: #f3e5f5; color: #7b1fa2; }
+
+  .system-tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; background: #263238; color: #fff; }
+  .user-tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; background: #e8f5e9; color: #2e7d32; }
+
+  .binding-tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .binding-tag.std { background: #e3f2fd; color: #1565c0; }
+  .binding-tag.master { background: #f3e5f5; color: #7b1fa2; }
+  .binding-tag.none { background: #f5f5f5; color: #aaa; }
+
+  .req-badge { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #e53935; }
+  .opt-badge { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ccc; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Binding Preview */
+  .binding-preview { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px; }
+  .binding-preview-title { font-size: 11px; font-weight: 600; color: #888; margin-bottom: 8px; }
+  .binding-item { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 12px; border-bottom: 1px solid #f5f5f5; }
+  .binding-item:last-child { border-bottom: none; }
+  .binding-item .bi-code { font-family: 'SF Mono', Consolas, monospace; font-size: 11px; color: #1565c0; background: #e3f2fd; padding: 1px 4px; border-radius: 3px; }
+  .binding-item .bi-name { color: #333; }
+
+  /* Usage Section */
+  .usage-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border: 1px solid #eee; border-radius: 4px; margin-bottom: 4px; font-size: 12px; }
+  .usage-item:hover { background: #f8f9ff; }
+
+  /* Impact Warning */
+  .impact-warning { background: #fff3e0; border: 1px solid #ffcc80; border-radius: 6px; padding: 12px; margin-top: 8px; }
+  .impact-warning-title { font-size: 11px; font-weight: 600; color: #e65100; margin-bottom: 6px; }
+  .impact-line { display: flex; gap: 6px; align-items: flex-start; font-size: 11px; color: #555; margin-bottom: 3px; }
+  .impact-line .impact-dot { width: 4px; height: 4px; border-radius: 50%; background: #e65100; margin-top: 5px; flex-shrink: 0; }
+
+  /* Change Control */
+  .change-control { background: #ffebee; border: 1px solid #ffcdd2; border-radius: 6px; padding: 14px; }
+  .change-control-title { font-size: 12px; font-weight: 600; color: #c62828; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .check-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; border-bottom: 1px solid #fce4ec; }
+  .check-item:last-child { border-bottom: none; }
+  .check-icon { font-size: 14px; }
+  .check-block { color: #c62828; font-weight: 600; }
+  .check-ok { color: #2e7d32; }
+  .check-warn { color: #e65100; }
+
+  /* Drag Handle */
+  .drag-handle { color: #ccc; cursor: grab; font-size: 14px; margin-right: 4px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 12px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal.sm { width: 560px; }
+  .modal.lg { width: 780px; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Form */
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .req { color: #e53935; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group .hint { font-size: 11px; color: #999; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Binding Config */
+  .binding-config { background: #f0f7ff; border: 1px solid #90caf9; border-radius: 8px; padding: 16px; margin-top: 8px; }
+  .binding-config-title { font-size: 12px; font-weight: 600; color: #1565c0; margin-bottom: 12px; }
+
+  /* Flow Diagram */
+  .flow-diagram { display: flex; align-items: center; gap: 8px; padding: 12px; background: #fafafa; border-radius: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .flow-step { padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .flow-arrow { color: #ccc; font-size: 14px; }
+
+  /* Section Divider */
+  .section-divider { margin-top: 40px; padding-top: 30px; border-top: 3px dashed #ddd; }
+  .section-divider-label { text-align: center; color: #999; font-size: 12px; margin-bottom: 20px; }
+
+  /* Roadmap */
+  .roadmap-section { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .roadmap-section h5 { font-size: 12px; font-weight: 600; color: #7b1fa2; margin-bottom: 8px; }
+  .roadmap-item { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 6px; }
+  .roadmap-item .ri-icon { width: 18px; height: 18px; border-radius: 4px; background: #ede7f6; color: #7b1fa2; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 시스템설정</div>
+      <h1>커스텀 필드 관리 <span style="font-size:12px;color:#888;font-weight:400;">v1</span></h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="showModal('addFieldModal')">+ 필드 추가</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임 v1</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. SaaS 환경에서 고객별 필드 커스터마이징을 위한 화면.
+    <strong>표준코드/기준정보 바인딩</strong>으로 드롭다운 선택지를 동적 구성합니다.
+  </div>
+
+  <!-- ========== Dev Note ========== -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 커스텀 필드 관리 v1
+    </div>
+    <div class="dev-note-body">
+      <!-- 1. 화면 역할 -->
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          SaaS 환경에서 <strong>조직(테넌트)별로 모델의 필드를 커스터마이징</strong>하는 관리 화면.<br>
+          기존 SI 방식(CharField 하드코딩)에서 탈피하여, 고객이 직접 필드를 추가하고
+          <strong>표준코드 또는 기준정보를 바인딩</strong>하여 드롭다운 선택지를 구성.<br><br>
+          <strong>시스템 필드</strong>(수불단위, 소요단위, 품목유형 등)는 삭제 불가하지만 표시명/바인딩 변경 가능.
+          <strong>사용자 필드</strong>는 자유롭게 추가/삭제.
+        </p>
+      </div>
+
+      <!-- 2. 화면 경로 & 데이터 구조 -->
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p>
+          <code>/settings/custom-fields</code><br><br>
+          <strong>CustomFieldDefinition</strong> (조직별 필드 정의)<br>
+          &nbsp;├ target_model: ITEM | EQUIPMENT | BOM | ...<br>
+          &nbsp;├ field_key: "stock_unit" (시스템 키, unique per model)<br>
+          &nbsp;├ field_label: "수불단위" (표시명, 변경 가능)<br>
+          &nbsp;├ field_type: TEXT | SELECT | MULTI_SELECT | NUMBER | DATE | BOOLEAN | NUMBER_RANGE<br>
+          &nbsp;├ is_required, display_order<br>
+          &nbsp;├ binding_type: NONE | STANDARD_CODE | MASTER_DATA<br>
+          &nbsp;├ binding_target_id: FK &rarr; StandardCodeClassification<br>
+          &nbsp;└ is_system: bool (시스템 필드 여부)<br><br>
+          <strong>CustomFieldValue</strong> (EAV 패턴)<br>
+          &nbsp;├ target_model + target_id (대상 레코드)<br>
+          &nbsp;├ field_definition: FK &rarr; CustomFieldDefinition<br>
+          &nbsp;└ value: JSONField
+        </p>
+      </div>
+
+      <!-- 3. 핵심 비즈니스 규칙 -->
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong>시스템 필드</strong>(is_system=true)는 삭제 불가, field_key 변경 불가. 표시명/필수여부/바인딩만 변경 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>단위 필드 변경 제어</strong>: 수불단위/소요단위의 바인딩(선택지) 변경 시, 진행 중 트랜잭션(발주/생산/수주) 확인 필수</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span><strong>바인딩 유형</strong>: SELECT/MULTI_SELECT 유형은 반드시 바인딩 설정 필요 (표준코드 or 기준정보)</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>표준코드 바인딩 &rarr; StandardCodeClassification의 하위 StandardCodeData를 드롭다운 선택지로 사용</span></div>
+        <div class="rule"><span class="dot" style="background:#2196f3;"></span> <span>기준정보 바인딩 &rarr; 다른 모델(공정, 설비, 창고 등)의 목록을 선택지로 사용</span></div>
+        <div class="rule"><span class="dot" style="background:#4caf50;"></span> <span>필드 순서는 드래그앤드롭으로 변경. display_order 값으로 정렬</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span>조직 초기 세팅 시 시스템 필드 자동 생성 (마이그레이션 or seed)</span></div>
+      </div>
+
+      <!-- 4. 프론트 구현 포인트 -->
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>대상 모델 탭 전환 시 해당 모델의 필드 정의 목록 GET 조회</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>필드 추가 모달에서 field_type=SELECT/MULTI_SELECT 선택 시 바인딩 설정 영역 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>바인딩 타입 변경 시 바인딩 대상 드롭다운 동적 변경 (표준코드 분류 목록 or 모델 목록)</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>시스템 필드는 삭제 버튼 숨김, field_key 입력 disabled 처리</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>상세 패널에서 바인딩 미리보기: 실제 선택지 5건 표시 + "N건 더보기"</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>단위 필드 변경 시 영향도 분석 API 호출 &rarr; 차단/경고 메시지 표시</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span>품목 등록/수정 폼에서 CustomFieldDefinition 기반으로 동적 폼 렌더링</span></div>
+      </div>
+
+      <!-- 5. API 엔드포인트 -->
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <div class="api-dummy-note">
+          <strong>더미 (새로 설계 필요)</strong> &mdash; CustomFieldDefinition, CustomFieldValue 모델 및 API는 신규 개발 필요.
+          표준코드 Lookup API(<code>/api/masterdata/standard-codes/lookup</code>)는 기존 활용.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 대상 모델 탭 ========== -->
+  <div class="model-tabs">
+    <div class="model-tab active" onclick="switchModel('item')">품목 <span class="count">8</span></div>
+    <div class="model-tab" onclick="switchModel('equipment')">설비 <span class="count">3</span></div>
+    <div class="model-tab" onclick="switchModel('bom')">BOM <span class="count">2</span></div>
+    <div class="model-tab" onclick="switchModel('process')">공정 <span class="count">1</span></div>
+    <div class="model-tab" onclick="switchModel('partner')">거래처 <span class="count">2</span></div>
+  </div>
+
+  <!-- 구조 안내 -->
+  <div class="flow-diagram">
+    <span style="font-size:11px;color:#888;margin-right:8px;">데이터 흐름:</span>
+    <span class="flow-step" style="background:#263238;color:#fff;">커스텀 필드 정의</span>
+    <span class="flow-arrow">&rarr;</span>
+    <span class="flow-step" style="background:#e3f2fd;color:#1565c0;">표준코드/기준정보 바인딩</span>
+    <span class="flow-arrow">&rarr;</span>
+    <span class="flow-step" style="background:#e8f5e9;color:#2e7d32;">품목 등록 폼에 동적 반영</span>
+    <span class="flow-arrow">&rarr;</span>
+    <span class="flow-step" style="background:#fff3e0;color:#e65100;">EAV 값 저장</span>
+  </div>
+
+  <!-- ========== Split: 필드 목록 + 상세 ========== -->
+  <div class="split-layout">
+
+    <!-- 좌: 필드 목록 -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>품목 필드 목록</h3>
+        <span class="result-count">시스템 5 + 사용자 3 = 8건</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px;"></th>
+            <th>필드명</th>
+            <th>키</th>
+            <th>유형</th>
+            <th>바인딩</th>
+            <th>필수</th>
+            <th>구분</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 시스템 필드 -->
+          <tr class="selected">
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>수불단위</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">stock_unit</td>
+            <td><span class="type-tag select">선택</span></td>
+            <td><span class="binding-tag std">표준코드:단위</span></td>
+            <td style="text-align:center;"><span class="req-badge"></span></td>
+            <td><span class="system-tag">시스템</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>소요단위</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">usage_unit</td>
+            <td><span class="type-tag select">선택</span></td>
+            <td><span class="binding-tag std">표준코드:단위</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="system-tag">시스템</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>품목유형</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">item_type</td>
+            <td><span class="type-tag select">선택</span></td>
+            <td><span class="binding-tag std">표준코드:품목유형</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="system-tag">시스템</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>규격</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">specification</td>
+            <td><span class="type-tag text">텍스트</span></td>
+            <td><span class="binding-tag none">&mdash;</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="system-tag">시스템</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>소분류</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">subcategory</td>
+            <td><span class="type-tag text">텍스트</span></td>
+            <td><span class="binding-tag none">&mdash;</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="system-tag">시스템</span></td>
+          </tr>
+          <!-- 사용자 정의 필드 -->
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>원산지</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">origin_country</td>
+            <td><span class="type-tag select">선택</span></td>
+            <td><span class="binding-tag std">표준코드:원산지</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="user-tag">사용자</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>알러지 유발물질</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">allergens</td>
+            <td><span class="type-tag multi">다중선택</span></td>
+            <td><span class="binding-tag std">표준코드:알레르겐</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="user-tag">사용자</span></td>
+          </tr>
+          <tr>
+            <td><span class="drag-handle">&#8942;&#8942;</span></td>
+            <td><strong>보관온도범위</strong></td>
+            <td style="font-family:monospace;font-size:11px;color:#888;">storage_temp_range</td>
+            <td><span class="type-tag range">숫자범위</span></td>
+            <td><span class="binding-tag none">&mdash;</span></td>
+            <td style="text-align:center;"><span class="opt-badge"></span></td>
+            <td><span class="user-tag">사용자</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 우: 상세 패널 -->
+    <div class="detail-panel">
+      <div class="detail-panel-header">
+        <h3>수불단위</h3>
+        <div class="sub"><span class="system-tag">시스템</span> &middot; <code style="font-size:11px;">stock_unit</code> &middot; 품목</div>
+      </div>
+
+      <!-- 기본 정보 -->
+      <div class="detail-section">
+        <h4>필드 정보</h4>
+        <div class="info-grid">
+          <span class="label">필드 키</span>
+          <span class="value" style="font-family:monospace;">stock_unit <span class="system-tag" style="font-size:8px;">변경불가</span></span>
+          <span class="label">표시명</span>
+          <span class="value">수불단위 <a class="link" href="#" style="font-size:10px;margin-left:4px;">편집</a></span>
+          <span class="label">필드 유형</span>
+          <span class="value"><span class="type-tag select">선택 (SELECT)</span></span>
+          <span class="label">필수 여부</span>
+          <span class="value"><span class="req-badge"></span> 필수</span>
+          <span class="label">표시 순서</span>
+          <span class="value">1</span>
+          <span class="label">구분</span>
+          <span class="value"><span class="system-tag">시스템 필드</span> &mdash; 삭제 불가</span>
+        </div>
+      </div>
+
+      <!-- 바인딩 설정 -->
+      <div class="detail-section" style="background:#f0f7ff;">
+        <h4>
+          바인딩 설정
+          <button class="btn btn-sm" onclick="showModal('bindingModal')">바인딩 변경</button>
+        </h4>
+        <div class="info-grid" style="margin-bottom:12px;">
+          <span class="label">바인딩 유형</span>
+          <span class="value"><span class="binding-tag std">표준코드</span></span>
+          <span class="label">바인딩 대상</span>
+          <span class="value">단위 (UNIT) &mdash; StandardCodeClassification</span>
+          <span class="label">선택지 수</span>
+          <span class="value">12건</span>
+        </div>
+
+        <div class="binding-preview">
+          <div class="binding-preview-title">선택지 미리보기 (상위 5건)</div>
+          <div class="binding-item">
+            <span class="bi-code">KG</span>
+            <span class="bi-name">킬로그램</span>
+          </div>
+          <div class="binding-item">
+            <span class="bi-code">EA</span>
+            <span class="bi-name">개</span>
+          </div>
+          <div class="binding-item">
+            <span class="bi-code">BOX</span>
+            <span class="bi-name">박스</span>
+          </div>
+          <div class="binding-item">
+            <span class="bi-code">L</span>
+            <span class="bi-name">리터</span>
+          </div>
+          <div class="binding-item">
+            <span class="bi-code">PACK</span>
+            <span class="bi-name">팩</span>
+          </div>
+          <div style="text-align:center;font-size:11px;color:#888;padding-top:6px;">
+            +7건 더보기 &rarr; <a class="link" href="#" style="font-size:11px;">표준코드 관리에서 편집</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 사용 현황 -->
+      <div class="detail-section">
+        <h4>사용 현황</h4>
+        <div style="font-size:12px;color:#888;margin-bottom:8px;">이 필드가 현재 사용 중인 데이터 분포</div>
+        <div class="usage-item">
+          <span>KG (킬로그램)</span>
+          <span style="font-weight:600;">142건</span>
+        </div>
+        <div class="usage-item">
+          <span>EA (개)</span>
+          <span style="font-weight:600;">87건</span>
+        </div>
+        <div class="usage-item">
+          <span>BOX (박스)</span>
+          <span style="font-weight:600;">23건</span>
+        </div>
+        <div class="usage-item">
+          <span>L (리터)</span>
+          <span style="font-weight:600;">15건</span>
+        </div>
+        <div class="usage-item">
+          <span style="color:#999;">기타</span>
+          <span style="font-weight:600;color:#888;">8건</span>
+        </div>
+        <div style="text-align:right;font-size:11px;color:#888;margin-top:6px;">총 <strong>275건</strong> 품목에서 사용</div>
+      </div>
+
+      <!-- 변경 영향도 (단위 필드 전용) -->
+      <div class="detail-section" style="background:#fff8f0;">
+        <h4>
+          <span>변경 영향도</span>
+          <span style="font-size:10px;color:#e65100;background:#fff3e0;padding:2px 6px;border-radius:3px;font-weight:600;">단위 필드 전용</span>
+        </h4>
+        <div style="font-size:11px;color:#888;margin-bottom:10px;">
+          바인딩 선택지를 변경하거나 개별 품목의 단위를 변경할 때 아래 항목을 자동으로 검증합니다.
+        </div>
+        <div class="change-control">
+          <div class="change-control-title">&#9888; 품목 "콜라겐 펩타이드"의 수불단위를 KG &rarr; EA로 변경 시</div>
+          <div class="check-item">
+            <span class="check-icon">&#10060;</span>
+            <span class="check-block">미완료 발주서 3건 존재</span>
+            <span style="font-size:10px;color:#999;margin-left:auto;">PO-2026-0045 외 2건</span>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">&#10060;</span>
+            <span class="check-block">진행 중 생산지시 1건 존재</span>
+            <span style="font-size:10px;color:#999;margin-left:auto;">PRD-2026-0012</span>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">&#9888;&#65039;</span>
+            <span class="check-warn">현재고 500 KG 존재 &mdash; 단위 변환 필요</span>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">&#128196;</span>
+            <span>이 품목이 사용된 BOM 4건 &mdash; 소요량 단위 연쇄 변경</span>
+          </div>
+          <div style="margin-top:10px;padding:8px 10px;background:#ffebee;border-radius:4px;font-size:11px;color:#c62828;font-weight:600;text-align:center;">
+            진행 중 트랜잭션이 있어 변경이 차단됩니다. 모든 건을 완료/취소 후 변경하세요.
+          </div>
+        </div>
+      </div>
+
+      <!-- 액션 -->
+      <div class="detail-section" style="display:flex;gap:8px;">
+        <button class="btn btn-primary" style="flex:1;">수정</button>
+        <button class="btn btn-danger" disabled title="시스템 필드는 삭제 불가" style="opacity:0.4;">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 섹션 구분: 모달 ========== -->
+  <div class="section-divider">
+    <div class="section-divider-label">&#9660; 모달 화면 &#9660;</div>
+  </div>
+
+  <!-- ========== 모달 1: 필드 추가 ========== -->
+  <div style="margin-bottom:24px;">
+    <h3 style="font-size:14px;margin-bottom:12px;color:#555;">모달: 커스텀 필드 추가</h3>
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;max-width:780px;overflow:hidden;">
+      <div class="modal-header">
+        <h3>커스텀 필드 추가</h3>
+        <span style="font-size:11px;color:#888;">대상 모델: 품목 (Item)</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>필드 키 (영문) <span class="req">*</span></label>
+            <input type="text" placeholder="예: origin_country" value="allergens">
+            <span class="hint">영문 소문자 + 언더스코어. 저장 후 변경 불가</span>
+          </div>
+          <div class="form-group">
+            <label>표시명 <span class="req">*</span></label>
+            <input type="text" placeholder="사용자에게 보이는 필드명" value="알러지 유발물질">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>필드 유형 <span class="req">*</span></label>
+            <select>
+              <option>텍스트 (TEXT)</option>
+              <option>선택 (SELECT)</option>
+              <option selected>다중선택 (MULTI_SELECT)</option>
+              <option>숫자 (NUMBER)</option>
+              <option>숫자범위 (NUMBER_RANGE)</option>
+              <option>날짜 (DATE)</option>
+              <option>예/아니오 (BOOLEAN)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>필수 여부</label>
+            <select>
+              <option>선택 (필수 아님)</option>
+              <option>필수</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 바인딩 설정 (SELECT/MULTI_SELECT 선택 시 표시) -->
+        <div class="binding-config">
+          <div class="binding-config-title">&#128279; 바인딩 설정 &mdash; 선택/다중선택 유형은 바인딩이 필요합니다</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>바인딩 유형 <span class="req">*</span></label>
+              <select>
+                <option selected>표준코드 (StandardCode)</option>
+                <option>기준정보 (MasterData)</option>
+              </select>
+              <span class="hint">표준코드: 단위, 품목유형 등 코드성 데이터 / 기준정보: 공정, 설비 등 마스터 데이터</span>
+            </div>
+            <div class="form-group">
+              <label>바인딩 대상 <span class="req">*</span></label>
+              <select>
+                <option>선택하세요</option>
+                <option>단위 (UNIT) &mdash; 12건</option>
+                <option>품목유형 (ITEM_TYPE) &mdash; 8건</option>
+                <option>원산지 (ORIGIN) &mdash; 25건</option>
+                <option selected>알레르겐 (ALLERGEN) &mdash; 22건</option>
+              </select>
+              <span class="hint">선택한 표준코드 분류의 하위 데이터가 선택지로 표시됩니다</span>
+            </div>
+          </div>
+
+          <!-- 선택지 미리보기 -->
+          <div style="margin-top:12px;">
+            <div style="font-size:11px;font-weight:600;color:#888;margin-bottom:6px;">선택지 미리보기 (알레르겐 &mdash; 22건)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">밀</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">대두</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">우유</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">계란</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">땅콩</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">새우</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">콜라겐 펩타이드</span>
+              <span style="padding:3px 8px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:11px;">복숭아</span>
+              <span style="padding:3px 8px;color:#888;font-size:11px;">+14건</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 미리보기: 품목 등록 폼에서 보이는 모습 -->
+        <div style="margin-top:20px;padding:16px;background:#fafafa;border:1px dashed #ddd;border-radius:8px;">
+          <div style="font-size:11px;font-weight:600;color:#888;margin-bottom:10px;">&#128065; 품목 등록 폼 미리보기</div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-width:300px;">
+            <label style="font-size:12px;font-weight:600;color:#555;">알러지 유발물질</label>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;padding:8px;border:1px solid #ddd;border-radius:6px;background:#fff;min-height:36px;">
+              <span style="padding:2px 8px;background:#e3f2fd;color:#1565c0;border-radius:4px;font-size:11px;display:flex;align-items:center;gap:4px;">밀 <span style="cursor:pointer;">&times;</span></span>
+              <span style="padding:2px 8px;background:#e3f2fd;color:#1565c0;border-radius:4px;font-size:11px;display:flex;align-items:center;gap:4px;">대두 <span style="cursor:pointer;">&times;</span></span>
+              <span style="padding:2px 8px;background:#e3f2fd;color:#1565c0;border-radius:4px;font-size:11px;display:flex;align-items:center;gap:4px;">우유 <span style="cursor:pointer;">&times;</span></span>
+              <span style="color:#ccc;font-size:12px;padding:2px;">클릭하여 추가...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn">취소</button>
+        <button class="btn btn-primary">필드 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 모달 2: 바인딩 변경 (단위 필드) ========== -->
+  <div style="margin-bottom:24px;">
+    <h3 style="font-size:14px;margin-bottom:12px;color:#555;">모달: 바인딩 변경 (단위 필드 &mdash; 변경 제어 포함)</h3>
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;max-width:780px;overflow:hidden;">
+      <div class="modal-header">
+        <h3>바인딩 변경 &mdash; 수불단위</h3>
+        <span class="system-tag" style="font-size:10px;">시스템 필드</span>
+      </div>
+      <div class="modal-body">
+        <div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:6px;padding:12px;margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:600;color:#e65100;margin-bottom:4px;">&#9888; 단위 필드 변경 주의</div>
+          <div style="font-size:11px;color:#555;line-height:1.6;">
+            수불단위는 <strong>재고, 발주, 생산, 수주, 출하</strong> 전체 프로세스에서 참조됩니다.<br>
+            바인딩 변경으로 기존 선택지가 사라지면, 해당 값을 사용하는 품목에 영향이 갑니다.
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>현재 바인딩</label>
+            <div style="padding:8px 12px;background:#f5f5f5;border:1px solid #ddd;border-radius:6px;font-size:13px;color:#888;">
+              표준코드: 단위 (UNIT) &mdash; 12건
+            </div>
+          </div>
+          <div class="form-group">
+            <label>변경할 바인딩 <span class="req">*</span></label>
+            <select>
+              <option>표준코드: 단위 (UNIT) &mdash; 12건 (현재)</option>
+              <option>표준코드: 단위_확장 (UNIT_EXT) &mdash; 18건</option>
+              <option>표준코드: 새 분류 추가...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 영향도 분석 결과 -->
+        <div style="margin-top:8px;">
+          <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:8px;">영향도 분석</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;padding:12px;">
+              <div style="font-size:11px;color:#2e7d32;font-weight:600;margin-bottom:6px;">&#10003; 유지되는 선택지</div>
+              <div style="font-size:12px;color:#555;">KG, EA, BOX, L, PACK, g, ml, 병, 캔, 봉, 통, 장</div>
+              <div style="font-size:11px;color:#888;margin-top:4px;">12건 &rarr; 모두 유지</div>
+            </div>
+            <div style="background:#e3f2fd;border:1px solid #90caf9;border-radius:6px;padding:12px;">
+              <div style="font-size:11px;color:#1565c0;font-weight:600;margin-bottom:6px;">+ 추가되는 선택지</div>
+              <div style="font-size:12px;color:#555;">oz, lb, gal, fl.oz, cc, 근</div>
+              <div style="font-size:11px;color:#888;margin-top:4px;">6건 추가</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding:10px;background:#e8f5e9;border:1px solid #c8e6c9;border-radius:6px;font-size:12px;color:#2e7d32;text-align:center;font-weight:500;">
+            &#10003; 기존 선택지가 모두 유지됩니다. 안전하게 변경 가능합니다.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn">취소</button>
+        <button class="btn btn-success">바인딩 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 모달 3: 품목 단위 변경 제어 ========== -->
+  <div style="margin-bottom:24px;">
+    <h3 style="font-size:14px;margin-bottom:12px;color:#555;">모달: 개별 품목 단위 변경 시 (품목관리 화면에서 호출)</h3>
+    <div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;max-width:780px;overflow:hidden;">
+      <div class="modal-header">
+        <h3>단위 변경 검증 &mdash; 콜라겐 펩타이드 (ITEM-0002)</h3>
+        <span style="font-size:11px;color:#e65100;font-weight:600;">수불단위: KG &rarr; EA</span>
+      </div>
+      <div class="modal-body">
+        <!-- 검증 항목 -->
+        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:10px;">변경 전 자동 검증</div>
+
+        <div style="border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
+          <!-- 1. 진행 중 트랜잭션 -->
+          <div style="padding:12px 16px;border-bottom:1px solid #eee;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:16px;">&#10060;</span>
+              <span style="font-size:13px;font-weight:600;color:#c62828;">진행 중 발주서 3건</span>
+              <span style="font-size:10px;color:#999;margin-left:auto;">차단</span>
+            </div>
+            <div style="font-size:11px;color:#555;padding-left:26px;">
+              PO-2026-0045 (500 KG, 진행중) &middot; PO-2026-0048 (200 KG, 진행중) &middot; PO-2026-0051 (300 KG, 요청)
+            </div>
+          </div>
+          <!-- 2. 생산지시 -->
+          <div style="padding:12px 16px;border-bottom:1px solid #eee;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:16px;">&#10060;</span>
+              <span style="font-size:13px;font-weight:600;color:#c62828;">진행 중 생산지시 1건</span>
+              <span style="font-size:10px;color:#999;margin-left:auto;">차단</span>
+            </div>
+            <div style="font-size:11px;color:#555;padding-left:26px;">
+              PRD-2026-0012 (프로틴 바 1,000EA &rarr; 콜라겐 펩타이드 300 KG 소요)
+            </div>
+          </div>
+          <!-- 3. 재고 -->
+          <div style="padding:12px 16px;border-bottom:1px solid #eee;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:16px;">&#9888;&#65039;</span>
+              <span style="font-size:13px;font-weight:600;color:#e65100;">현재고 500 KG 존재</span>
+              <span style="font-size:10px;color:#999;margin-left:auto;">경고</span>
+            </div>
+            <div style="font-size:11px;color:#555;padding-left:26px;">
+              재고 단위가 KG &rarr; EA로 변환됩니다. 변환 계수를 입력하세요.
+            </div>
+            <div style="padding-left:26px;margin-top:6px;display:flex;align-items:center;gap:8px;">
+              <span style="font-size:11px;color:#888;">1 KG =</span>
+              <input type="number" placeholder="?" style="width:60px;padding:4px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+              <span style="font-size:11px;color:#888;">EA</span>
+              <span style="font-size:10px;color:#999;margin-left:8px;">미입력 시 변경 불가</span>
+            </div>
+          </div>
+          <!-- 4. BOM -->
+          <div style="padding:12px 16px;border-bottom:1px solid #eee;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:16px;">&#128196;</span>
+              <span style="font-size:13px;font-weight:600;color:#555;">BOM 사용 4건</span>
+              <span style="font-size:10px;color:#999;margin-left:auto;">연쇄변경</span>
+            </div>
+            <div style="font-size:11px;color:#555;padding-left:26px;">
+              프로틴 바 v1.0 (300 KG) &middot; 프로틴 바 v2.0 (280 KG) &middot; 교자 v1.0 (200 KG) &middot; 왕프로틴 바 v1.0 (350 KG)
+            </div>
+          </div>
+          <!-- 5. 수주 -->
+          <div style="padding:12px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:16px;">&#10004;&#65039;</span>
+              <span style="font-size:13px;font-weight:500;color:#2e7d32;">진행 중 수주 없음</span>
+              <span style="font-size:10px;color:#999;margin-left:auto;">통과</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 종합 판정 -->
+        <div style="margin-top:16px;padding:14px;background:#ffebee;border:1px solid #ffcdd2;border-radius:8px;text-align:center;">
+          <div style="font-size:14px;font-weight:700;color:#c62828;">&#10060; 변경 차단</div>
+          <div style="font-size:12px;color:#555;margin-top:4px;">
+            진행 중 트랜잭션(발주 3건, 생산지시 1건)을 완료 또는 취소한 후 변경하세요.
+          </div>
+        </div>
+
+        <!-- 이력 안내 -->
+        <div style="margin-top:12px;font-size:11px;color:#888;text-align:center;">
+          단위 변경 시 이력 자동 기록: "수불단위 KG &rarr; EA 변경 (변환계수: 1KG=?EA, 변경자: 홍길동, 2026-03-09)"
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn">취소</button>
+        <button class="btn btn-danger" disabled style="opacity:0.4;">변경 실행 (차단됨)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 섹션: 품목 등록 폼에서의 반영 예시 ========== -->
+  <div class="section-divider">
+    <div class="section-divider-label">&#9660; 품목 등록 폼 반영 예시 (커스텀 필드 동적 렌더링) &#9660;</div>
+  </div>
+
+  <div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:24px;max-width:800px;margin-bottom:24px;">
+    <h3 style="font-size:14px;margin-bottom:4px;">품목 등록 &mdash; 커스텀 필드 영역</h3>
+    <div style="font-size:11px;color:#888;margin-bottom:16px;">CustomFieldDefinition 목록 기반으로 동적 렌더링. 시스템 필드 + 사용자 필드 순서대로 표시</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+      <!-- 시스템: 수불단위 (SELECT + 표준코드:단위) -->
+      <div class="form-group">
+        <label>수불단위 <span class="req">*</span> <span class="system-tag" style="font-size:8px;">시스템</span></label>
+        <select>
+          <option>선택</option>
+          <option selected>KG (킬로그램)</option>
+          <option>EA (개)</option>
+          <option>BOX (박스)</option>
+          <option>L (리터)</option>
+          <option>PACK (팩)</option>
+        </select>
+        <span class="hint">바인딩: 표준코드 &rarr; 단위</span>
+      </div>
+
+      <!-- 시스템: 소요단위 (SELECT + 표준코드:단위) -->
+      <div class="form-group">
+        <label>소요단위 <span class="system-tag" style="font-size:8px;">시스템</span></label>
+        <select>
+          <option>선택</option>
+          <option selected>KG (킬로그램)</option>
+          <option>EA (개)</option>
+          <option>BOX (박스)</option>
+        </select>
+        <span class="hint">바인딩: 표준코드 &rarr; 단위</span>
+      </div>
+
+      <!-- 시스템: 품목유형 (SELECT + 표준코드:품목유형) -->
+      <div class="form-group">
+        <label>품목유형 <span class="system-tag" style="font-size:8px;">시스템</span></label>
+        <select>
+          <option>선택</option>
+          <option>프로틴 바류</option>
+          <option selected>분리대두단백류</option>
+          <option>소스류</option>
+          <option>곡류</option>
+          <option>유제품류</option>
+        </select>
+        <span class="hint">바인딩: 표준코드 &rarr; 품목유형</span>
+      </div>
+
+      <!-- 시스템: 규격 (TEXT, 바인딩 없음) -->
+      <div class="form-group">
+        <label>규격 <span class="system-tag" style="font-size:8px;">시스템</span></label>
+        <input type="text" placeholder="자유 입력" value="전지 (앞다리)">
+        <span class="hint">텍스트 자유 입력</span>
+      </div>
+
+      <!-- 시스템: 소분류 (TEXT, 바인딩 없음) -->
+      <div class="form-group">
+        <label>소분류 <span class="system-tag" style="font-size:8px;">시스템</span></label>
+        <input type="text" placeholder="자유 입력" value="축산물">
+      </div>
+
+      <!-- 사용자: 원산지 (SELECT + 표준코드:원산지) -->
+      <div class="form-group">
+        <label>원산지 <span class="user-tag" style="font-size:8px;">사용자</span></label>
+        <select>
+          <option>선택</option>
+          <option selected>국내산</option>
+          <option>미국산</option>
+          <option>호주산</option>
+          <option>스페인산</option>
+          <option>캐나다산</option>
+        </select>
+        <span class="hint">바인딩: 표준코드 &rarr; 원산지</span>
+      </div>
+
+      <!-- 사용자: 알러지 유발물질 (MULTI_SELECT + 표준코드:알레르겐) -->
+      <div class="form-group" style="grid-column:span 2;">
+        <label>알러지 유발물질 <span class="user-tag" style="font-size:8px;">사용자</span></label>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;padding:8px;border:1px solid #ddd;border-radius:6px;background:#fff;min-height:36px;">
+          <span style="padding:2px 8px;background:#e3f2fd;color:#1565c0;border-radius:4px;font-size:11px;display:flex;align-items:center;gap:4px;">콜라겐 펩타이드 <span style="cursor:pointer;">&times;</span></span>
+          <span style="color:#ccc;font-size:12px;padding:2px;">클릭하여 추가...</span>
+        </div>
+        <span class="hint">바인딩: 표준코드 &rarr; 알레르겐 (식약처 22종)</span>
+      </div>
+
+      <!-- 사용자: 보관온도범위 (NUMBER_RANGE, 바인딩 없음) -->
+      <div class="form-group">
+        <label>보관온도범위 <span class="user-tag" style="font-size:8px;">사용자</span></label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="number" value="-25" style="width:70px;text-align:right;">
+          <span style="color:#888;">~</span>
+          <input type="number" value="-18" style="width:70px;text-align:right;">
+          <span style="color:#888;">&#8451;</span>
+        </div>
+        <span class="hint">숫자범위 직접 입력</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- V2 로드맵 -->
+  <div class="roadmap-section">
+    <h5>향후 커스텀 필드 v2에서 추가 예정 기능</h5>
+    <div class="roadmap-item"><div class="ri-icon">1</div><span><strong>필드 그룹핑</strong> &mdash; 커스텀 필드를 그룹(섹션)으로 묶어 폼 UI 구조화. "식품정보", "물류정보" 등 섹션 분리</span></div>
+    <div class="roadmap-item"><div class="ri-icon">2</div><span><strong>조건부 표시</strong> &mdash; 대분류가 "완제품"일 때만 "판매단가" 필드 표시 등 조건부 필드 노출</span></div>
+    <div class="roadmap-item"><div class="ri-icon">3</div><span><strong>필드 유효성 검증</strong> &mdash; 정규식, 최소/최대값, 문자열 길이 등 커스텀 밸리데이션 규칙 정의</span></div>
+    <div class="roadmap-item"><div class="ri-icon">4</div><span><strong>필드 복제</strong> &mdash; 다른 모델(설비, BOM)에서 정의한 커스텀 필드를 품목에도 동일하게 복제</span></div>
+    <div class="roadmap-item"><div class="ri-icon">5</div><span><strong>단위 변환 계수</strong> &mdash; 수불단위 &harr; 소요단위 변환 계수 정의. 커스텀 필드와 연계하여 단위 체계 통합</span></div>
+  </div>
+
+  <div style="margin-top:20px;text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+
+<script>
+function switchModel(name) {
+  document.querySelectorAll('.model-tab').forEach(t => t.classList.remove('active'));
+  var idx = {item:0, equipment:1, bom:2, process:3, partner:4}[name] || 0;
+  document.querySelectorAll('.model-tab')[idx].classList.add('active');
+}
+function showModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IoT 센서연계 - 리빙라이프 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* IoT 탭 */
+  .iot-tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 0; flex-wrap: wrap; }
+  .iot-tab { padding: 10px 20px; font-size: 13px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s; background: none; border-top: none; border-left: none; border-right: none; white-space: nowrap; }
+  .iot-tab:hover { color: #333; }
+  .iot-tab.active { color: #0288d1; border-bottom-color: #0288d1; }
+
+  /* 탭 패널 */
+  .tab-panel { background: #fff; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 8px 8px; margin-bottom: 20px; overflow: hidden; }
+
+  /* 필터바 */
+  .filter-bar { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eee; background: #fafafa; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="date"] { width: 130px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .date-range { display: flex; align-items: center; gap: 6px; }
+  .filter-bar .date-sep { font-size: 12px; color: #bbb; }
+  .filter-bar .spacer { flex: 1; }
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #0288d1; color: #fff; border-color: #0288d1; }
+  .btn-primary:hover { background: #0277bd; }
+  .btn-reset { color: #666; }
+
+  /* 테이블 헤더 */
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 13px; font-weight: 600; color: #555; }
+  .result-count { font-size: 12px; color: #888; }
+
+  /* 테이블 */
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f0f8ff; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: 'SF Mono', Consolas, monospace; font-size: 12px; }
+
+  /* 날짜/시간 */
+  .datetime { white-space: nowrap; }
+  .datetime .date { font-weight: 600; color: #333; font-size: 12px; }
+  .datetime .time { color: #999; font-size: 11px; margin-left: 4px; }
+
+  /* 라인 배지 */
+  .line-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .line-1 { background: #e3f2fd; color: #1565c0; }
+  .line-2 { background: #e8f5e9; color: #2e7d32; }
+  .line-3 { background: #fff3e0; color: #e65100; }
+
+  /* 판정 배지 */
+  .judge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .judge-ok  { background: #e8f5e9; color: #2e7d32; }
+  .judge-ng  { background: #ffebee; color: #c62828; }
+  .judge-re  { background: #fff8e1; color: #f57f17; }
+
+  /* 롤교체 배지 */
+  .roll-yes { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; background: #fff3e0; color: #e65100; }
+  .roll-no  { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; color: #aaa; background: #f5f5f5; }
+
+  /* 빈 상태 */
+  .empty-state { padding: 48px 20px; text-align: center; color: #bbb; }
+  .empty-state p { font-size: 13px; }
+
+  /* dev-note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 5px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .api-dummy-note { display: inline-block; background: #fff3e0; color: #e65100; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+  .api-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .api-table th { padding: 6px 10px; font-size: 11px; font-weight: 600; color: #666; background: #f5f5f5; border: 1px solid #eee; text-align: left; }
+  .api-table td { padding: 6px 10px; font-size: 11px; border: 1px solid #eee; }
+  .api-table code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 36px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+
+  /* wireframe-note */
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* IPS: WO 칩 */
+  .wo-chip { font-family: 'SF Mono', Consolas, monospace; font-size: 11px; color: #01579b; background: #e1f5fe; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
+
+  /* IPS: 수집 상태 배지 */
+  .ips-status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .ips-collecting { background: #e8f5e9; color: #2e7d32; }
+  .ips-reset      { background: #fff3e0; color: #e65100; }
+
+  /* IPS: WO 완료 구분행 */
+  .wo-sep-row td { background: #fff8e1 !important; border-top: 1px solid #ffe082; border-bottom: 1px solid #ffe082; padding: 7px 12px; font-size: 11px; color: #795548; font-weight: 600; }
+  .wo-sep-row:hover td { background: #fff3cd !important; }
+
+  /* IPS: WO 그룹 첫 행 상단선 */
+  .wo-group-start td { border-top: 2px solid #b3e5fc; }
+</style>
+</head>
+<body><div class="page">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header">
+    <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / IoT 모니터링</div>
+    <h1>IoT 센서연계</h1>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- 개발자 주석 -->
+  <!-- 탭 버튼 -->
+  <div class="iot-tabs">
+    <button class="iot-tab active" onclick="switchTab(this,'tab-ips')">IPS 필름지</button>
+    <button class="iot-tab" onclick="switchTab(this,'tab-cap')">캡 사용수량</button>
+    <button class="iot-tab" onclick="switchTab(this,'tab-weight')">중량선별</button>
+    <button class="iot-tab" onclick="switchTab(this,'tab-count')">개별 수량 카운팅</button>
+    <button class="iot-tab" onclick="switchTab(this,'tab-case')">제함기 포장 수량</button>
+    <button class="iot-tab" onclick="switchTab(this,'tab-box')">박스 수량 카운트</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 1: IPS 필름지
+  ═══════════════════════════════════════════ -->
+  <div id="tab-ips" class="tab-panel">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-22" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option selected>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>IPS 필름지 수집 이력 — 라인1 · 2026-04-22 <span style="font-size:11px;color:#aaa;font-weight:400;margin-left:8px;">1분 단위 수집 · 작업지시 완료 시 누적 초기화</span></h3>
+      <span class="result-count" id="ips-count">총 15건 (목업)</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th>작업지시</th>
+          <th class="amount">1분 사용량 (m)</th>
+          <th class="amount">누적 사용량 (m)</th>
+          <th>상태</th>
+          <th>비고</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- ── WO-20260422-001 ── -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:00</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-001</span></td>
+          <td class="amount">1.3</td>
+          <td class="amount">1.3</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:01</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-001</span></td>
+          <td class="amount">1.4</td>
+          <td class="amount">2.7</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:02</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-001</span></td>
+          <td class="amount">1.2</td>
+          <td class="amount">3.9</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:03</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-001</span></td>
+          <td class="amount">1.5</td>
+          <td class="amount">5.4</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:04</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-001</span></td>
+          <td class="amount">1.3</td>
+          <td class="amount">6.7</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <!-- WO 완료 구분행 -->
+        <tr class="wo-sep-row">
+          <td colspan="7">
+            &#9654; WO-20260422-001 &nbsp;작업지시 완료 &nbsp;&#8212;&nbsp; 총 필름 사용량 <strong>6.7 m</strong> &nbsp;·&nbsp; <span style="color:#e65100;">누적 초기화</span> &nbsp;(09:05)
+          </td>
+        </tr>
+
+        <!-- ── WO-20260422-002 ── -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:06</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-002</span></td>
+          <td class="amount">1.4</td>
+          <td class="amount">1.4</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:07</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-002</span></td>
+          <td class="amount">1.3</td>
+          <td class="amount">2.7</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:08</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-002</span></td>
+          <td class="amount">1.5</td>
+          <td class="amount">4.2</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:09</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-002</span></td>
+          <td class="amount">1.2</td>
+          <td class="amount">5.4</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:10</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-002</span></td>
+          <td class="amount">1.4</td>
+          <td class="amount">6.8</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <!-- WO 완료 구분행 -->
+        <tr class="wo-sep-row">
+          <td colspan="7">
+            &#9654; WO-20260422-002 &nbsp;작업지시 완료 &nbsp;&#8212;&nbsp; 총 필름 사용량 <strong>6.8 m</strong> &nbsp;·&nbsp; <span style="color:#e65100;">누적 초기화</span> &nbsp;(09:11)
+          </td>
+        </tr>
+
+        <!-- ── WO-20260422-003 (진행중) ── -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:12</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-003</span></td>
+          <td class="amount">1.3</td>
+          <td class="amount">1.3</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:13</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-003</span></td>
+          <td class="amount">1.5</td>
+          <td class="amount">2.8</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:14</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-003</span></td>
+          <td class="amount">1.2</td>
+          <td class="amount">4.0</td>
+          <td><span class="ips-status ips-collecting">수집중</span></td>
+          <td style="color:#0288d1;font-size:11px;">&#9679; 작업지시 진행중</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 2: 캡 사용수량
+  ═══════════════════════════════════════════ -->
+  <div id="tab-cap" class="tab-panel" style="display:none">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-22" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <span class="filter-label">작업지시</span>
+      <input type="text" placeholder="WO 번호 검색" style="width:140px" />
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>캡 사용수량 수집 이력</h3>
+      <span class="result-count">총 8건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th>작업지시</th>
+          <th class="amount">사용수량 (EA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- WO-20260422-031 (라인1) — 진행중 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-031</span></td>
+          <td class="amount">312</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:00</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-031</span></td>
+          <td class="amount">308</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-031</span></td>
+          <td class="amount">318</td>
+        </tr>
+        <tr>
+          <td colspan="4" style="color:#0288d1;font-size:11px;">&#9679; 작업지시 진행중 — 현재 누적 938EA 사용됨</td>
+        </tr>
+        <!-- WO-20260422-032 (라인2) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:30</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-032</span></td>
+          <td class="amount">301</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:00</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-032</span></td>
+          <td class="amount">294</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="4">▶ WO-20260422-032 작업지시 완료 — 총 캡 사용량 595EA (13:45)</td>
+        </tr>
+        <!-- WO-20260422-033 (라인3) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">10:30</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-033</span></td>
+          <td class="amount">325</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">10:00</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-033</span></td>
+          <td class="amount">287</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="4">▶ WO-20260422-033 작업지시 완료 — 총 캡 사용량 612EA (10:55)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 3: 중량선별
+  ═══════════════════════════════════════════ -->
+  <div id="tab-weight" class="tab-panel" style="display:none">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-16" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <span class="filter-label">작업지시</span>
+      <input type="text" placeholder="WO 번호 검색" style="width:140px" />
+      <span class="filter-label">판정</span>
+      <select>
+        <option value="">전체</option>
+        <option>정상</option>
+        <option>불량</option>
+        <option>재검</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>중량선별 수집 이력</h3>
+      <span class="result-count">총 7건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th>작업지시</th>
+          <th class="amount">측정중량 (g)</th>
+          <th class="amount">기준중량 (g)</th>
+          <th class="amount">편차 (g)</th>
+          <th>판정</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- WO-20260422-007 (라인1) — 진행중 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:10</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-007</span></td>
+          <td class="amount">251.2</td>
+          <td class="amount">250.0</td>
+          <td class="amount">+1.2</td>
+          <td><span class="judge judge-ok">정상</span></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:55</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-007</span></td>
+          <td class="amount">247.3</td>
+          <td class="amount">250.0</td>
+          <td class="amount" style="color:#c62828;">-2.7</td>
+          <td><span class="judge judge-ng">불량</span></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">09:10</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-007</span></td>
+          <td class="amount">249.9</td>
+          <td class="amount">250.0</td>
+          <td class="amount">-0.1</td>
+          <td><span class="judge judge-ok">정상</span></td>
+        </tr>
+        <tr>
+          <td colspan="7" style="color:#0288d1;font-size:11px;">&#9679; 작업지시 진행중</td>
+        </tr>
+        <!-- WO-20260422-008 (라인2) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">10:20</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-008</span></td>
+          <td class="amount">250.8</td>
+          <td class="amount">250.0</td>
+          <td class="amount">+0.8</td>
+          <td><span class="judge judge-ok">정상</span></td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">10:05</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-008</span></td>
+          <td class="amount">252.4</td>
+          <td class="amount">250.0</td>
+          <td class="amount">+2.4</td>
+          <td><span class="judge judge-re">재검</span></td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="7">▶ WO-20260422-008 작업지시 완료 — 총 측정 2건 · 정상 1 / 재검 1 (10:22)</td>
+        </tr>
+        <!-- WO-20260421-005 (라인3) — 완료 -->
+        <tr class="wo-group-start" style="background:#fff5f5;">
+          <td><span class="datetime"><span class="date">2026-04-21</span><span class="time">16:50</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260421-005</span></td>
+          <td class="amount">243.1</td>
+          <td class="amount">250.0</td>
+          <td class="amount" style="color:#c62828;font-weight:700;">-6.9</td>
+          <td><span class="judge judge-ng">불량</span></td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="7">▶ WO-20260421-005 작업지시 완료 — 총 측정 1건 · 불량 1 (16:55)</td>
+        </tr>
+        <!-- WO-20260420-003 (라인2) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-20</span><span class="time">11:30</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260420-003</span></td>
+          <td class="amount">250.5</td>
+          <td class="amount">250.0</td>
+          <td class="amount">+0.5</td>
+          <td><span class="judge judge-ok">정상</span></td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="7">▶ WO-20260420-003 작업지시 완료 — 총 측정 1건 · 정상 1 (11:35)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 4: 개별 수량 카운팅
+  ═══════════════════════════════════════════ -->
+  <div id="tab-count" class="tab-panel" style="display:none">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-22" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <span class="filter-label">작업지시</span>
+      <input type="text" placeholder="WO 번호 검색" style="width:140px" />
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>개별 수량 카운팅 수집 이력</h3>
+      <span class="result-count">총 9건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th>작업지시</th>
+          <th class="amount">사이클 타임 (초)</th>
+          <th class="amount">누적 수량 (EA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- WO-20260422-011 (라인1) — 진행중 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:02:45</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-011</span></td>
+          <td class="amount">18</td>
+          <td class="amount">148</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:02:27</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-011</span></td>
+          <td class="amount">17</td>
+          <td class="amount">147</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:02:10</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-011</span></td>
+          <td class="amount">18</td>
+          <td class="amount">146</td>
+        </tr>
+        <tr>
+          <td colspan="5" style="color:#0288d1;font-size:11px;">&#9679; 작업지시 진행중 — 현재 148EA 생산됨</td>
+        </tr>
+        <!-- WO-20260422-012 (라인2) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:58:33</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-012</span></td>
+          <td class="amount">21</td>
+          <td class="amount">87</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:58:12</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-012</span></td>
+          <td class="amount">22</td>
+          <td class="amount">86</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:57:50</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-012</span></td>
+          <td class="amount">20</td>
+          <td class="amount">85</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="5">▶ WO-20260422-012 작업지시 완료 — 총 생산 87EA · 평균 사이클 타임 21초 (13:01)</td>
+        </tr>
+        <!-- WO-20260422-013 (라인3) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">11:44:08</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-013</span></td>
+          <td class="amount">19</td>
+          <td class="amount">62</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">11:43:49</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-013</span></td>
+          <td class="amount">19</td>
+          <td class="amount">61</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">11:43:30</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-013</span></td>
+          <td class="amount">20</td>
+          <td class="amount">60</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="5">▶ WO-20260422-013 작업지시 완료 — 총 생산 62EA · 평균 사이클 타임 19초 (11:46)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 5: 제함기 포장 수량
+  ═══════════════════════════════════════════ -->
+  <div id="tab-case" class="tab-panel" style="display:none">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-16" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>제함기 포장 수량 수집 이력</h3>
+      <span class="result-count">총 8건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th class="amount">부자재 사용량 (EA)</th>
+          <th class="amount">박스 생산량 (EA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td class="amount">260</td>
+          <td class="amount">260</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td class="amount">248</td>
+          <td class="amount">248</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:00</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td class="amount">241</td>
+          <td class="amount">241</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">10:00</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td class="amount">235</td>
+          <td class="amount">234</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-21</span><span class="time">15:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td class="amount">296</td>
+          <td class="amount">296</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-21</span><span class="time">09:00</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td class="amount">225</td>
+          <td class="amount">225</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-20</span><span class="time">13:00</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td class="amount">252</td>
+          <td class="amount">250</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-19</span><span class="time">17:00</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td class="amount">480</td>
+          <td class="amount">480</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       탭 6: 박스 수량 카운트
+  ═══════════════════════════════════════════ -->
+  <div id="tab-box" class="tab-panel" style="display:none">
+    <div class="filter-bar">
+      <span class="filter-label">수집일</span>
+      <div class="date-range">
+        <input type="date" value="2026-04-22" />
+        <span class="date-sep">~</span>
+        <input type="date" value="2026-04-22" />
+      </div>
+      <span class="filter-label">라인</span>
+      <select>
+        <option value="">전체</option>
+        <option>라인1</option>
+        <option>라인2</option>
+        <option>라인3</option>
+      </select>
+      <span class="filter-label">작업지시</span>
+      <input type="text" placeholder="WO 번호 검색" style="width:140px" />
+      <div class="spacer"></div>
+      <button class="btn btn-reset">초기화</button>
+      <button class="btn btn-primary">조회</button>
+    </div>
+    <div class="table-header">
+      <h3>박스 수량 카운트 수집 이력</h3>
+      <span class="result-count">총 8건</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>수집일시</th>
+          <th>라인</th>
+          <th>작업지시</th>
+          <th class="amount">사이클 타임 (초)</th>
+          <th class="amount">누적 수량 (EA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- WO-20260422-021 (라인1) — 진행중 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:02:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-021</span></td>
+          <td class="amount">92</td>
+          <td class="amount">54</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">14:00:58</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-021</span></td>
+          <td class="amount">88</td>
+          <td class="amount">53</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">13:59:30</span></span></td>
+          <td><span class="line-badge line-1">라인1</span></td>
+          <td><span class="wo-chip">WO-20260422-021</span></td>
+          <td class="amount">91</td>
+          <td class="amount">52</td>
+        </tr>
+        <tr>
+          <td colspan="5" style="color:#0288d1;font-size:11px;">&#9679; 작업지시 진행중 — 현재 54EA 생산됨</td>
+        </tr>
+        <!-- WO-20260422-022 (라인2) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:55:20</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-022</span></td>
+          <td class="amount">95</td>
+          <td class="amount">42</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:53:45</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-022</span></td>
+          <td class="amount">98</td>
+          <td class="amount">41</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">12:52:07</span></span></td>
+          <td><span class="line-badge line-2">라인2</span></td>
+          <td><span class="wo-chip">WO-20260422-022</span></td>
+          <td class="amount">93</td>
+          <td class="amount">40</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="5">▶ WO-20260422-022 작업지시 완료 — 총 박스 42EA · 평균 사이클 타임 95초 (12:57)</td>
+        </tr>
+        <!-- WO-20260422-023 (라인3) — 완료 -->
+        <tr class="wo-group-start">
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">11:30:15</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-023</span></td>
+          <td class="amount">105</td>
+          <td class="amount">28</td>
+        </tr>
+        <tr>
+          <td><span class="datetime"><span class="date">2026-04-22</span><span class="time">11:28:30</span></span></td>
+          <td><span class="line-badge line-3">라인3</span></td>
+          <td><span class="wo-chip">WO-20260422-023</span></td>
+          <td class="amount">102</td>
+          <td class="amount">27</td>
+        </tr>
+        <tr class="wo-sep-row">
+          <td colspan="5">▶ WO-20260422-023 작업지시 완료 — 총 박스 28EA · 평균 사이클 타임 104초 (11:32)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+function switchTab(el, tabId) {
+  document.querySelectorAll('.iot-tab').forEach(function(t) { t.classList.remove('active'); });
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.style.display = 'none'; });
+  document.getElementById(tabId).style.display = '';
+}
+</script>
+</body>
+</html>

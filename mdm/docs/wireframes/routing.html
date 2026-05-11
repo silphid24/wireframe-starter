@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>라우팅관리 v1 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-success:hover { background: #43a047; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-info { background: #2196f3; color: #fff; border-color: #2196f3; }
+  .btn-info:hover { background: #1976d2; }
+
+  /* 3-Panel Split Layout */
+  .split-3 { display: grid; grid-template-columns: 350px 1fr; gap: 16px; }
+  .right-panels { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.inactive { background: #f5f5f5; color: #888; }
+
+  .category-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .category-badge.finished { background: #e3f2fd; color: #1565c0; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Summary Cards */
+  .summary-cards { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .summary-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; text-align: center; }
+  .summary-card .sc-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .summary-card .sc-value { font-size: 16px; font-weight: 700; }
+  .summary-card .sc-sub { font-size: 10px; color: #999; margin-top: 2px; }
+
+  /* Flow */
+  .flow-container { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; align-items: center; }
+  .flow-card { min-width: 120px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; text-align: center; flex-shrink: 0; }
+  .flow-card.ccp { border-color: #e53935; background: #fff5f5; }
+  .flow-card.final { border-color: #333; border-width: 2px; }
+  .flow-card .fc-seq { font-size: 10px; color: #888; }
+  .flow-card .fc-name { font-size: 13px; font-weight: 600; margin: 4px 0; }
+  .flow-card .fc-time { font-size: 11px; color: #e65100; }
+  .flow-card .fc-equip { font-size: 10px; color: #1565c0; margin-top: 2px; }
+  .flow-card .fc-temp { font-size: 10px; color: #888; }
+  .flow-card .fc-ccp { font-size: 9px; color: #e53935; font-weight: 700; margin-top: 2px; }
+  .flow-card .fc-final { font-size: 9px; color: #333; font-weight: 700; margin-top: 2px; }
+  .flow-card .fc-wh { font-size: 9px; color: #5c6bc0; font-weight: 600; margin-top: 4px; padding-top: 3px; border-top: 1px dashed #e8eaf6; }
+  .flow-card .fc-wh-none { font-size: 9px; color: #ccc; margin-top: 4px; padding-top: 3px; border-top: 1px dashed #f0f0f0; }
+  .flow-card .fc-mat { font-size: 9px; color: #1b5e20; font-weight: 600; margin-top: 3px; }
+  .flow-card .fc-mat-none { font-size: 9px; color: #ccc; margin-top: 3px; }
+  .flow-arrow { font-size: 16px; color: #ccc; flex-shrink: 0; }
+
+  .flow-summary { font-size: 12px; color: #555; padding: 8px 0; text-align: right; }
+  .flow-summary strong { color: #e65100; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .api-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  .api-table th { text-align: left; padding: 5px 8px; font-size: 11px; font-weight: 600; color: #888; background: #fafafa; border-bottom: 1px solid #eee; }
+  .api-table td { padding: 5px 8px; border-bottom: 1px solid #f5f5f5; vertical-align: top; }
+  .api-table code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; font-size: 11px; color: #333; white-space: nowrap; }
+  .api-table .method { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #fff; min-width: 44px; text-align: center; }
+  .api-table .get { background: #2196f3; }
+  .api-table .post { background: #4caf50; }
+  .api-table .patch { background: #ff9800; }
+  .api-table .put { background: #7b1fa2; }
+  .api-table .delete { background: #e53935; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Roadmap */
+  .roadmap-section { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .roadmap-section h5 { font-size: 12px; font-weight: 600; color: #7b1fa2; margin-bottom: 8px; }
+  .roadmap-item { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 6px; }
+  .roadmap-item .ri-icon { width: 18px; height: 18px; border-radius: 4px; background: #ede7f6; color: #7b1fa2; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+
+  /* Tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Modal */
+  dialog { border: none; border-radius: 12px; padding: 0; box-shadow: 0 8px 32px rgba(0,0,0,.2); max-width: 480px; width: 90%; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #999; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Drag list */
+  .drag-list { list-style: none; }
+  .drag-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 4px; cursor: grab; font-size: 13px; }
+  .drag-item .drag-handle { color: #ccc; font-size: 14px; }
+  .drag-item .drag-seq { font-size: 11px; color: #888; font-weight: 600; min-width: 20px; }
+  .drag-item .drag-name { flex: 1; font-weight: 500; }
+  .drag-item .drag-time { font-size: 11px; color: #e65100; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 기준정보설정</div>
+      <h1>라우팅관리 <span style="font-size:12px;color:#888;font-weight:400;">v1</span></h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="switchTab('tab-register')">+ 라우팅 등록</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임 v1</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 기존 UI 대비 변경: <strong>공정 플로우 시각화</strong>(설비=공정연결설비에서 선택/시간/온도 표시), <strong>총리드타임 자동계산</strong>, <strong>라우팅분류 제거</strong>, <strong>라우팅 복사</strong>.
+  </div>
+
+  <!-- Dev Note -->
+  <div class="dev-note">
+    <div class="dev-note-header">
+      <span class="icon">&#128736;</span> 프론트엔드 개발 가이드 &mdash; 라우팅관리 v1
+    </div>
+    <div class="dev-note-body">
+      <!-- 화면 역할 -->
+      <div class="dev-note-section">
+        <h5>화면 역할</h5>
+        <p>
+          생산 공정 순서(<strong>라우팅</strong>) 정의. 품목별 생산 경로 지정.<br>
+          공정 플로우 시각화로 전체 생산 흐름 파악.
+        </p>
+      </div>
+      <!-- 화면 경로 -->
+      <div class="dev-note-section">
+        <h5>화면 경로 &amp; 데이터 구조</h5>
+        <p>
+          <code>/masterdata/routings</code><br>
+          코드 자동생성: <code>RT-001</code><br>
+          <strong>RoutingProcess</strong>: routing FK + process FK + sequence + is_final_step + <strong>output_warehouse FK</strong> (완료 후 이동 창고, nullable) + <strong>input_warehouse FK</strong> (자재 사용 창고, nullable)<br>
+          <strong>RoutingItem</strong>: routing FK + item FK (1:1 &mdash; 품목은 하나의 라우팅만 가능)
+        </p>
+      </div>
+      <!-- 핵심 비즈니스 규칙 -->
+      <div class="dev-note-section">
+        <h5>핵심 비즈니스 규칙</h5>
+        <div class="rule"><span class="dot" style="background:#e53935;"></span> <span><strong>품목-라우팅 1:1 관계</strong>: 하나의 품목은 하나의 라우팅에만 배정 가능 (RoutingItem unique on item)</span></div>
+        <div class="rule"><span class="dot" style="background:#e65100;"></span> <span><strong>최종절차(is_final_step)</strong>: 마지막 공정에 체크. 생산실적 등록 시 이 공정 완료 = 생산 완료. <strong>최종절차의 output_warehouse는 반드시 품질창고로 설정</strong> — POP 완료 시 LOT가 자동으로 품질창고에 입고됨</span></div>
+        <div class="rule"><span class="dot" style="background:#1565c0;"></span> <span><strong>총리드타임</strong>: 각 공정의 표준작업시간 합산 (프론트에서 계산 표시)</span></div>
+        <div class="rule"><span class="dot" style="background:#1565c0;"></span> <span><strong>공정 순서 변경</strong>: RoutingProcess.sequence 업데이트 (드래그로 순서 변경)</span></div>
+        <div class="rule"><span class="dot" style="background:#888;"></span> <span><strong>라우팅 삭제 시</strong>: 배정된 품목의 라우팅 연결 해제 필요</span></div>
+        <div class="rule"><span class="dot" style="background:#2e7d32;"></span> <span><strong>RoutingProcess.equipment FK</strong>: 각 공정 단계에 사용할 설비 지정. 공정에 연결된 설비(ProcessEquipment) 중 선택. 미지정 시 null</span></div>
+        <div class="rule"><span class="dot" style="background:#5c6bc0;"></span> <span><strong>완료 후 이동 창고 (output_warehouse FK)</strong>: 공정 완료 시 LOT가 이동할 창고. 미지정(null) 시 다음 공정으로 이어지는 인라인 공정으로 처리(창고 이동 없음). 최종절차는 <strong>품질창고 필수</strong>. 중간 공정은 선택 — 반제품창고·포장창고 등 설정 가능</span></div>
+        <div class="rule"><span class="dot" style="background:#1b5e20;"></span> <span><strong>자재 사용 창고 (input_warehouse FK)</strong>: 해당 공정에서 BOM 자재 수불이 발생할 때 자재를 출고하는 <strong>일반창고</strong>. 공정별로 각각 지정. 미지정(null) 시 자재의뢰서 기본값(자재창고) 사용. <strong>현장창고는 선택 불가</strong> — 자재의뢰서 생성 시 시스템이 지정된 일반창고에 연계된 현장창고를 자동 조회하여 잔량 우선 차감</span></div>
+      </div>
+      <!-- 프론트 구현 포인트 -->
+      <div class="dev-note-section">
+        <h5>프론트 구현 포인트</h5>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>공정 플로우</strong>: 수평 스크롤 카드. CCP 공정은 빨간 테두리. 최종절차는 굵은 테두리</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>총리드타임 자동 계산</strong>: 각 flow-card의 시간 합산</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>설비 매핑</strong>: 공정 추가 시 ProcessEquipment M2M에서 연결된 설비만 드롭다운에 표시. 주설비(is_primary)가 기본 선택. RoutingProcess.equipment FK로 저장</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>라우팅 복사</strong>: 선택된 라우팅의 RoutingProcess 목록을 등록 폼에 자동 채움</span></div>
+        <div class="rule"><span class="dot" style="background:#1976d2;"></span> <span><strong>품목 배정 시</strong> 이미 다른 라우팅에 배정된 품목은 경고 표시</span></div>
+      </div>
+      <!-- API 엔드포인트 -->
+      <div class="dev-note-section full">
+        <h5>API 엔드포인트</h5>
+        <table class="api-table">
+          <thead><tr><th>기능</th><th>메서드</th><th>엔드포인트</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td>라우팅 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/routings/</code></td><td>라우팅 목록 조회</td></tr>
+            <tr><td>라우팅 생성</td><td><span class="method post">POST</span></td><td><code>/api/masterdata/routings/</code></td><td>라우팅 생성 (items, processes nested)</td></tr>
+            <tr><td>라우팅 조회</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/routings/{id}</code></td><td>라우팅 단일 조회</td></tr>
+            <tr><td>라우팅 수정</td><td><span class="method put">PUT</span></td><td><code>/api/masterdata/routings/{id}</code></td><td>라우팅 수정</td></tr>
+            <tr><td>라우팅 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/masterdata/routings/{id}</code></td><td>라우팅 삭제</td></tr>
+            <tr><td>라우팅 복사</td><td><span class="method post">POST</span></td><td><code>/api/masterdata/routings/{id}/copy</code></td><td>공정 구성 복사 (품목 배정 미포함)</td></tr>
+            <tr><td>공정 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/routings/{id}/processes</code></td><td>라우팅 공정 목록 (standard_time, process_is_ccp 포함)</td></tr>
+            <tr><td>공정 추가</td><td><span class="method post">POST</span></td><td><code>/api/masterdata/routings/{id}/processes/{process_id}</code></td><td>공정 추가 (순서 자동 배정). body: <code>input_warehouse_id</code>(자재 사용 창고), <code>output_warehouse_id</code>(완료 후 이동 창고)</td></tr>
+            <tr><td>공정 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/masterdata/routings/{id}/processes</code></td><td>공정 삭제 (object_list)</td></tr>
+            <tr><td>공정 순서 변경</td><td><span class="method put">PUT</span></td><td><code>/api/masterdata/routings/{id}/processes/reorder</code></td><td>공정 순서 변경</td></tr>
+            <tr><td>품목 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/routings/{id}/items</code></td><td>배정 품목 목록 (item_category 포함)</td></tr>
+            <tr><td>품목 추가</td><td><span class="method post">POST</span></td><td><code>/api/masterdata/routings/{id}/items/{item_id}</code></td><td>품목 배정</td></tr>
+            <tr><td>품목 삭제</td><td><span class="method delete">DEL</span></td><td><code>/api/masterdata/routings/{id}/items</code></td><td>품목 배정 해제 (object_list)</td></tr>
+            <tr><td>공정별 설비 목록</td><td><span class="method get">GET</span></td><td><code>/api/masterdata/processes/{id}/equipment</code></td><td>해당 공정에 연결된 설비 목록 (드롭다운 데이터)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- V2 로드맵 -->
+      <div class="dev-note-section full">
+        <h5>V2 로드맵</h5>
+        <div class="roadmap-section">
+          <h5>향후 라우팅 v2에서 추가 예정 기능</h5>
+          <div class="roadmap-item"><div class="ri-icon">1</div><span>공정별 불량률/수율 실적 집계 표시</span></div>
+          <div class="roadmap-item"><div class="ri-icon">2</div><span>라우팅 버전 관리 (유효기간)</span></div>
+          <div class="roadmap-item"><div class="ri-icon">3</div><span>병렬 공정 지원 (현재는 직렬만)</span></div>
+          <div class="roadmap-item"><div class="ri-icon">4</div><span>공정 간 대기시간(Wait Time) 설정</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('tab-list')">라우팅 관리 <span class="count">4</span></div>
+    <div class="tab" onclick="switchTab('tab-register')">라우팅 등록</div>
+  </div>
+
+  <!-- ===== 탭1: 라우팅 관리 (3단 Split) ===== -->
+  <div class="tab-content active" id="tab-list">
+    <div class="split-3">
+      <!-- 좌측: 라우팅 목록 (350px) -->
+      <div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3>라우팅 목록</h3>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="result-count">4건</span>
+              <button class="btn btn-sm btn-info" onclick="copyRouting()">복사</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>라우팅코드</th>
+                <th>라우팅명</th>
+                <th style="text-align:center;">공정수</th>
+                <th style="text-align:center;">품목수</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="selectRow(this)">
+                <td><strong>RT-001</strong></td>
+                <td>프랑크소시지 라우팅</td>
+                <td style="text-align:center;">10</td>
+                <td style="text-align:center;">1</td>
+                <td><span class="status-badge active">사용</span></td>
+              </tr>
+              <tr onclick="selectRow(this)">
+                <td><strong>RT-002</strong></td>
+                <td>비엔나소시지 라우팅</td>
+                <td style="text-align:center;">8</td>
+                <td style="text-align:center;">1</td>
+                <td><span class="status-badge active">사용</span></td>
+              </tr>
+              <tr class="selected" onclick="selectRow(this)">
+                <td><strong>RT-003</strong></td>
+                <td>스모크햄 라우팅</td>
+                <td style="text-align:center;">11</td>
+                <td style="text-align:center;">1</td>
+                <td><span class="status-badge active">사용</span></td>
+              </tr>
+              <tr onclick="selectRow(this)">
+                <td><strong>RT-004</strong></td>
+                <td>불분리대두단백버거패티 라우팅</td>
+                <td style="text-align:center;">7</td>
+                <td style="text-align:center;">1</td>
+                <td><span class="status-badge active">사용</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 우측: 상세 + 배정 품목 -->
+      <div class="right-panels">
+        <!-- 우측 상단: 라우팅 상세 -->
+        <div class="detail-panel">
+          <div class="detail-panel-header">
+            <h3>스모크햄 라우팅</h3>
+            <div class="sub">RT-003</div>
+          </div>
+
+          <!-- 요약 카드 -->
+          <div class="detail-section">
+            <div class="summary-cards">
+              <div class="summary-card">
+                <div class="sc-label">라우팅코드</div>
+                <div class="sc-value" style="font-size:14px;">RT-003</div>
+              </div>
+              <div class="summary-card">
+                <div class="sc-label">라우팅명</div>
+                <div class="sc-value" style="font-size:13px;">스모크햄 라우팅</div>
+              </div>
+              <div class="summary-card">
+                <div class="sc-label">총공정</div>
+                <div class="sc-value">10<span style="font-size:11px;color:#888;font-weight:400;">개</span></div>
+              </div>
+              <div class="summary-card">
+                <div class="sc-label">총리드타임</div>
+                <div class="sc-value" style="color:#e65100;">208<span style="font-size:11px;font-weight:400;">분</span></div>
+                <div class="sc-sub">약 3시간 28분</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 공정 플로우 시각화 -->
+          <div class="detail-section">
+            <h4>
+              공정 플로우
+              <button class="btn btn-sm" onclick="document.getElementById('modal-reorder').showModal()">순서 수정</button>
+            </h4>
+            <div class="flow-container">
+              <div class="flow-card">
+                <div class="fc-seq">1</div>
+                <div class="fc-name">해동</div>
+                <div class="fc-time">30분</div>
+                <div class="fc-equip">해동기-01</div>
+                <div class="fc-temp">0~5&deg;C</div>
+                <div class="fc-mat">▼ 원자재창고</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card">
+                <div class="fc-seq">2</div>
+                <div class="fc-name">세절분쇄</div>
+                <div class="fc-time">20분</div>
+                <div class="fc-equip">분쇄기-01</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card">
+                <div class="fc-seq">3</div>
+                <div class="fc-name">배합혼합</div>
+                <div class="fc-time">15분</div>
+                <div class="fc-equip">배합기-01</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-mat">▼ 원자재창고</div>
+                <div class="fc-wh">→ 반제품창고</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card">
+                <div class="fc-seq">4</div>
+                <div class="fc-name">훈연</div>
+                <div class="fc-time">60분</div>
+                <div class="fc-equip">훈연기-01</div>
+                <div class="fc-temp">65~75&deg;C</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card ccp">
+                <div class="fc-seq">5</div>
+                <div class="fc-name">가열살균</div>
+                <div class="fc-time">30분</div>
+                <div class="fc-equip">가열살균기-01</div>
+                <div class="fc-temp">85~90&deg;C</div>
+                <div class="fc-ccp">&#9733; CCP</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card ccp">
+                <div class="fc-seq">6</div>
+                <div class="fc-name">냉각</div>
+                <div class="fc-time">20분</div>
+                <div class="fc-equip">냉각기-01</div>
+                <div class="fc-temp">0~5&deg;C</div>
+                <div class="fc-ccp">&#9733; CCP</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card ccp">
+                <div class="fc-seq">7</div>
+                <div class="fc-name">금속검출</div>
+                <div class="fc-time">5분</div>
+                <div class="fc-equip">금속검출기-01</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-ccp">&#9733; CCP</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh-none">창고 미지정</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card">
+                <div class="fc-seq">8</div>
+                <div class="fc-name">내포장</div>
+                <div class="fc-time">10분</div>
+                <div class="fc-equip">포장기-01</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-mat">▼ 부자재창고</div>
+                <div class="fc-wh">→ 포장창고</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card">
+                <div class="fc-seq">9</div>
+                <div class="fc-name">외포장</div>
+                <div class="fc-time">8분</div>
+                <div class="fc-equip">&mdash;</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh">→ 반제품창고</div>
+              </div>
+              <div class="flow-arrow">&rarr;</div>
+              <div class="flow-card final">
+                <div class="fc-seq">10</div>
+                <div class="fc-name">출하검사</div>
+                <div class="fc-time">10분</div>
+                <div class="fc-equip">&mdash;</div>
+                <div class="fc-temp">&mdash;</div>
+                <div class="fc-final">최종절차 &#10003;</div>
+                <div class="fc-mat-none">자재창고 미지정</div>
+                <div class="fc-wh" style="color:#e53935;font-weight:700;">→ 품질창고 ★</div>
+              </div>
+            </div>
+            <div class="flow-summary">
+              전체 <strong>208분</strong> (약 3시간 28분) &nbsp;·&nbsp; <span style="color:#5c6bc0;">■ 완료 후 이동 창고 있음</span> &nbsp; <span style="color:#1b5e20;">▼ 자재 사용 창고 지정</span> &nbsp; <span style="color:#ccc;">■ 미지정 (인라인/기본값)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 하단: 배정 품목 -->
+        <div class="detail-panel">
+          <div class="detail-section">
+            <h4>
+              배정 품목
+              <button class="btn btn-sm btn-primary" onclick="document.getElementById('modal-add-item').showModal()">+ 품목 추가</button>
+            </h4>
+            <table>
+              <thead>
+                <tr>
+                  <th>품목코드</th>
+                  <th>품목명</th>
+                  <th>대분류</th>
+                  <th>규격</th>
+                  <th>수불단위</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>FP-003</strong></td>
+                  <td>스모크햄(1kg/팩)</td>
+                  <td><span class="category-badge finished">완제품</span></td>
+                  <td>1kg/팩</td>
+                  <td>팩</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 라우팅 등록 ===== -->
+  <div class="tab-content" id="tab-register">
+    <!-- 기본 정보 -->
+    <div class="form-section">
+      <h3>기본 정보</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>라우팅명 <span class="required">*</span></label>
+          <input type="text" placeholder="라우팅명 입력">
+        </div>
+        <div class="form-group">
+          <label>라우팅코드</label>
+          <input type="text" value="RT-005 (자동생성)" disabled style="background:#f5f5f5;color:#999;">
+          <span class="hint">코드는 자동으로 생성됩니다</span>
+        </div>
+        <div class="form-group full">
+          <label>적요</label>
+          <textarea placeholder="라우팅에 대한 설명이나 메모"></textarea>
+        </div>
+        <div class="form-group">
+          <label>사용여부</label>
+          <select>
+            <option selected>사용</option>
+            <option>미사용</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 공정 구성 -->
+    <div class="form-section">
+      <h3 style="display:flex;align-items:center;justify-content:space-between;">
+        공정 구성
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('modal-add-process').showModal()">+ 공정 추가</button>
+      </h3>
+      <div class="table-section" style="border:none;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:50px;text-align:center;">순서</th>
+              <th>공정</th>
+              <th>배정설비 <span style="font-size:10px;color:#999;font-weight:400;">(공정 연결설비)</span></th>
+              <th style="width:80px;text-align:center;">작업시간</th>
+              <th style="width:100px;">온도조건</th>
+              <th style="width:130px;color:#1b5e20;">자재 사용 창고</th>
+              <th style="width:130px;color:#5c6bc0;">완료 후 이동 창고</th>
+              <th style="width:40px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:center;font-weight:600;">1</td>
+              <td>해동</td>
+              <td>해동기-01</td>
+              <td style="text-align:center;">30분</td>
+              <td>0~5&deg;C</td>
+              <td style="color:#1b5e20;font-size:11px;font-weight:600;">원자재창고</td>
+              <td style="color:#bbb;font-size:11px;">미지정</td>
+              <td style="text-align:center;"><button class="btn btn-sm btn-danger">&times;</button></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:600;">2</td>
+              <td>세절분쇄</td>
+              <td>분쇄기-01</td>
+              <td style="text-align:center;">20분</td>
+              <td>&mdash;</td>
+              <td style="color:#bbb;font-size:11px;">미지정</td>
+              <td style="color:#bbb;font-size:11px;">미지정</td>
+              <td style="text-align:center;"><button class="btn btn-sm btn-danger">&times;</button></td>
+            </tr>
+            <tr>
+              <td style="text-align:center;font-weight:600;">3</td>
+              <td>배합혼합</td>
+              <td>배합기-01</td>
+              <td style="text-align:center;">15분</td>
+              <td>&mdash;</td>
+              <td style="color:#1b5e20;font-size:11px;font-weight:600;">원자재창고</td>
+              <td style="color:#5c6bc0;font-size:11px;font-weight:600;">반제품창고</td>
+              <td style="text-align:center;"><button class="btn btn-sm btn-danger">&times;</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#555;margin-top:8px;">
+        총 리드타임: <strong style="color:#e65100;">65분</strong>
+      </div>
+    </div>
+
+    <!-- 품목 배정 -->
+    <div class="form-section">
+      <h3 style="display:flex;align-items:center;justify-content:space-between;">
+        품목 배정
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('modal-add-item').showModal()">+ 품목 추가</button>
+      </h3>
+      <div style="padding:20px;text-align:center;color:#bbb;font-size:12px;border:2px dashed #eee;border-radius:8px;">
+        배정된 품목이 없습니다. 품목을 추가해주세요.
+      </div>
+    </div>
+
+    <!-- 저장/취소 -->
+    <div style="margin-top:20px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn" onclick="switchTab('tab-list')">취소</button>
+      <button class="btn btn-success">저장</button>
+    </div>
+  </div>
+
+  <!-- ===== 모달 1: 공정 추가 ===== -->
+  <dialog id="modal-add-process">
+    <div class="modal-header">
+      <h3>공정 추가</h3>
+      <button class="modal-close" onclick="this.closest('dialog').close()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>공정 선택 <span class="required">*</span></label>
+        <select>
+          <option value="">공정을 선택하세요</option>
+          <option>해동</option>
+          <option>세절분쇄</option>
+          <option>배합혼합</option>
+          <option>훈연</option>
+          <option>가열살균</option>
+          <option>냉각</option>
+          <option>금속검출</option>
+          <option>내포장</option>
+          <option>외포장</option>
+          <option>출하검사</option>
+        </select>
+        <span class="hint">미사용 공정만 표시됩니다.</span>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>배정설비 (공정 연결 설비에서 선택)</label>
+        <select>
+          <option value="">설비를 선택하세요 (선택)</option>
+          <option>해동기-01</option>
+          <option>분쇄기-01</option>
+          <option>배합기-01</option>
+        </select>
+        <span class="hint">공정에 연결된 설비(ProcessEquipment)만 표시. 주설비가 기본 선택됨. uses_equipment=false인 공정은 비활성화</span>
+        <div style="margin-top:6px;padding:6px 10px;background:#e3f2fd;border:1px solid #bbdefb;border-radius:4px;font-size:11px;color:#1565c0;">
+          &#9432; 설비 목록은 공정관리에서 연결된 설비만 표시됩니다. <a href="process.html" style="color:#1565c0;">공정관리에서 설비 연결 &rarr;</a>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>표준작업시간 (분) <span class="required">*</span></label>
+        <input type="number" placeholder="0" min="1">
+      </div>
+      <div class="form-group">
+        <label style="color:#1b5e20;">자재 사용 창고 <span style="font-size:10px;color:#999;font-weight:400;">(선택 — 이 공정에서 BOM 자재 수불이 발생할 일반창고)</span></label>
+        <select>
+          <option value="">미지정 (자재의뢰서 기본값 사용)</option>
+          <option>원자재창고</option>
+          <option>부자재창고</option>
+          <option>분말원료창고</option>
+          <option>재공품창고</option>
+        </select>
+        <div style="margin-top:6px;padding:6px 10px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:4px;font-size:11px;color:#2e7d32;">
+          &#9432; 일반창고만 지정 가능. 자재의뢰서 생성 시 시스템이 지정 창고에 연계된 <strong>현장창고를 자동 조회</strong>하여 잔량 우선 차감합니다.
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="color:#5c6bc0;">완료 후 이동 창고 <span style="font-size:10px;color:#999;font-weight:400;">(선택 — 미지정 시 인라인 공정으로 처리)</span></label>
+        <select>
+          <option value="">미지정 (창고 이동 없음)</option>
+          <option>원자재창고</option>
+          <option>반제품창고</option>
+          <option>포장창고</option>
+          <option>품질창고</option>
+          <option>출하창고</option>
+          <option>냉장창고</option>
+        </select>
+        <div style="margin-top:6px;padding:6px 10px;background:#e8eaf6;border:1px solid #c5cae9;border-radius:4px;font-size:11px;color:#3949ab;">
+          ★ <strong>최종절차 공정은 반드시 품질창고로 설정하세요.</strong> POP 완료 시 생성된 LOT가 해당 창고에 자동 입고됩니다.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="this.closest('dialog').close()">취소</button>
+      <button class="btn btn-primary" onclick="this.closest('dialog').close()">추가</button>
+    </div>
+  </dialog>
+
+  <!-- ===== 모달 2: 품목 추가 ===== -->
+  <dialog id="modal-add-item">
+    <div class="modal-header">
+      <h3>품목 추가</h3>
+      <button class="modal-close" onclick="this.closest('dialog').close()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>품목 선택 <span class="required">*</span></label>
+        <select>
+          <option value="">품목을 선택하세요</option>
+          <option>FP-001 프랑크소시지(500g/팩)</option>
+          <option>FP-002 비엔나소시지(300g/팩)</option>
+          <option>FP-003 스모크햄(1kg/팩)</option>
+          <option>FP-004 불분리대두단백버거패티(1kg/팩)</option>
+        </select>
+        <span class="hint">이미 다른 라우팅에 배정된 품목은 경고가 표시됩니다</span>
+      </div>
+      <div style="margin-top:10px;padding:8px 12px;background:#fff3e0;border:1px solid #ffe0b2;border-radius:6px;font-size:11px;color:#e65100;display:none;" id="item-warning">
+        &#9888; 이 품목은 이미 다른 라우팅(RT-001)에 배정되어 있습니다.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="this.closest('dialog').close()">취소</button>
+      <button class="btn btn-primary" onclick="this.closest('dialog').close()">추가</button>
+    </div>
+  </dialog>
+
+  <!-- ===== 모달 3: 순서 수정 ===== -->
+  <dialog id="modal-reorder">
+    <div class="modal-header">
+      <h3>공정 순서 수정</h3>
+      <button class="modal-close" onclick="this.closest('dialog').close()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:#888;margin-bottom:12px;">드래그하여 공정 순서를 변경하세요.</p>
+      <ul class="drag-list">
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">1</span><span class="drag-name">해동</span><span class="drag-time">30분</span></li>
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">2</span><span class="drag-name">세절분쇄</span><span class="drag-time">20분</span></li>
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">3</span><span class="drag-name">배합혼합</span><span class="drag-time">15분</span></li>
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">4</span><span class="drag-name">훈연</span><span class="drag-time">60분</span></li>
+        <li class="drag-item" style="border-color:#e53935;background:#fff5f5;"><span class="drag-handle">&#9776;</span><span class="drag-seq">5</span><span class="drag-name">가열살균 <span style="color:#e53935;font-size:10px;">CCP</span></span><span class="drag-time">30분</span></li>
+        <li class="drag-item" style="border-color:#e53935;background:#fff5f5;"><span class="drag-handle">&#9776;</span><span class="drag-seq">6</span><span class="drag-name">냉각 <span style="color:#e53935;font-size:10px;">CCP</span></span><span class="drag-time">20분</span></li>
+        <li class="drag-item" style="border-color:#e53935;background:#fff5f5;"><span class="drag-handle">&#9776;</span><span class="drag-seq">7</span><span class="drag-name">금속검출 <span style="color:#e53935;font-size:10px;">CCP</span></span><span class="drag-time">5분</span></li>
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">8</span><span class="drag-name">내포장</span><span class="drag-time">10분</span></li>
+        <li class="drag-item"><span class="drag-handle">&#9776;</span><span class="drag-seq">9</span><span class="drag-name">외포장</span><span class="drag-time">8분</span></li>
+        <li class="drag-item" style="border-color:#333;border-width:2px;"><span class="drag-handle">&#9776;</span><span class="drag-seq">10</span><span class="drag-name">출하검사 <span style="color:#333;font-size:10px;">최종절차</span></span><span class="drag-time">10분</span><span style="font-size:10px;color:#5c6bc0;margin-left:auto;padding-left:8px;">→ 품질창고</span></li>
+      </ul>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="this.closest('dialog').close()">취소</button>
+      <button class="btn btn-primary" onclick="this.closest('dialog').close()">저장</button>
+    </div>
+  </dialog>
+
+  <div style="margin-top:20px;text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+</div>
+
+<script>
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+  document.getElementById(tabId).classList.add('active');
+  var tabMap = { 'tab-list': 0, 'tab-register': 1 };
+  var idx = tabMap[tabId];
+  if (idx !== undefined) document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+function selectRow(el) {
+  document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function copyRouting() {
+  var selected = document.querySelector('tbody tr.selected');
+  if (!selected) {
+    alert('복사할 라우팅을 선택해주세요.');
+    return;
+  }
+  var name = selected.querySelectorAll('td')[1].textContent;
+  if (confirm('"' + name + '"의 공정 구성을 복사하여 등록 탭으로 이동합니다.')) {
+    switchTab('tab-register');
+  }
+}
+</script>
+</body>
+</html>

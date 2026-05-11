@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>로케이션 관리 - 와이어프레임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #f5f5f5; color: #333; font-size: 13px; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .breadcrumb { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .breadcrumb a { color: #999; text-decoration: none; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+  .tab { padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #888; transition: all .15s; }
+  .tab:hover { color: #333; }
+  .tab.active { color: #333; border-bottom-color: #333; font-weight: 600; }
+  .tab .count { background: #eee; color: #666; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+  .tab.active .count { background: #333; color: #fff; }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 16px; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; background: #fff; }
+  .filter-bar input[type="text"] { width: 150px; }
+  .filter-bar .filter-label { font-size: 12px; color: #888; white-space: nowrap; }
+  .filter-bar .spacer { flex: 1; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; background: #fff; }
+  .btn:hover { background: #f5f5f5; }
+  .btn-primary { background: #333; color: #fff; border-color: #333; }
+  .btn-primary:hover { background: #555; }
+  .btn-success { background: #4caf50; color: #fff; border-color: #4caf50; }
+  .btn-info { background: #1976d2; color: #fff; border-color: #1976d2; }
+  .btn-info:hover { background: #1565c0; }
+  .btn-danger { color: #e53935; border-color: #ffcdd2; }
+  .btn-danger:hover { background: #ffebee; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  /* Split Layout */
+  .split-layout { display: grid; grid-template-columns: 1fr 440px; gap: 16px; }
+
+  /* Table */
+  .table-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header .result-count { font-size: 12px; color: #888; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #eee; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #f8f9ff; }
+  tr.selected td { background: #e8eaf6; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Warehouse Type Badge */
+  .wh-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; }
+  .wh-badge.raw { background: #e8f5e9; color: #2e7d32; }
+  .wh-badge.wip { background: #fff3e0; color: #e65100; }
+  .wh-badge.fg { background: #e3f2fd; color: #1565c0; }
+  .wh-badge.ship { background: #e8eaf6; color: #283593; }
+
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .status-badge.active { background: #e8f5e9; color: #2e7d32; }
+  .status-badge.inactive { background: #f5f5f5; color: #888; }
+
+  /* Detail Panel */
+  .detail-panel { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .detail-panel-header { padding: 16px; border-bottom: 1px solid #eee; background: #fafafa; }
+  .detail-panel-header h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .detail-panel-header .sub { font-size: 12px; color: #888; }
+  .detail-panel .empty-state { padding: 40px 20px; text-align: center; color: #bbb; }
+
+  .detail-section { padding: 16px; border-bottom: 1px solid #f0f0f0; }
+  .detail-section:last-child { border-bottom: none; }
+  .detail-section h4 { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #555; display: flex; align-items: center; justify-content: space-between; }
+
+  .info-grid { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 12px; }
+  .info-grid .label { color: #888; }
+  .info-grid .value { font-weight: 500; }
+
+  /* Form */
+  .form-section { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; }
+  .form-group label .required { color: #e53935; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .form-group textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+  .form-group .hint { font-size: 11px; color: #999; }
+
+  /* Dev Note */
+  .dev-note { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .dev-note-header { background: #263238; color: #fff; padding: 10px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dev-note-header .icon { font-size: 15px; }
+  .dev-note-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .dev-note-section { padding: 14px 16px; border-bottom: 1px solid #f0f0f0; }
+  .dev-note-section:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+  .dev-note-section.full { grid-column: 1 / -1; }
+  .dev-note-section h5 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .dev-note-section p { font-size: 12px; color: #555; line-height: 1.6; }
+  .dev-note-section .rule { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: #555; margin-bottom: 4px; }
+  .dev-note-section .rule .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  .api-dummy-note { background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 6px; padding: 14px 16px; font-size: 12px; color: #888; text-align: center; }
+  .api-dummy-note strong { color: #666; }
+
+  .wireframe-note { background: #fffde7; border: 1px solid #fff9c4; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: #666; }
+  .wireframe-note strong { color: #f57f17; }
+
+  /* Link */
+  .link { color: #1976d2; text-decoration: none; font-size: 12px; }
+  .link:hover { text-decoration: underline; }
+
+  /* Tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: #fff; border-radius: 10px; padding: 24px; width: 440px; max-width: 95vw; }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+  .modal .form-group { margin-bottom: 14px; }
+  .modal .form-group label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 5px; }
+  .modal .form-group input, .modal .form-group select { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .modal .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  /* ===== Location 조회: 랙 그리드 ===== */
+  .rack-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .rack-card-header { padding: 14px 16px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; background: #fafafa; }
+  .rack-card-header h3 { font-size: 14px; font-weight: 600; }
+  .rack-card-header .rack-meta { font-size: 12px; color: #888; }
+  .rack-card-body { padding: 16px; overflow-x: auto; }
+
+  .shelf-grid { border-collapse: collapse; }
+  .shelf-grid th { padding: 8px 6px; font-size: 11px; font-weight: 600; color: #888; text-align: center; background: transparent; border: none; min-width: 80px; }
+  .shelf-grid th.level-label { min-width: 50px; text-align: right; padding-right: 12px; color: #555; font-weight: 700; font-size: 12px; }
+  .shelf-grid td { padding: 4px; border: none; }
+
+  .cell-slot { width: 80px; height: 52px; border: 1px solid #e0e0e0; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; cursor: default; transition: all .12s; }
+  .cell-slot:hover { border-color: #999; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .cell-slot .slot-code { font-weight: 700; color: #333; font-size: 11px; }
+  .cell-slot .slot-status { font-size: 9px; margin-top: 2px; }
+  .cell-slot.empty { background: #fff; }
+  .cell-slot.empty .slot-status { color: #ccc; }
+  .cell-slot.occupied { background: #e8f0fe; border-color: #90caf9; }
+  .cell-slot.occupied .slot-code { color: #1565c0; }
+  .cell-slot.occupied .slot-status { color: #1565c0; }
+  .cell-slot.disabled { background: #f5f5f5; border-color: #e0e0e0; opacity: .5; }
+  .cell-slot.disabled .slot-code { color: #bbb; }
+  .cell-slot.disabled .slot-status { color: #bbb; }
+
+  /* 랙 요약 카드 */
+  .rack-summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .rack-stat { padding: 8px 14px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 12px; background: #fff; }
+  .rack-stat .rs-value { font-size: 18px; font-weight: 700; }
+  .rack-stat .rs-label { font-size: 10px; color: #888; }
+
+  /* 미리보기 그리드 (등록 폼용) */
+  .preview-grid-wrap { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-top: 8px; }
+  .preview-grid-wrap h5 { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 12px; }
+  .preview-mini-grid { border-collapse: collapse; }
+  .preview-mini-grid th { padding: 4px 6px; font-size: 10px; color: #888; text-align: center; border: none; background: transparent; }
+  .preview-mini-grid td { padding: 3px; border: none; }
+  .preview-cell { width: 54px; height: 28px; border: 1px dashed #ccc; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #999; background: #fff; }
+
+  /* ===== 라벨 인쇄 모달 ===== */
+  .modal.modal-lg { width: 720px; max-width: 95vw; padding: 0; max-height: 90vh; display: flex; flex-direction: column; }
+  .modal-lg .modal-header { padding: 16px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .modal-lg .modal-header h3 { font-size: 15px; font-weight: 600; margin: 0; }
+  .modal-lg .modal-header .sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .modal-lg .modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #888; padding: 4px 8px; }
+  .modal-lg .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-lg .modal-footer { padding: 14px 20px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fafafa; }
+  .modal-lg .modal-footer .qty-info { font-size: 12px; color: #555; }
+  .modal-lg .modal-footer .qty-info strong { font-size: 16px; color: #1565c0; font-weight: 700; }
+  .modal-lg .modal-footer .actions { display: flex; gap: 8px; }
+
+  .lp-section { margin-bottom: 18px; }
+  .lp-section:last-child { margin-bottom: 0; }
+  .lp-section h4 { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .3px; }
+
+  .lp-range-list { display: flex; flex-direction: column; gap: 8px; }
+  .lp-range-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; transition: all .12s; }
+  .lp-range-item:hover { border-color: #999; background: #fafafa; }
+  .lp-range-item.selected { border-color: #1976d2; background: #e3f2fd; }
+  .lp-range-item input[type="radio"] { margin: 0; }
+  .lp-range-item .lp-range-label { font-size: 13px; font-weight: 500; flex: 1; }
+  .lp-range-item .lp-range-desc { font-size: 11px; color: #888; }
+  .lp-range-sub { padding: 10px 12px 4px 36px; display: none; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .lp-range-sub.active { display: flex; }
+  .lp-range-sub select, .lp-range-sub input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+  .lp-range-sub .sep { color: #888; font-size: 12px; }
+
+  .lp-options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lp-options-grid .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .lp-options-grid label { font-size: 11px; color: #666; font-weight: 500; }
+  .lp-options-grid select, .lp-options-grid input { padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; }
+  .lp-options-grid .static { padding: 7px 10px; background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 12px; color: #555; }
+
+  /* 라벨 미리보기 */
+  .lp-preview-wrap { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px; }
+  .lp-preview-row { display: flex; gap: 16px; align-items: flex-start; }
+  .lp-preview-row .preview-col { flex: 0 0 auto; }
+  .lp-preview-row .list-col { flex: 1; min-width: 0; }
+
+  .label-card { background: #fff; border: 2px solid #333; border-radius: 4px; width: 220px; height: 132px; padding: 10px 12px; display: flex; align-items: stretch; gap: 10px; position: relative; }
+  .label-card .lc-dim { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 10px; color: #999; }
+  .label-card .lc-text { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .label-card .lc-code { font-size: 22px; font-weight: 800; color: #111; letter-spacing: .5px; line-height: 1; }
+  .label-card .lc-meta { font-size: 9px; color: #444; line-height: 1.4; }
+  .label-card .lc-meta .ln { display: block; }
+  .label-card .lc-meta .ln strong { color: #111; font-weight: 700; }
+  .label-card .lc-qr { width: 64px; height: 64px; align-self: center; background-image: linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%); background-size: 8px 8px; background-position: 0 0, 0 4px, 4px -4px, -4px 0; border: 1px solid #333; flex-shrink: 0; }
+
+  .lp-preview-note { font-size: 11px; color: #888; margin-top: 24px; }
+
+  .lp-cell-list { background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; max-height: 132px; overflow-y: auto; }
+  .lp-cell-list-header { padding: 6px 10px; background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; font-weight: 600; color: #666; display: flex; justify-content: space-between; }
+  .lp-cell-list ul { list-style: none; padding: 6px 10px; margin: 0; columns: 3; column-gap: 12px; font-size: 11px; color: #333; }
+  .lp-cell-list ul li { padding: 2px 0; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body><div class="page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><a href="index.html">&larr; 와이어프레임 목록</a> / 기준정보설정</div>
+      <h1>로케이션 관리</h1>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" onclick="switchTab('tab-register')">+ 랙 등록</button>
+    </div>
+  </div>
+
+  <!-- 와이어프레임 안내 -->
+  <div class="wireframe-note">
+    <strong>와이어프레임</strong> &mdash; 실제 데이터가 아닌 목업 데이터입니다. 프론트엔드 레이아웃 참고용.
+  </div>
+
+  <!-- Dev Note -->
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('tab-list')">랙 관리 <span class="count">5</span></div>
+    <div class="tab" onclick="switchTab('tab-register')">랙 등록</div>
+  </div>
+
+  <!-- ===== 탭1: 랙 관리 ===== -->
+  <div class="tab-content active" id="tab-list">
+    <!-- 필터 -->
+    <div class="filter-bar">
+      <span class="filter-label">소속창고</span>
+      <select>
+        <option>전체</option>
+        <option>WH-COLD 분말원료창고</option>
+        <option>WH-RM 원자재창고</option>
+        <option>WH-FG 완제품창고</option>
+        <option>WH-WIP 재공품창고</option>
+        <option>WH-SHIP 출하창고</option>
+      </select>
+      <span class="filter-label">랙코드</span>
+      <input type="text" placeholder="RACK-A">
+      <span class="filter-label">랙명</span>
+      <input type="text" placeholder="검색">
+      <span class="filter-label">상태</span>
+      <select>
+        <option>전체</option>
+        <option selected>사용</option>
+        <option>미사용</option>
+      </select>
+      <span class="spacer"></span>
+      <button class="btn">초기화</button>
+      <button class="btn btn-primary">검색</button>
+    </div>
+
+    <!-- Split -->
+    <div class="split-layout">
+      <!-- 좌: 목록 -->
+      <div class="table-section">
+        <div class="table-header">
+          <h3>랙 목록</h3>
+          <span class="result-count">5건</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>랙코드</th>
+              <th>랙명</th>
+              <th>소속창고</th>
+              <th>층</th>
+              <th>칸</th>
+              <th class="amount">총 로케이션</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected" onclick="selectRow(this)">
+              <td><strong>RACK-A</strong></td>
+              <td>A랙</td>
+              <td><span class="wh-badge raw">원자재</span> 분말원료창고</td>
+              <td class="amount">3</td>
+              <td class="amount">5</td>
+              <td class="amount"><strong>15</strong></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr onclick="selectRow(this)">
+              <td><strong>RACK-B</strong></td>
+              <td>B랙</td>
+              <td><span class="wh-badge raw">원자재</span> 분말원료창고</td>
+              <td class="amount">4</td>
+              <td class="amount">4</td>
+              <td class="amount"><strong>16</strong></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr onclick="selectRow(this)">
+              <td><strong>RACK-C</strong></td>
+              <td>C랙</td>
+              <td><span class="wh-badge fg">완제품</span> 완제품창고</td>
+              <td class="amount">3</td>
+              <td class="amount">6</td>
+              <td class="amount"><strong>18</strong></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr onclick="selectRow(this)">
+              <td><strong>RACK-D</strong></td>
+              <td>D랙</td>
+              <td><span class="wh-badge fg">완제품</span> 완제품창고</td>
+              <td class="amount">2</td>
+              <td class="amount">5</td>
+              <td class="amount"><strong>10</strong></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+            <tr onclick="selectRow(this)">
+              <td><strong>RACK-E</strong></td>
+              <td>E랙</td>
+              <td><span class="wh-badge raw">원자재</span> 원자재창고</td>
+              <td class="amount">2</td>
+              <td class="amount">4</td>
+              <td class="amount"><strong>8</strong></td>
+              <td><span class="status-badge active">사용</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 우: 상세 패널 -->
+      <div class="detail-panel">
+        <div class="detail-panel-header">
+          <h3>RACK-A &mdash; A랙</h3>
+          <div class="sub">분말원료창고 (WH-COLD) &middot; B동 지하</div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="detail-section">
+          <h4>기본 정보</h4>
+          <div class="info-grid">
+            <span class="label">랙코드</span>
+            <span class="value">RACK-A</span>
+            <span class="label">랙명</span>
+            <span class="value">A랙</span>
+            <span class="label">소속창고</span>
+            <span class="value"><span class="wh-badge raw">원자재</span> 분말원료창고</span>
+            <span class="label">층</span>
+            <span class="value">3층</span>
+            <span class="label">칸</span>
+            <span class="value">5칸</span>
+            <span class="label">총 로케이션</span>
+            <span class="value"><strong>15개</strong> (3층 &times; 5칸)</span>
+            <span class="label">상태</span>
+            <span class="value"><span class="status-badge active">사용</span></span>
+            <span class="label">비고</span>
+            <span class="value">냉동 원자재 전용 (-25~-18&#8451;)</span>
+          </div>
+        </div>
+
+        <!-- 로케이션 구조 미리보기 -->
+        <div class="detail-section">
+          <h4>로케이션 구조
+            <a class="btn btn-sm" href="../../../mes/docs/wireframes/location-manage.html" style="font-weight:400;font-size:11px;text-decoration:none;color:#1565c0;">MES Location 조회 &rarr;</a>
+          </h4>
+          <table class="shelf-grid">
+            <thead>
+              <tr>
+                <th class="level-label"></th>
+                <th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th><th>5칸</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th class="level-label">3층</th>
+                <td><div class="cell-slot empty"><span class="slot-code">A-3-1</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-3-2</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-3-3</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-3-4</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-3-5</span><span class="slot-status">빈칸</span></div></td>
+              </tr>
+              <tr>
+                <th class="level-label">2층</th>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-2-1</span><span class="slot-status">WPI 원료</span></div></td>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-2-2</span><span class="slot-status">콜라겐 펩타이드</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-2-3</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot empty"><span class="slot-code">A-2-4</span><span class="slot-status">빈칸</span></div></td>
+                <td><div class="cell-slot disabled"><span class="slot-code">A-2-5</span><span class="slot-status">사용중지</span></div></td>
+              </tr>
+              <tr>
+                <th class="level-label">1층</th>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-1-1</span><span class="slot-status">식이섬유</span></div></td>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-1-2</span><span class="slot-status">말토덱스트린</span></div></td>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-1-3</span><span class="slot-status">감미료</span></div></td>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-1-4</span><span class="slot-status">향료</span></div></td>
+                <td><div class="cell-slot occupied"><span class="slot-code">A-1-5</span><span class="slot-status">효소</span></div></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;font-size:11px;color:#888;display:flex;gap:16px;">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#e8f0fe;border:1px solid #90caf9;vertical-align:middle;margin-right:4px;"></span>적재중 7</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#fff;border:1px solid #ddd;vertical-align:middle;margin-right:4px;"></span>빈칸 7</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f5f5f5;border:1px solid #ddd;vertical-align:middle;margin-right:4px;opacity:.5;"></span>사용중지 1</span>
+          </div>
+        </div>
+
+        <!-- 액션 -->
+        <div class="detail-section" style="border-bottom:none;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-info" onclick="openLabelPrintModal()">&#128424; 라벨 인쇄</button>
+          <button class="btn btn-primary">수정</button>
+          <button class="btn btn-danger">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 탭2: 랙 등록 ===== -->
+  <div class="tab-content" id="tab-register">
+    <div class="form-section">
+      <h3>랙 기본 정보</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>소속창고 <span class="required">*</span></label>
+          <select>
+            <option value="">선택</option>
+            <option selected>WH-COLD 분말원료창고</option>
+            <option>WH-RM 원자재창고</option>
+            <option>WH-SM 부자재창고</option>
+            <option>WH-WIP 재공품창고</option>
+            <option>WH-FG 완제품창고</option>
+            <option>WH-SHIP 출하창고</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>랙코드</label>
+          <input type="text" value="RACK-XXX (자동생성)" disabled style="background:#f5f5f5;color:#888;">
+          <span class="hint">저장 시 자동 생성됩니다</span>
+        </div>
+        <div class="form-group">
+          <label>랙명 <span class="required">*</span></label>
+          <input type="text" placeholder="예: F랙, 냉동3번랙" id="rackNameInput">
+        </div>
+        <div class="form-group">
+          <label>상태</label>
+          <select>
+            <option selected>사용</option>
+            <option>미사용</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>로케이션 구조</h3>
+      <div class="form-grid col-3">
+        <div class="form-group">
+          <label>층 수 <span class="required">*</span></label>
+          <input type="number" id="levelInput" value="3" min="1" max="10" oninput="updatePreview()">
+          <span class="hint">1~10 (선반 단 수)</span>
+        </div>
+        <div class="form-group">
+          <label>칸 수 <span class="required">*</span></label>
+          <input type="number" id="cellInput" value="4" min="1" max="20" oninput="updatePreview()">
+          <span class="hint">1~20 (각 층의 칸 수)</span>
+        </div>
+        <div class="form-group">
+          <label>총 로케이션</label>
+          <input type="text" id="totalLoc" value="12개 (3층 × 4칸)" disabled style="background:#f5f5f5;color:#333;font-weight:600;">
+        </div>
+      </div>
+
+      <!-- 미리보기 -->
+      <div class="preview-grid-wrap">
+        <h5>로케이션 미리보기 &mdash; <span id="previewTitle">3층 &times; 4칸 = 12개</span></h5>
+        <div id="previewGrid" style="overflow-x:auto;">
+          <table class="preview-mini-grid">
+            <thead>
+              <tr><th></th><th>1칸</th><th>2칸</th><th>3칸</th><th>4칸</th></tr>
+            </thead>
+            <tbody>
+              <tr><th style="text-align:right;padding-right:8px;color:#555;font-size:11px;">3층</th><td><div class="preview-cell">?-3-1</div></td><td><div class="preview-cell">?-3-2</div></td><td><div class="preview-cell">?-3-3</div></td><td><div class="preview-cell">?-3-4</div></td></tr>
+              <tr><th style="text-align:right;padding-right:8px;color:#555;font-size:11px;">2층</th><td><div class="preview-cell">?-2-1</div></td><td><div class="preview-cell">?-2-2</div></td><td><div class="preview-cell">?-2-3</div></td><td><div class="preview-cell">?-2-4</div></td></tr>
+              <tr><th style="text-align:right;padding-right:8px;color:#555;font-size:11px;">1층</th><td><div class="preview-cell">?-1-1</div></td><td><div class="preview-cell">?-1-2</div></td><td><div class="preview-cell">?-1-3</div></td><td><div class="preview-cell">?-1-4</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:#888;">
+          &#9432; 랙코드 확정 후 로케이션 코드가 자동 부여됩니다. (예: RACK-F &rarr; F-1-1, F-1-2, ...)
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>기타</h3>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>비고</label>
+          <textarea placeholder="랙에 대한 추가 설명을 입력하세요."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn" onclick="switchTab('tab-list')">취소</button>
+      <button class="btn btn-success">저장</button>
+    </div>
+  </div>
+
+
+  <div style="margin-top:20px;text-align:center;">
+    <a class="link" href="index.html">&larr; 전체 화면 목록으로</a>
+  </div>
+
+  <!-- ===== 라벨 인쇄 모달 ===== -->
+  <div class="modal-overlay hidden" id="labelPrintModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>셀 라벨 인쇄 &mdash; <span id="lpRackTitle">RACK-A · A랙</span></h3>
+          <div class="sub" id="lpRackSub">분말원료창고 (WH-COLD) · 3층 × 5칸 = 15개 셀</div>
+        </div>
+        <button class="modal-close" onclick="closeLabelPrintModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- 인쇄 범위 -->
+        <div class="lp-section">
+          <h4>인쇄 범위</h4>
+          <div class="lp-range-list">
+            <label class="lp-range-item selected" data-range="all">
+              <input type="radio" name="lpRange" value="all" checked onchange="onRangeChange()">
+              <span class="lp-range-label">전체 인쇄</span>
+              <span class="lp-range-desc">랙의 모든 셀 (15장)</span>
+            </label>
+
+            <label class="lp-range-item" data-range="level">
+              <input type="radio" name="lpRange" value="level" onchange="onRangeChange()">
+              <span class="lp-range-label">특정 층만 인쇄</span>
+              <span class="lp-range-desc">선택한 층의 모든 칸</span>
+            </label>
+            <div class="lp-range-sub" id="lpSubLevel">
+              <span class="filter-label" style="font-size:12px;color:#666;">층 선택</span>
+              <select id="lpLevelSelect" onchange="updateLabelCount()">
+                <option value="1">1층 (5장)</option>
+                <option value="2">2층 (5장)</option>
+                <option value="3" selected>3층 (5장)</option>
+              </select>
+            </div>
+
+            <label class="lp-range-item" data-range="custom">
+              <input type="radio" name="lpRange" value="custom" onchange="onRangeChange()">
+              <span class="lp-range-label">범위 지정</span>
+              <span class="lp-range-desc">시작 셀 ~ 끝 셀 사이 모든 셀</span>
+            </label>
+            <div class="lp-range-sub" id="lpSubCustom">
+              <span class="filter-label" style="font-size:12px;color:#666;">시작</span>
+              <select id="lpStartLevel" onchange="updateLabelCount()">
+                <option>1층</option><option>2층</option><option>3층</option>
+              </select>
+              <select id="lpStartCell" onchange="updateLabelCount()">
+                <option>1칸</option><option>2칸</option><option>3칸</option><option>4칸</option><option>5칸</option>
+              </select>
+              <span class="sep">&rarr;</span>
+              <span class="filter-label" style="font-size:12px;color:#666;">끝</span>
+              <select id="lpEndLevel" onchange="updateLabelCount()">
+                <option>1층</option><option>2층</option><option selected>3층</option>
+              </select>
+              <select id="lpEndCell" onchange="updateLabelCount()">
+                <option>1칸</option><option>2칸</option><option>3칸</option><option>4칸</option><option selected>5칸</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 프린터 / 옵션 -->
+        <div class="lp-section">
+          <h4>프린터 및 옵션</h4>
+          <div class="lp-options-grid">
+            <div class="form-group">
+              <label>프린터</label>
+              <select>
+                <option>창고1동 - Zebra ZD420 (라벨 프린터)</option>
+                <option>창고2동 - Bixolon SLP-DX420</option>
+                <option>창고3동 - Zebra GK420t</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>라벨 크기</label>
+              <div class="static">50 × 30 mm (고정)</div>
+            </div>
+            <div class="form-group">
+              <label>셀당 인쇄 매수</label>
+              <input type="number" id="lpCopies" value="1" min="1" max="10" onchange="updateLabelCount()">
+            </div>
+            <div class="form-group">
+              <label>출력 모드</label>
+              <select>
+                <option>Direct (즉시 출력)</option>
+                <option>Queue (대기열로 전송)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 라벨 미리보기 -->
+        <div class="lp-section">
+          <h4>라벨 미리보기 (1장 견본)</h4>
+          <div class="lp-preview-wrap">
+            <div class="lp-preview-row">
+              <div class="preview-col">
+                <div class="label-card">
+                  <div class="lc-text">
+                    <div class="lc-code" id="lpPreviewCode">A-1-1</div>
+                    <div class="lc-meta">
+                      <span class="ln"><strong id="lpPreviewRack">RACK-A · A랙</strong></span>
+                      <span class="ln" id="lpPreviewWh">WH-COLD 분말원료창고</span>
+                      <span class="ln" id="lpPreviewPos">1층 1칸</span>
+                    </div>
+                  </div>
+                  <div class="lc-qr" title="QR: A-1-1"></div>
+                  <div class="lc-dim">50 × 30 mm</div>
+                </div>
+                <div class="lp-preview-note">QR 값 = 로케이션 코드</div>
+              </div>
+              <div class="list-col">
+                <div class="lp-cell-list">
+                  <div class="lp-cell-list-header">
+                    <span>인쇄 대상 셀</span>
+                    <span id="lpListCount">15개</span>
+                  </div>
+                  <ul id="lpCellList">
+                    <li>A-1-1</li><li>A-1-2</li><li>A-1-3</li><li>A-1-4</li><li>A-1-5</li>
+                    <li>A-2-1</li><li>A-2-2</li><li>A-2-3</li><li>A-2-4</li><li>A-2-5</li>
+                    <li>A-3-1</li><li>A-3-2</li><li>A-3-3</li><li>A-3-4</li><li>A-3-5</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <div class="qty-info">총 출력 매수 <strong id="lpTotalQty">15</strong>장</div>
+        <div class="actions">
+          <button class="btn" onclick="closeLabelPrintModal()">취소</button>
+          <button class="btn btn-info">&#128424; 인쇄 시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  var tabMap = { 'tab-list': 0, 'tab-register': 1 };
+  var idx = tabMap[tabId];
+  if (idx !== undefined) document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+function selectRow(el) {
+  document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+/* 랙 등록 미리보기 */
+function updatePreview() {
+  var levels = parseInt(document.getElementById('levelInput').value) || 1;
+  var cells = parseInt(document.getElementById('cellInput').value) || 1;
+  levels = Math.max(1, Math.min(10, levels));
+  cells = Math.max(1, Math.min(20, cells));
+  var total = levels * cells;
+
+  document.getElementById('totalLoc').value = total + '개 (' + levels + '층 × ' + cells + '칸)';
+  document.getElementById('previewTitle').textContent = levels + '층 × ' + cells + '칸 = ' + total + '개';
+
+  var html = '<table class="preview-mini-grid"><thead><tr><th></th>';
+  for (var c = 1; c <= cells; c++) html += '<th>' + c + '칸</th>';
+  html += '</tr></thead><tbody>';
+  for (var l = levels; l >= 1; l--) {
+    html += '<tr><th style="text-align:right;padding-right:8px;color:#555;font-size:11px;">' + l + '층</th>';
+    for (var c2 = 1; c2 <= cells; c2++) {
+      html += '<td><div class="preview-cell">?-' + l + '-' + c2 + '</div></td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('previewGrid').innerHTML = html;
+}
+
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+/* ===== 라벨 인쇄 모달 ===== */
+/* 와이어프레임용: 현재 선택된 랙(RACK-A, 3층×5칸 = 15셀) 기준으로 동작 */
+var LP_RACK = { code: 'RACK-A', name: 'A랙', wh: 'WH-COLD 분말원료창고', levels: 3, cells: 5 };
+
+function openLabelPrintModal() {
+  document.getElementById('labelPrintModal').classList.remove('hidden');
+  /* 첫 진입 시 전체 인쇄 상태로 초기화 */
+  onRangeChange();
+}
+
+function closeLabelPrintModal() {
+  document.getElementById('labelPrintModal').classList.add('hidden');
+}
+
+function onRangeChange() {
+  var selected = document.querySelector('input[name="lpRange"]:checked').value;
+  /* 라디오 카드 시각 강조 */
+  document.querySelectorAll('.lp-range-item').forEach(function(item) {
+    item.classList.toggle('selected', item.getAttribute('data-range') === selected);
+  });
+  /* 서브 옵션 토글 */
+  document.getElementById('lpSubLevel').classList.toggle('active', selected === 'level');
+  document.getElementById('lpSubCustom').classList.toggle('active', selected === 'custom');
+  updateLabelCount();
+}
+
+function getRangeCells() {
+  var range = document.querySelector('input[name="lpRange"]:checked').value;
+  var L = LP_RACK.levels, C = LP_RACK.cells;
+  var cells = [];
+
+  if (range === 'all') {
+    for (var l = 1; l <= L; l++) {
+      for (var c = 1; c <= C; c++) cells.push({ l: l, c: c });
+    }
+  } else if (range === 'level') {
+    var lv = parseInt(document.getElementById('lpLevelSelect').value);
+    for (var c2 = 1; c2 <= C; c2++) cells.push({ l: lv, c: c2 });
+  } else if (range === 'custom') {
+    var sL = parseInt(document.getElementById('lpStartLevel').selectedIndex) + 1;
+    var sC = parseInt(document.getElementById('lpStartCell').selectedIndex) + 1;
+    var eL = parseInt(document.getElementById('lpEndLevel').selectedIndex) + 1;
+    var eC = parseInt(document.getElementById('lpEndCell').selectedIndex) + 1;
+    /* 시작이 끝보다 뒤면 swap */
+    var startIdx = (sL - 1) * C + (sC - 1);
+    var endIdx = (eL - 1) * C + (eC - 1);
+    if (startIdx > endIdx) { var t = startIdx; startIdx = endIdx; endIdx = t; }
+    for (var i = startIdx; i <= endIdx; i++) {
+      cells.push({ l: Math.floor(i / C) + 1, c: (i % C) + 1 });
+    }
+  }
+  return cells;
+}
+
+function updateLabelCount() {
+  var cells = getRangeCells();
+  var copies = parseInt(document.getElementById('lpCopies').value) || 1;
+  var total = cells.length * copies;
+
+  document.getElementById('lpTotalQty').textContent = total;
+  document.getElementById('lpListCount').textContent = cells.length + '개';
+
+  /* 셀 리스트 렌더링 */
+  var rackPrefix = LP_RACK.code.replace('RACK-', '');
+  var listHtml = cells.map(function(cell) {
+    return '<li>' + rackPrefix + '-' + cell.l + '-' + cell.c + '</li>';
+  }).join('');
+  document.getElementById('lpCellList').innerHTML = listHtml;
+
+  /* 라벨 미리보기 첫 셀 기준 갱신 */
+  if (cells.length > 0) {
+    var first = cells[0];
+    document.getElementById('lpPreviewCode').textContent = rackPrefix + '-' + first.l + '-' + first.c;
+    document.getElementById('lpPreviewPos').textContent = first.l + '층 ' + first.c + '칸';
+  }
+}
+</script>
+</body>
+</html>
